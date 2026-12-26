@@ -15,7 +15,7 @@ is stated, the legal/ethical one is not made here.
 | Developer account | **Done** — personal account, developer name "HellWand", owner nofuturekid@gmail.com |
 | Trader status | **Done** — declared non-trader ("Kein Händler") |
 | Identity verification | **In progress** — ID documents uploaded 2026-12-26; Google reviews (a few days) |
-| Device check | **Open** — sign in to the Play Console app on a non-rooted Android 10+ phone |
+| Device check | **Done** — Play Console app signed in and device verified 2026-12-26 |
 | Phone confirmation | **Blocked** — opens only after identity is verified |
 | Developer verification (by 2026-12-31) | **Open** — create the app + Play App Signing (release key via PEPK), then register the F-Droid key |
 | Website (account field) | Not set (optional, not public) |
