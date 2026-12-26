@@ -53,6 +53,8 @@ import org.junit.Test
  * harness, no stale copy. JUnit + kotlinx-coroutines-test only.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class NotificationActionErrorTest {
 
     /** Stand-in "client" — identity only; the seam is client-type generic. */

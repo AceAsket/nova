@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.vms
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,7 @@ fun VmDetailSheet(
     /** May the key start, stop and otherwise control VMs? Only [Access.Denied] hides the buttons (#315). */
     control: Access = Access.Unknown,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val tone = when (vm.state) {
@@ -95,9 +98,9 @@ fun VmDetailSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(vm.name, color = t.text, style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(6.dp))
-                    Pill(label = vm.state.name.lowercase(), tone = tone, dot = true)
+                    Pill(label = vm.state.label(), tone = tone, dot = true)
                 }
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = "Close")
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
             }
 
             Spacer(Modifier.height(18.dp))
@@ -114,7 +117,7 @@ fun VmDetailSheet(
                     VmState.Running -> {
                         UnraidButton(
                             onClick = { onPause(vm) },
-                            label = "Pause",
+                            label = res.getString(R.string.pause),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Tonal,
                             tone = Tone.Warn,
@@ -123,7 +126,7 @@ fun VmDetailSheet(
                         )
                         UnraidButton(
                             onClick = { onStop(vm) },
-                            label = "Stop",
+                            label = res.getString(R.string.stop),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Tonal,
                             tone = Tone.Danger,
@@ -134,7 +137,7 @@ fun VmDetailSheet(
                     VmState.Paused -> {
                         UnraidButton(
                             onClick = { onResume(vm) },
-                            label = "Resume",
+                            label = res.getString(R.string.resume),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Tonal,
                             fullWidth = true,
@@ -142,7 +145,7 @@ fun VmDetailSheet(
                         )
                         UnraidButton(
                             onClick = { onStop(vm) },
-                            label = "Stop",
+                            label = res.getString(R.string.stop),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Tonal,
                             tone = Tone.Danger,
@@ -153,7 +156,7 @@ fun VmDetailSheet(
                     VmState.Stopped -> {
                         UnraidButton(
                             onClick = { onStart(vm) },
-                            label = "Start",
+                            label = res.getString(R.string.start),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Filled,
                             fullWidth = true,
@@ -167,7 +170,7 @@ fun VmDetailSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     UnraidButton(
                         onClick = { onReboot(vm) },
-                        label = "Reboot",
+                        label = res.getString(R.string.reboot),
                         modifier = Modifier.weight(1f),
                         variant = BtnVariant.Tonal,
                         fullWidth = true,
@@ -175,7 +178,7 @@ fun VmDetailSheet(
                     )
                     UnraidButton(
                         onClick = { onReset(vm) },
-                        label = "Reset",
+                        label = res.getString(R.string.reset),
                         modifier = Modifier.weight(1f),
                         variant = BtnVariant.Tonal,
                         tone = Tone.Danger,
@@ -188,7 +191,7 @@ fun VmDetailSheet(
                 Spacer(Modifier.height(6.dp))
                 UnraidButton(
                     onClick = { onForceStop(vm) },
-                    label = "Force stop",
+                    label = res.getString(R.string.force_stop),
                     variant = BtnVariant.Tonal,
                     tone = Tone.Danger,
                     fullWidth = true,

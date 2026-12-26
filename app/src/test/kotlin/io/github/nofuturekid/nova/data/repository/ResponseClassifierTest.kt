@@ -14,6 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ResponseClassifierTest {
 
     // WHY: Apollo Kotlin 5 returns TLS failures in response.exception (it no

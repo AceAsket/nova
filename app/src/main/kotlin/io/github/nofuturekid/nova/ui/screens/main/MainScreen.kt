@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.main
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,11 +88,11 @@ import io.github.nofuturekid.nova.ui.theme.JetBrainsMono
 import io.github.nofuturekid.nova.ui.theme.UnraidDims
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 
-enum class MainTab(val id: String, val label: String) {
-    Overview("overview", "Overview"),
-    Array("array", "Array"),
-    Docker("docker", "Docker"),
-    Vms("vms", "VMs"),
+enum class MainTab(val id: String, val label: Int) {
+    Overview("overview", R.string.overview),
+    Array("array", R.string.array),
+    Docker("docker", R.string.docker),
+    Vms("vms", R.string.vms),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,6 +103,7 @@ fun MainScreen(
     onAddServer: () -> Unit,
     vm: MainViewModel = hiltViewModel(),
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val ui by vm.ui.collectAsStateWithLifecycle()
     val tab by vm.selectedTab.collectAsStateWithLifecycle()
@@ -263,9 +267,9 @@ fun MainScreen(
                         onAddServer = onAddServer,
                         onStartArray = {
                             confirm = ConfirmRequest(
-                                title = "Start the array?",
-                                body = "All assigned disks will spin up and parity will become valid.",
-                                confirmLabel = "Start array",
+                                title = res.getString(R.string.start_array_title),
+                                body = res.getString(R.string.start_array_body),
+                                confirmLabel = res.getString(R.string.start_array),
                                 tone = Tone.Accent,
                                 icon = { UC.Play(22.dp, t.accent) },
                                 onConfirm = { vm.startArray(); confirm = null },
@@ -273,9 +277,9 @@ fun MainScreen(
                         },
                         onStopArray = {
                             confirm = ConfirmRequest(
-                                title = "Stop the array?",
-                                body = "All disks will spin down. Make sure no services are actively using the array.",
-                                confirmLabel = "Stop array",
+                                title = res.getString(R.string.stop_array_title),
+                                body = res.getString(R.string.stop_array_body),
+                                confirmLabel = res.getString(R.string.stop_array),
                                 tone = Tone.Danger,
                                 icon = { UC.Power(22.dp, t.danger) },
                                 onConfirm = { vm.stopArray(); confirm = null },
@@ -283,9 +287,9 @@ fun MainScreen(
                         },
                         onStartParity = {
                             confirm = ConfirmRequest(
-                                title = "Start a parity check?",
-                                body = "Reads every disk to verify parity. Non-correcting (read-only). Can take hours on large arrays; the array stays usable but slower.",
-                                confirmLabel = "Check parity",
+                                title = res.getString(R.string.check_parity_title),
+                                body = res.getString(R.string.check_parity_body),
+                                confirmLabel = res.getString(R.string.check_parity),
                                 tone = Tone.Accent,
                                 icon = { UC.Shield(22.dp, t.accent) },
                                 onConfirm = { vm.startParityCheck(correct = false); confirm = null },
@@ -295,9 +299,9 @@ fun MainScreen(
                         onResumeParity = { vm.resumeParityCheck() },
                         onCancelParity = {
                             confirm = ConfirmRequest(
-                                title = "Stop the parity operation?",
-                                body = "This stops the running parity operation (check, sync or rebuild). Progress is discarded, and a new run starts from the beginning.",
-                                confirmLabel = "Stop operation",
+                                title = res.getString(R.string.stop_parity_title),
+                                body = res.getString(R.string.stop_parity_body),
+                                confirmLabel = res.getString(R.string.stop_operation),
                                 tone = Tone.Danger,
                                 icon = { UC.Stop(22.dp, t.danger) },
                                 onConfirm = { vm.cancelParityCheck(); confirm = null },
@@ -318,9 +322,9 @@ fun MainScreen(
                         onStart = { c -> vm.startContainer(c) },
                         onRestart = { c ->
                             confirm = ConfirmRequest(
-                                title = "Restart ${c.name}?",
-                                body = "The container will be restarted and briefly unavailable.",
-                                confirmLabel = "Restart",
+                                title = res.getString(R.string.restart_title, c.name),
+                                body = res.getString(R.string.restart_body),
+                                confirmLabel = res.getString(R.string.restart),
                                 tone = Tone.Info,
                                 icon = { UC.Restart(22.dp, t.info) },
                                 onConfirm = { vm.restartContainer(c.id); confirm = null },
@@ -328,9 +332,9 @@ fun MainScreen(
                         },
                         onStop = { c ->
                             confirm = ConfirmRequest(
-                                title = "Stop ${c.name}?",
-                                body = "The container will be stopped immediately. Persistent data is preserved.",
-                                confirmLabel = "Stop",
+                                title = res.getString(R.string.stop_title, c.name),
+                                body = res.getString(R.string.stop_body),
+                                confirmLabel = res.getString(R.string.stop),
                                 tone = Tone.Danger,
                                 icon = { UC.Stop(22.dp, t.danger) },
                                 onConfirm = { vm.stopContainer(c.id); confirm = null },
@@ -342,9 +346,9 @@ fun MainScreen(
                                 ?.count { it.updateStatus.hasUpdate() }
                                 ?: 0
                             confirm = ConfirmRequest(
-                                title = if (n == 1) "Update 1 container?" else "Update $n containers?",
-                                body = "Each will pull its latest image and recreate the container — they'll be unavailable during the update. The whole batch can take several minutes.",
-                                confirmLabel = "Update all",
+                                title = res.getQuantityString(R.plurals.update_confirm, n, n),
+                                body = res.getString(R.string.update_all_body),
+                                confirmLabel = res.getString(R.string.update_all),
                                 tone = Tone.Info,
                                 icon = { UC.Refresh(22.dp, t.info) },
                                 onConfirm = { vm.updateAllContainers(); confirm = null },
@@ -395,9 +399,9 @@ fun MainScreen(
             onStart   = { vm.startContainer(it); setOpenContainer(null) },
             onRestart = { c ->
                 confirm = ConfirmRequest(
-                    title = "Restart ${c.name}?",
-                    body = "The container will be restarted and briefly unavailable.",
-                    confirmLabel = "Restart",
+                    title = res.getString(R.string.restart_title, c.name),
+                    body = res.getString(R.string.restart_body),
+                    confirmLabel = res.getString(R.string.restart),
                     tone = Tone.Info,
                     icon = { UC.Restart(22.dp, t.info) },
                     onConfirm = { vm.restartContainer(c.id); confirm = null },
@@ -405,9 +409,9 @@ fun MainScreen(
             },
             onStop    = { c ->
                 confirm = ConfirmRequest(
-                    title = "Stop ${c.name}?",
-                    body = "The container will be stopped immediately. Persistent data is preserved.",
-                    confirmLabel = "Stop",
+                    title = res.getString(R.string.stop_title, c.name),
+                    body = res.getString(R.string.stop_body),
+                    confirmLabel = res.getString(R.string.stop),
                     tone = Tone.Danger,
                     icon = { UC.Stop(22.dp, t.danger) },
                     onConfirm = { vm.stopContainer(c.id); confirm = null; setOpenContainer(null) },
@@ -415,9 +419,9 @@ fun MainScreen(
             },
             onUpdate  = { c ->
                 confirm = ConfirmRequest(
-                    title = "Update ${c.name}?",
-                    body = "It will pull its latest image and recreate the container — it'll be unavailable during the update.",
-                    confirmLabel = "Update",
+                    title = res.getString(R.string.update_title, c.name),
+                    body = res.getString(R.string.update_body),
+                    confirmLabel = res.getString(R.string.update),
                     tone = Tone.Info,
                     icon = { UC.Refresh(22.dp, t.info) },
                     onConfirm = { vm.updateContainer(c.id); confirm = null },
@@ -436,9 +440,9 @@ fun MainScreen(
             onPause  = { vm.pauseVm(it.id); openVm = null },
             onStop   = { v ->
                 confirm = ConfirmRequest(
-                    title = "Stop ${v.name}?",
-                    body = "The guest is asked to shut down. If it has not shut down within about 10 seconds, Unraid powers the VM off.",
-                    confirmLabel = "Stop",
+                    title = res.getString(R.string.stop_title, v.name),
+                    body = res.getString(R.string.stop_vm_body),
+                    confirmLabel = res.getString(R.string.stop),
                     tone = Tone.Danger,
                     icon = { UC.Stop(22.dp, t.danger) },
                     onConfirm = { vm.stopVm(v.id, force = false); confirm = null; openVm = null },
@@ -446,9 +450,9 @@ fun MainScreen(
             },
             onForceStop = { v ->
                 confirm = ConfirmRequest(
-                    title = "Force stop ${v.name}?",
-                    body = "This is equivalent to pulling the power cord. Unsaved data may be lost.",
-                    confirmLabel = "Force stop",
+                    title = res.getString(R.string.force_stop_title, v.name),
+                    body = res.getString(R.string.force_stop_body),
+                    confirmLabel = res.getString(R.string.force_stop),
                     tone = Tone.Danger,
                     icon = { UC.Power(22.dp, t.danger) },
                     onConfirm = { vm.stopVm(v.id, force = true); confirm = null; openVm = null },
@@ -456,9 +460,9 @@ fun MainScreen(
             },
             onReboot = { v ->
                 confirm = ConfirmRequest(
-                    title = "Reboot ${v.name}?",
-                    body = "The VM is asked to reboot cleanly. Services in the guest will be briefly unavailable.",
-                    confirmLabel = "Reboot",
+                    title = res.getString(R.string.reboot_title, v.name),
+                    body = res.getString(R.string.reboot_body),
+                    confirmLabel = res.getString(R.string.reboot),
                     tone = Tone.Info,
                     icon = { UC.Restart(22.dp, t.info) },
                     onConfirm = { vm.rebootVm(v.id); confirm = null; openVm = null },
@@ -466,9 +470,9 @@ fun MainScreen(
             },
             onReset  = { v ->
                 confirm = ConfirmRequest(
-                    title = "Reset ${v.name}?",
-                    body = "Hard reset — like the physical reset button. The VM restarts immediately without a clean shutdown; unsaved data may be lost.",
-                    confirmLabel = "Reset",
+                    title = res.getString(R.string.reset_title, v.name),
+                    body = res.getString(R.string.reset_body),
+                    confirmLabel = res.getString(R.string.reset),
                     tone = Tone.Danger,
                     icon = { UC.Power(22.dp, t.danger) },
                     onConfirm = { vm.resetVm(v.id); confirm = null; openVm = null },
@@ -487,18 +491,18 @@ fun MainScreen(
             onArchiveAll = { vm.archiveAllNotifications() },
             onDeleteAllArchivedRequest = {
                 confirm = ConfirmRequest(
-                    title = "Delete all archived?",
-                    body = "All archived notifications will be permanently deleted. This cannot be undone.",
-                    confirmLabel = "Delete all",
+                    title = res.getString(R.string.delete_archived_title),
+                    body = res.getString(R.string.delete_archived_body),
+                    confirmLabel = res.getString(R.string.delete_all),
                     tone = Tone.Danger,
                     onConfirm = { vm.deleteAllArchivedNotifications(); confirm = null },
                 )
             },
             onDeleteRequest = { n ->
                 confirm = ConfirmRequest(
-                    title = "Delete notification?",
-                    body = "\"${n.title}\" will be permanently deleted.",
-                    confirmLabel = "Delete",
+                    title = res.getString(R.string.delete_notification_title),
+                    body = res.getString(R.string.delete_notification_body, n.title),
+                    confirmLabel = res.getString(R.string.delete),
                     tone = Tone.Danger,
                     onConfirm = { vm.deleteNotification(n.id, n.type ?: NotifType.Unread); confirm = null },
                 )
@@ -521,7 +525,7 @@ fun MainScreen(
             textContentColor = t.muted,
             title = {
                 Text(
-                    text = if (p.previousSha256 == null) "Trust this certificate?" else "Certificate changed",
+                    text = if (p.previousSha256 == null) res.getString(R.string.trust_title) else res.getString(R.string.certificate_changed),
                     style = MaterialTheme.typography.titleLarge,
                 )
             },
@@ -529,22 +533,22 @@ fun MainScreen(
                 Column {
                     Text(
                         text = if (p.previousSha256 == null)
-                            "${p.serverName} presented a self-signed certificate. Trust it for the local connection?"
+                            res.getString(R.string.trust_local, p.serverName)
                         else
-                            "${p.serverName}'s certificate changed. Only trust this if you changed it yourself.",
+                            res.getString(R.string.trust_changed, p.serverName),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(8.dp))
                     if (p.previousSha256 != null) {
                         Text(
-                            text = "Was: ${p.previousSha256}",
+                            text = res.getString(R.string.previous_fingerprint, p.previousSha256),
                             style = MaterialTheme.typography.labelSmall,
                             color = t.muted,
                         )
                         Spacer(Modifier.height(4.dp))
                     }
                     Text(
-                        text = "SHA-256: ${p.presentedSha256}",
+                        text = res.getString(R.string.fingerprint, p.presentedSha256),
                         style = MaterialTheme.typography.labelSmall,
                         color = t.muted,
                     )
@@ -553,7 +557,7 @@ fun MainScreen(
             confirmButton = {
                 UnraidButton(
                     onClick = { vm.trustCertificate(p.serverId, p.presentedSha256) },
-                    label = if (p.previousSha256 == null) "Trust" else "Trust new",
+                    label = if (p.previousSha256 == null) res.getString(R.string.trust) else res.getString(R.string.trust_new),
                     variant = BtnVariant.Text,
                     tone = Tone.Accent,
                 )
@@ -561,7 +565,7 @@ fun MainScreen(
             dismissButton = {
                 UnraidButton(
                     onClick = { vm.dismissCertPrompt() },
-                    label = "Cancel",
+                    label = res.getString(R.string.cancel),
                     variant = BtnVariant.Text,
                     tone = Tone.Neutral,
                 )
@@ -618,12 +622,12 @@ private fun DomainState<*>.isConnectionError(): Boolean =
  */
 
 internal fun connectionLabel(state: DomainState<*>, connection: ConnectionMode): String {
-    val mode = if (connection == ConnectionMode.Remote) "Remote" else "Local"
+    val mode = if (connection == ConnectionMode.Remote) appResources.getString(R.string.remote) else appResources.getString(R.string.local)
     return when (state) {
-        is DomainState.NoServer -> "No server"
+        is DomainState.NoServer -> appResources.getString(R.string.no_server)
         is DomainState.Error -> when (state.reason) {
-            ErrorReason.Unreachable -> "$mode · Offline"
-            ErrorReason.KeyRejected -> "$mode · Key rejected"
+            ErrorReason.Unreachable -> appResources.getString(R.string.mode_offline, mode)
+            ErrorReason.KeyRejected -> appResources.getString(R.string.mode_rejected, mode)
             else -> mode
         }
         else -> mode
@@ -641,6 +645,7 @@ internal fun TopBar(
     notificationBadge: Int,
     onOpenNotifications: () -> Unit,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val offline = state is DomainState.NoServer || state.isConnectionError()
     val connTone: Tone = when {
@@ -660,11 +665,12 @@ internal fun TopBar(
         ) {
             Row(
                 modifier = Modifier
+                    .weight(1f)
                     .clip(CircleShape)
                     .clickable(
                         onClick = onOpenServerList,
                         role = Role.Button,
-                        onClickLabel = "Switch server",
+                        onClickLabel = res.getString(R.string.switch_server),
                         interactionSource = remember { MutableInteractionSource() },
                         indication = ripple(),
                     )
@@ -683,7 +689,9 @@ internal fun TopBar(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = server?.name ?: "Pick a server",
+                            text = server?.name ?: res.getString(R.string.pick_server),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             color = t.text,
                             style = MaterialTheme.typography.titleSmall,
                         )
@@ -692,21 +700,22 @@ internal fun TopBar(
                     if (server != null) {
                         Text(
                             text = server.hostname,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             color = t.muted,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                         )
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
             // The demo has no connection to switch: its marker takes the place of the Local pill.
-            if (server?.isDemo == true) Pill(label = "Demo", tone = Tone.Warn, dot = true) else Box(
+            if (server?.isDemo == true) Pill(label = res.getString(R.string.demo), tone = Tone.Warn, dot = true) else Box(
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(
                         onClick = onToggleConnection,
                         role = Role.Button,
-                        onClickLabel = "Switch connection, currently $connLabel",
+                        onClickLabel = res.getString(R.string.switch_connection, connLabel),
                         interactionSource = remember { MutableInteractionSource() },
                         indication = ripple(),
                     )
@@ -720,8 +729,8 @@ internal fun TopBar(
                     icon = { UC.Bell(20.dp, t.text) },
                     onClick = onOpenNotifications,
                     contentDescription = if (notificationBadge > 0)
-                        "Notifications, $notificationBadge unread"
-                    else "Notifications",
+                        res.getQuantityString(R.plurals.unread_badge, notificationBadge, notificationBadge)
+                    else res.getString(R.string.notifications),
                 )
                 if (notificationBadge > 0) {
                     Box(
@@ -744,7 +753,7 @@ internal fun TopBar(
             UnraidIconButton(
                 icon = { UC.Settings(20.dp, t.text) },
                 onClick = onMenu,
-                contentDescription = "Settings",
+                contentDescription = res.getString(R.string.settings),
             )
         }
         HorizontalDivider(color = t.border, thickness = 1.dp)
@@ -753,6 +762,7 @@ internal fun TopBar(
 
 @Composable
 internal fun TabBar(active: MainTab, onChange: (MainTab) -> Unit) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Column {
         HorizontalDivider(color = t.border, thickness = 1.dp)
@@ -795,7 +805,7 @@ internal fun TabBar(active: MainTab, onChange: (MainTab) -> Unit) {
                     },
                     label = {
                         Text(
-                            text = tab.label,
+                            text = res.getString(tab.label),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     },

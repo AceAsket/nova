@@ -35,6 +35,8 @@ import org.junit.Test
  * brings them back. Time is virtual only; nothing here reads a wall clock.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ResubscribingTest {
 
     /** Runs [body] on a scope whose dispatcher is the virtual scheduler, and

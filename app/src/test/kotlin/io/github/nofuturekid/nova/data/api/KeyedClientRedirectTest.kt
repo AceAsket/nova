@@ -35,6 +35,8 @@ import kotlin.concurrent.thread
  * Unraid itself answers http requests with `302` when SSL is Yes or Strict, so the redirect must
  * also arrive as a reason the user can act on, not as a silent failure.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class KeyedClientRedirectTest {
     private val servers = mutableListOf<HttpServer>()
     private val wsPeers = mutableListOf<WsPeer>()

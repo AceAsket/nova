@@ -1,8 +1,13 @@
 package io.github.nofuturekid.nova
 
 import android.app.Application
+import android.content.res.Resources
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+
+/** Application resources for workers and formatters outside composition. Never cache resolved text. */
+internal lateinit var appResources: Resources
+    private set
 
 /**
  * Also WorkManager's [Configuration.Provider]: WorkManager is initialised on demand, the
@@ -11,6 +16,11 @@ import dagger.hilt.android.HiltAndroidApp
  */
 @HiltAndroidApp
 class NovaApp : Application(), Configuration.Provider {
+    override fun onCreate() {
+        appResources = resources
+        super.onCreate()
+    }
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 }

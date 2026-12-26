@@ -23,6 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class DemoUnraidTest {
     private fun TestScope.demo(entry: MutableStateFlow<Boolean> = MutableStateFlow(true)) =
         DemoUnraid(

@@ -18,6 +18,8 @@ import org.junit.Test
  *   itself while the same problem lasts, yet still fire when it gets worse in kind.
  * - The order is by urgency, so the most important row is always on top.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class AttentionItemsTest {
 
     // ── Healthy and unknown ───────────────────────────────────────────

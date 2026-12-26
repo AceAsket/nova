@@ -35,6 +35,8 @@ import javax.net.ssl.SSLHandshakeException
  * Stored server URLs are https placeholders, as the background check only ever contacts https;
  * [routes] maps each placeholder to the plain-http test server that stands in for it.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ApolloServerProbeTest {
     private val httpServers = mutableListOf<HttpServer>()
     private val operations = CopyOnWriteArrayList<String>()

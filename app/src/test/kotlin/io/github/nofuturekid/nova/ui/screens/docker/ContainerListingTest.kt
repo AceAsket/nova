@@ -10,6 +10,8 @@ import org.junit.Test
 /** Why: with dozens of containers the user finds one by typing a few letters, and a
  *  Compose stack is one thing to manage, not N unrelated rows. A container that
  *  vanishes from the list, or a stack that jumps around, is worse than no feature. */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ContainerListingTest {
     private fun c(id: String, image: String = "img", project: String? = null) = Container(
         id = id, name = id, image = image, status = ContainerStatus.Running,

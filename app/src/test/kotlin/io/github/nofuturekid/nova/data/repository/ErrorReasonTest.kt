@@ -25,6 +25,8 @@ import java.io.IOException
  * HTTP engine, so the real response path (including Apollo turning an HTTP 400
  * `application/graphql-response+json` body into `errors`) is what gets classified.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ErrorReasonTest {
 
     private class Engine(private val reply: () -> HttpResponse) : HttpEngine {

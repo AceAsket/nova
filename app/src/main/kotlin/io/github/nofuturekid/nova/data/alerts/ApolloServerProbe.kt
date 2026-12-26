@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.data.alerts
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Query
 import com.apollographql.apollo.exception.ApolloNetworkException
@@ -119,7 +121,7 @@ class ApolloServerProbe internal constructor(
             is RespClass.Cert -> Step.CertificateProblem
             // A transport failure says nothing about the server's view of us: try the next address.
             is RespClass.Failed -> if (response.exception is ApolloNetworkException) Step.NoAnswer else Step.Failed(c.message)
-            RespClass.Empty -> Step.Failed("Empty GraphQL response")
+            RespClass.Empty -> Step.Failed(appResources.getString(R.string.empty_graphql))
             RespClass.Ok -> Step.Loaded(map(response.data!!))
         }
     } catch (e: CancellationException) {
@@ -129,7 +131,7 @@ class ApolloServerProbe internal constructor(
         when {
             e.certIssue() != null -> Step.CertificateProblem
             e is ApolloNetworkException -> Step.NoAnswer
-            else -> Step.Failed(e.failureMessage("Unexpected error"))
+            else -> Step.Failed(e.failureMessage(appResources.getString(R.string.unexpected_error)))
         }
     }
 }

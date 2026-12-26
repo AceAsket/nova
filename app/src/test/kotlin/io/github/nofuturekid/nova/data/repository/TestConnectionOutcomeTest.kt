@@ -20,6 +20,8 @@ import java.io.IOException
  * (API 4.37.11) recorded on 2026-11-13, except the explicit-permission one, which is constructed.
  * They run on a scripted HTTP engine through the real Apollo response path.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class TestConnectionOutcomeTest {
 
     private class Engine(

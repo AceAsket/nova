@@ -34,6 +34,8 @@ import java.io.IOException
  * never throws here. Each test fails if the code under test ignores its response again.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ActionResponseTest {
 
     /** Scripted server: answers each request with the next entry; records what was sent. */

@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.network
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +46,7 @@ fun NetworkScreen(
     onBack: () -> Unit,
     vm: NetworkViewModel = hiltViewModel(),
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val d = UnraidTheme.tokens
     val state by vm.interfaces.collectAsStateWithLifecycle()
@@ -60,8 +64,8 @@ fun NetworkScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = "Back")
-            Text("Network interfaces", color = t.text, style = MaterialTheme.typography.titleLarge)
+            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = res.getString(R.string.back))
+            Text(res.getString(R.string.network_interfaces), color = t.text, style = MaterialTheme.typography.titleLarge)
         }
 
         Column(
@@ -71,7 +75,7 @@ fun NetworkScreen(
                 .padding(horizontal = d.screenPad, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(d.gap),
         ) {
-            SectionLabel("Interfaces")
+            SectionLabel(res.getString(R.string.interfaces))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 InterfacesSection(state)
             }
@@ -81,6 +85,7 @@ fun NetworkScreen(
 
 @Composable
 private fun InterfacesSection(state: DomainState<List<NetworkInterface>>) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     when (state) {
         is DomainState.Loading, is DomainState.NoServer ->
@@ -94,7 +99,7 @@ private fun InterfacesSection(state: DomainState<List<NetworkInterface>>) {
                     .thenBy { it.name.lowercase() },
             )
             if (ifaces.isEmpty()) {
-                Text("No interfaces reported", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(res.getString(R.string.no_interfaces), color = t.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ifaces.forEach { InterfaceRow(it) }
@@ -106,6 +111,7 @@ private fun InterfacesSection(state: DomainState<List<NetworkInterface>>) {
 
 @Composable
 private fun InterfaceRow(iface: NetworkInterface) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     var expanded by remember { mutableStateOf(false) }
 
@@ -126,9 +132,16 @@ private fun InterfaceRow(iface: NetworkInterface) {
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f),
             )
-            if (iface.isPrimary) Pill("Primary", tone = Tone.Accent)
+            if (iface.isPrimary) Pill(res.getString(R.string.primary), tone = Tone.Accent)
             iface.status?.takeIf { it.isNotBlank() }?.let { s ->
-                Pill(s.uppercase(), tone = s.statusTone())
+                val status = when (s.lowercase()) {
+                    "up" -> res.getString(R.string.interface_up)
+                    "down" -> res.getString(R.string.interface_down)
+                    "connected" -> res.getString(R.string.interface_connected)
+                    "disconnected" -> res.getString(R.string.interface_disconnected)
+                    else -> s.uppercase()
+                }
+                Pill(status, tone = s.statusTone())
             }
             ExpandIndicator(expanded = expanded)
         }
@@ -147,25 +160,25 @@ private fun InterfaceRow(iface: NetworkInterface) {
                 modifier = Modifier.padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                iface.description?.let { DetailRow("Description", it) }
-                iface.protocol?.let { DetailRow("Protocol", it) }
+                iface.description?.let { DetailRow(res.getString(R.string.description), it) }
+                iface.protocol?.let { DetailRow(res.getString(R.string.protocol), it) }
 
                 if (hasIpv4) {
-                    SubHeading("IPv4")
-                    iface.ipAddress?.let { DetailRow("Address", it) }
-                    iface.netmask?.let { DetailRow("Netmask", it) }
-                    iface.gateway?.let { DetailRow("Gateway", it) }
-                    iface.useDhcp?.let { DetailRow("DHCP", if (it) "Yes" else "No") }
+                    SubHeading(res.getString(R.string.ipv4))
+                    iface.ipAddress?.let { DetailRow(res.getString(R.string.address), it) }
+                    iface.netmask?.let { DetailRow(res.getString(R.string.netmask), it) }
+                    iface.gateway?.let { DetailRow(res.getString(R.string.gateway), it) }
+                    iface.useDhcp?.let { DetailRow(res.getString(R.string.dhcp), if (it) res.getString(R.string.yes) else res.getString(R.string.no)) }
                 }
                 if (hasIpv6) {
-                    SubHeading("IPv6")
-                    iface.ipv6Address?.let { DetailRow("Address", it) }
-                    iface.ipv6Netmask?.let { DetailRow("Netmask", it) }
-                    iface.ipv6Gateway?.let { DetailRow("Gateway", it) }
-                    iface.useDhcp6?.let { DetailRow("DHCP", if (it) "Yes" else "No") }
+                    SubHeading(res.getString(R.string.ipv6))
+                    iface.ipv6Address?.let { DetailRow(res.getString(R.string.address), it) }
+                    iface.ipv6Netmask?.let { DetailRow(res.getString(R.string.netmask), it) }
+                    iface.ipv6Gateway?.let { DetailRow(res.getString(R.string.gateway), it) }
+                    iface.useDhcp6?.let { DetailRow(res.getString(R.string.dhcp), if (it) res.getString(R.string.yes) else res.getString(R.string.no)) }
                 }
                 if (hwRows.isNotEmpty()) {
-                    SubHeading("Hardware")
+                    SubHeading(res.getString(R.string.hardware))
                     hwRows.forEach { (label, value) -> DetailRow(label, value) }
                 }
             }
@@ -181,11 +194,11 @@ private fun InterfaceRow(iface: NetworkInterface) {
  * showing empty fields (#223).
  */
 internal fun hardwareRows(iface: NetworkInterface): List<Pair<String, String>> = listOfNotNull(
-    iface.macAddress?.takeIf { it.isNotBlank() }?.let { "MAC" to it },
-    iface.vendor?.takeIf { it.isNotBlank() }?.let { "Vendor" to it },
-    iface.model?.takeIf { it.isNotBlank() }?.let { "Model" to it },
-    iface.speed?.takeIf { it.isNotBlank() }?.let { "Link speed" to it },
-    iface.virtual?.let { "Virtual" to if (it) "Yes" else "No" },
+    iface.macAddress?.takeIf { it.isNotBlank() }?.let { appResources.getString(R.string.mac) to it },
+    iface.vendor?.takeIf { it.isNotBlank() }?.let { appResources.getString(R.string.vendor) to it },
+    iface.model?.takeIf { it.isNotBlank() }?.let { appResources.getString(R.string.model) to it },
+    iface.speed?.takeIf { it.isNotBlank() }?.let { appResources.getString(R.string.link_speed) to it },
+    iface.virtual?.let { appResources.getString(R.string.virtual) to if (it) appResources.getString(R.string.yes) else appResources.getString(R.string.no) },
 )
 
 @Composable

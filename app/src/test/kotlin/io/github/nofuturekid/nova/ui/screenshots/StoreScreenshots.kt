@@ -55,6 +55,7 @@ import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -75,6 +76,14 @@ import org.robolectric.annotation.GraphicsMode
 // the earlier 20:9 size (1078x2399) broke; F-Droid has no such limit.
 @Config(sdk = [35], qualifiers = "w432dp-h768dp-night-400dpi")
 class StoreScreenshots {
+
+    // Apply the preview locale before the activity and localized demo data are created.
+    init {
+        System.getProperty("nova.screenshots.locale")?.let { tag ->
+            RuntimeEnvironment.setQualifiers("+b+" + tag.replace('-', '+'))
+            check(io.github.nofuturekid.nova.appResources.configuration.locales[0].language == tag.substringBefore('-'))
+        }
+    }
 
     @get:Rule
     val rule = createComposeRule()
@@ -129,7 +138,10 @@ class StoreScreenshots {
     /** Whether Chrome draws the status-bar glyphs and gesture pill. */
     private val systemBars = mutableStateOf(true)
 
-    private fun out(n: Int) = "$outDir/$n.png"
+    private fun out(n: Int): String {
+        java.io.File(outDir).mkdirs()
+        return "$outDir/$n.png"
+    }
 
     // ── Demo data ────────────────────────────────────────────────────
     // The fictional server lives in main code (DemoFixtures, ADR-0050), the single source

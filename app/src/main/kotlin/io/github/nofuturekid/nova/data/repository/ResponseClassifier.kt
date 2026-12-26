@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.data.repository
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
 import com.apollographql.apollo.api.Operation
@@ -49,9 +51,9 @@ fun classifyResponse(
     exception != null -> {
         val issue = exception.certIssue()
         if (issue != null) RespClass.Cert(issue)
-        else RespClass.Failed(exception.redirectMessage() ?: exception.failureMessage("Network error"))
+        else RespClass.Failed(exception.redirectMessage() ?: exception.failureMessage(appResources.getString(R.string.network_error)))
     }
-    hasErrors -> RespClass.Failed(errorMessage ?: "Unknown GraphQL error")
+    hasErrors -> RespClass.Failed(errorMessage ?: appResources.getString(R.string.graphql_error))
     dataIsNull -> RespClass.Empty
     else -> RespClass.Ok
 }
@@ -120,9 +122,9 @@ fun ApolloException.redirectMessage(): String? {
         ?.username("")?.password("")?.encodedPath("/")?.query(null)?.fragment(null)
         ?.build()?.toString()?.removeSuffix("/")
     return if (target != null) {
-        "The server redirects to $target. Edit the server and enter that address."
+        appResources.getString(R.string.redirect_target, target)
     } else {
-        "The server redirects to another address, but doesn't say which. Check the address in this server's settings."
+        appResources.getString(R.string.redirect_unknown)
     }
 }
 
@@ -150,7 +152,7 @@ fun Throwable.failureMessage(fallback: String): String {
 private const val MAX_CAUSE_CHARS = 200
 
 /** Plain sentence shown under "Can't reach the server" when the transport itself failed (#266). */
-const val UNREACHABLE_MESSAGE = "Check that the server is online and the address is correct."
+val UNREACHABLE_MESSAGE: String get() = appResources.getString(R.string.unreachable)
 
 /**
  * True when this failure means the server could not be reached at all: an
@@ -207,10 +209,11 @@ class ActionFailedException(
 fun actionRefusalMessage(errors: List<Error>?, operationName: String?): String? {
     val list = errors.orEmpty()
     return when {
-        list.any { it.code() == "UNAUTHENTICATED" } -> "the server didn't accept the API key"
+        list.any { it.code() == "UNAUTHENTICATED" } -> appResources.getString(R.string.action_key_rejected)
         list.any { it.code() == "FORBIDDEN" } -> {
             val needs = operationName?.let { KeyAction.forOperation(it) }?.permission
-            "your API key isn't allowed to do this" + (needs?.let { " (it needs $it)" } ?: "")
+            if (needs == null) appResources.getString(R.string.action_forbidden)
+            else appResources.getString(R.string.alert_need_permission, needs)
         }
         else -> null
     }
@@ -230,15 +233,15 @@ fun checkActionResponse(
     operationName: String? = null,
 ) {
     when (val c = classifyResponse(exception, hasErrors, errorMessage, dataIsNull = false)) {
-        is RespClass.Cert -> throw ActionFailedException(exception!!.failureMessage("Network error"), exception)
+        is RespClass.Cert -> throw ActionFailedException(exception!!.failureMessage(appResources.getString(R.string.network_error)), exception)
         is RespClass.Failed -> {
             val refusal = if (exception == null) actionRefusalMessage(errors, operationName) else null
             throw ActionFailedException(
                 refusal ?: when (exception) {
                     // Plain wording for the snackbar; the technical cause stays on the exception.
                     is ApolloHttpException -> exception.redirectMessage()?.replaceFirstChar { it.lowercase() }
-                        ?: "the server answered HTTP ${exception.statusCode}"
-                    is ApolloNetworkException -> "can't reach the server"
+                        ?: appResources.getString(R.string.action_http, exception.statusCode)
+                    is ApolloNetworkException -> appResources.getString(R.string.action_unreachable)
                     else -> c.message
                 },
                 exception,
@@ -261,13 +264,13 @@ sealed interface TestControl {
 
     data object Unknown : TestControl { override val text: String? = null }
 
-    data object ViewOnly : TestControl { override val text = "View only key: NOVA will hide controls" }
+    data object ViewOnly : TestControl { override val text: String get() = appResources.getString(R.string.access_readonly) }
 
-    data object Full : TestControl { override val text = "Full control" }
+    data object Full : TestControl { override val text: String get() = appResources.getString(R.string.access_full) }
 
     /** Some controls: [areas] are the ones the key may use, e.g. "Docker", "VMs". */
     data class Some(val areas: List<String>) : TestControl {
-        override val text = "Can control: ${areas.joinToString(", ")}"
+        override val text: String get() = appResources.getString(R.string.access_partial, areas.joinToString(", "))
     }
 
     companion object {
@@ -285,13 +288,13 @@ sealed interface TestControl {
                     fun ok(a: KeyAction) = all[a] == Access.Allowed
                     Some(
                         listOfNotNull(
-                            "Array".takeIf { ok(KeyAction.ControlArray) },
-                            "Docker".takeIf { ok(KeyAction.ControlDocker) },
-                            "VMs".takeIf { ok(KeyAction.ControlVms) },
+                            appResources.getString(R.string.array).takeIf { ok(KeyAction.ControlArray) },
+                            appResources.getString(R.string.docker).takeIf { ok(KeyAction.ControlDocker) },
+                            appResources.getString(R.string.vms).takeIf { ok(KeyAction.ControlVms) },
                             when {
-                                ok(KeyAction.UpdateNotifications) && ok(KeyAction.DeleteNotifications) -> "Notifications"
-                                ok(KeyAction.UpdateNotifications) -> "Archive notifications"
-                                ok(KeyAction.DeleteNotifications) -> "Delete notifications"
+                                ok(KeyAction.UpdateNotifications) && ok(KeyAction.DeleteNotifications) -> appResources.getString(R.string.notifications)
+                                ok(KeyAction.UpdateNotifications) -> appResources.getString(R.string.access_archive)
+                                ok(KeyAction.DeleteNotifications) -> appResources.getString(R.string.access_delete)
                                 else -> null
                             },
                         ),
@@ -317,7 +320,7 @@ sealed interface TestOutcome {
         /** "Connected · Unraid 7.4.0 · API 4.37.11"; the parts that are not known are left out. */
         val title: String
             get() = listOfNotNull(
-                "Connected",
+                appResources.getString(R.string.connected),
                 unraidVersion?.takeIf { it.isNotBlank() }?.let { "Unraid $it" },
                 apiVersionText?.takeIf { it.isNotBlank() }?.let { "API ${ApiVersion.parse(it) ?: it}" },
             ).joinToString(" · ")
@@ -326,8 +329,8 @@ sealed interface TestOutcome {
         val detail: String
             get() = when {
                 apiTooOld ->
-                    "Connected, but this server's Unraid API is too old. NOVA needs 4.30.0 or newer (Unraid 7.2.5 or newer)."
-                else -> control.text ?: "Server responded · ready to save"
+                    appResources.getString(R.string.connected_api_old)
+                else -> control.text ?: appResources.getString(R.string.ready_to_save)
             }
     }
     data class Failed(val message: String) : TestOutcome
@@ -342,7 +345,7 @@ sealed interface TestOutcome {
  * that answered with an error NOVA does not classify shows that error's text.
  */
 internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detection) {
-    Detection.KeyRejected -> TestOutcome.Failed("The server didn't accept this API key")
+    Detection.KeyRejected -> TestOutcome.Failed(appResources.getString(R.string.test_key_rejected))
     Detection.Failed -> {
         val cause = probe.cause
         when (val issue = cause?.certIssue()) {
@@ -351,9 +354,9 @@ internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detec
             // A redirect gets its own sentence with the target, the same one the tabs show (ADR-0051).
             null -> TestOutcome.Failed(
                 (cause as? ApolloException)?.redirectMessage()
-                    ?: cause?.failureMessage("Network error")
+                    ?: cause?.failureMessage(appResources.getString(R.string.network_error))
                     ?: probe.failureText
-                    ?: "No response from server",
+                    ?: appResources.getString(R.string.no_response),
             )
         }
     }

@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.update
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +34,7 @@ fun UpdateBanner(
     onTap: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Row(
         modifier = Modifier
@@ -51,15 +54,15 @@ fun UpdateBanner(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Update available",
+                    text = res.getString(R.string.update_available),
                     color = t.accent,
                     style = MaterialTheme.typography.labelLarge,
                 )
-                if (info.isPrerelease) Pill("BETA", tone = Tone.Warn)
+                if (info.isPrerelease) Pill(res.getString(R.string.beta), tone = Tone.Warn)
             }
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "v${info.version} · tap for details",
+                text = res.getString(R.string.update_details, info.version),
                 color = t.muted,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -68,7 +71,7 @@ fun UpdateBanner(
             icon = { UC.X(16.dp, t.muted) },
             onClick = onDismiss,
             size = 32.dp,
-            contentDescription = "Dismiss update",
+            contentDescription = res.getString(R.string.dismiss_update),
         )
     }
 }

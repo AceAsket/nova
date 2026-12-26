@@ -2,6 +2,8 @@
 
 Thanks for wanting to contribute. The workflow is intentionally lightweight.
 
+To add or update an interface language, see [Translating NOVA](docs/translations.md).
+
 ## Branching model
 
 - **`main`** is always shippable. Everything lands via PR; the only push to `main` is the maintainer's fast-forward push of a green PR head (below).

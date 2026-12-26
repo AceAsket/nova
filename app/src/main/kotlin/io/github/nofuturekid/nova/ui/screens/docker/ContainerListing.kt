@@ -1,9 +1,11 @@
 package io.github.nofuturekid.nova.ui.screens.docker
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import io.github.nofuturekid.nova.data.model.Container
 
 /** Title of the group that holds containers without a Compose project. */
-const val NO_COMPOSE_PROJECT = "No Compose project"
+val NO_COMPOSE_PROJECT: String get() = appResources.getString(R.string.no_project)
 
 /** One group of the Compose layout. [project] is null for the containers without one. */
 data class ComposeGroup(val project: String?, val containers: List<Container>) {

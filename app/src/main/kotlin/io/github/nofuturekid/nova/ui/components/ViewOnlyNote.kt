@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.components
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,21 +29,21 @@ const val PERMISSIONS_HELP_URL = "https://github.com/hellwand/nova#api-key-permi
 
 /**
  * The two lines of a "View only" note (#315): what the key cannot do, and the permission it would
- * need. Pure, so a test can pin every wording; the composable below only draws it.
+ * need. Resolved using the current app locale; the composable below only draws it.
  */
 data class ViewOnly(val title: String, val needs: String) {
     companion object {
-        val Containers = ViewOnly(
-            "View only. This API key can't start, stop or update containers.",
-            "Needs ${KeyAction.ControlDocker.permission}",
+        val Containers: ViewOnly get() = ViewOnly(
+            appResources.getString(R.string.readonly_docker),
+            appResources.getString(R.string.permission_needed, KeyAction.ControlDocker.permission),
         )
-        val Vms = ViewOnly(
-            "View only. This API key can't start or stop virtual machines.",
-            "Needs ${KeyAction.ControlVms.permission}",
+        val Vms: ViewOnly get() = ViewOnly(
+            appResources.getString(R.string.readonly_vms),
+            appResources.getString(R.string.permission_needed, KeyAction.ControlVms.permission),
         )
-        val Array = ViewOnly(
-            "View only. This API key can't start or stop the array or run parity checks.",
-            "Needs ${KeyAction.ControlArray.permission}",
+        val Array: ViewOnly get() = ViewOnly(
+            appResources.getString(R.string.readonly_array),
+            appResources.getString(R.string.permission_needed, KeyAction.ControlArray.permission),
         )
 
         /**
@@ -55,11 +58,11 @@ data class ViewOnly(val title: String, val needs: String) {
             val del = KeyAction.DeleteNotifications.permission
             return when {
                 noUpdate && noDelete -> ViewOnly(
-                    "View only. This API key can't archive or delete notifications.",
-                    "Needs $upd and $del",
+                    appResources.getString(R.string.readonly_notifications),
+                    appResources.getString(R.string.permissions_needed, upd, del),
                 )
-                noDelete -> ViewOnly("This API key can't delete notifications.", "Needs $del")
-                noUpdate -> ViewOnly("This API key can't archive notifications.", "Needs $upd")
+                noDelete -> ViewOnly(appResources.getString(R.string.readonly_delete), appResources.getString(R.string.permission_needed, del))
+                noUpdate -> ViewOnly(appResources.getString(R.string.readonly_archive), appResources.getString(R.string.permission_needed, upd))
                 else -> null
             }
         }
@@ -73,6 +76,7 @@ data class ViewOnly(val title: String, val needs: String) {
  */
 @Composable
 fun ViewOnlyNote(note: ViewOnly, modifier: Modifier = Modifier) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val uriHandler = LocalUriHandler.current
     Column(modifier = modifier.fillMaxWidth()) {
@@ -94,7 +98,7 @@ fun ViewOnlyNote(note: ViewOnly, modifier: Modifier = Modifier) {
         }
         UnraidButton(
             onClick = { runCatching { uriHandler.openUri(PERMISSIONS_HELP_URL) } },
-            label = "Which permissions?",
+            label = res.getString(R.string.permissions_help),
             variant = BtnVariant.Text,
             tone = Tone.Accent,
         )

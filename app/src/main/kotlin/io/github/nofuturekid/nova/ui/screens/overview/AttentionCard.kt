@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.overview
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,14 +37,14 @@ private fun AttentionSeverity.tone(): Tone = when (this) {
 }
 
 private fun AttentionSeverity.label(): String = when (this) {
-    AttentionSeverity.Critical -> "Critical"
-    AttentionSeverity.Warning  -> "Warning"
-    AttentionSeverity.Info     -> "Info"
+    AttentionSeverity.Critical -> appResources.getString(R.string.critical)
+    AttentionSeverity.Warning  -> appResources.getString(R.string.warning)
+    AttentionSeverity.Info     -> appResources.getString(R.string.info)
 }
 
 private fun AttentionTarget.openLabel(): String = when (this) {
-    AttentionTarget.Array         -> "Open the Array tab"
-    AttentionTarget.Notifications -> "Open notifications"
+    AttentionTarget.Array         -> appResources.getString(R.string.open_array)
+    AttentionTarget.Notifications -> appResources.getString(R.string.open_notifications)
 }
 
 /**
@@ -55,6 +58,7 @@ fun AttentionCard(
     items: List<AttentionItem>,
     onOpen: (AttentionTarget) -> Unit,
 ) {
+    val res = LocalResources.current
     if (items.isEmpty()) return
     val t = UnraidTheme.colors
     UnraidCard(padding = UnraidTheme.tokens.pad) {
@@ -65,7 +69,7 @@ fun AttentionCard(
             ) {
                 UC.Alert(18.dp, t.muted)
                 Spacer(Modifier.width(8.dp))
-                Text("Needs attention", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                Text(res.getString(R.string.needs_attention), color = t.muted, style = MaterialTheme.typography.labelLarge)
             }
             items.forEachIndexed { index, item ->
                 if (index > 0) HorizontalDivider(color = t.border)

@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.overview
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -150,6 +152,7 @@ private fun OverviewContent(
     attention: List<AttentionItem> = emptyList(),
     onOpenAttention: (AttentionTarget) -> Unit = {},
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
 
     // Values that are not known (offline, not loaded yet) stay null all the
@@ -199,11 +202,11 @@ private fun OverviewContent(
         else               -> Tone.Neutral
     }
     val arrLabel = when (arrState) {
-        ArrayState.Started -> "STARTED"
-        ArrayState.Stopped -> "STOPPED"
-        ArrayState.Parity  -> "PARITY"
-        ArrayState.Error   -> "ERROR"
-        ArrayState.Offline -> "OFFLINE"
+        ArrayState.Started -> res.getString(R.string.array_started)
+        ArrayState.Stopped -> res.getString(R.string.array_stopped)
+        ArrayState.Parity  -> res.getString(R.string.array_parity)
+        ArrayState.Error   -> res.getString(R.string.array_error)
+        ArrayState.Offline -> res.getString(R.string.array_offline)
     }
 
     val d = UnraidTheme.tokens
@@ -229,7 +232,7 @@ private fun OverviewContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         UC.Shield(18.dp, t.muted)
                         Spacer(Modifier.width(8.dp))
-                        Text("Array", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                        Text(res.getString(R.string.array), color = t.muted, style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.weight(1f))
                         Pill(arrLabel, tone = arrTone, dot = true)
                     }
@@ -275,10 +278,10 @@ private fun OverviewContent(
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             Row {
-                                Text(if (p.paused) "Parity operation paused" else "Parity operation running", color = t.info, style = MaterialTheme.typography.labelMedium)
+                                Text(if (p.paused) res.getString(R.string.parity_paused_label) else res.getString(R.string.parity_running_label), color = t.info, style = MaterialTheme.typography.labelMedium)
                                 Spacer(Modifier.weight(1f))
                                 Text(
-                                    "${(p.progress * 100).toInt()}% · ${"%.0f".format(p.speedMbps)} MB/s",
+                                    res.getString(R.string.parity_progress, (p.progress * 100).toInt(), p.speedMbps),
                                     color = t.info,
                                     style = MaterialTheme.typography.labelMedium,
                                 )
@@ -295,7 +298,7 @@ private fun OverviewContent(
             StatCard(
                 iconColor = t.muted,
                 icon = { UC.Cpu(18.dp, t.muted) },
-                label = "CPU",
+                label = res.getString(R.string.cpu),
                 value = cpuValue(cpuPercent),
                 sub = cpuSub(
                     cores = info?.cpuCores,
@@ -311,7 +314,7 @@ private fun OverviewContent(
             StatCard(
                 iconColor = t.muted,
                 icon = { UC.Ram(18.dp, t.muted) },
-                label = "Memory",
+                label = res.getString(R.string.memory),
                 value = memory.value,
                 sub = memory.sub,
                 series = ramSeries.value,
@@ -323,13 +326,13 @@ private fun OverviewContent(
             StatCard(
                 iconColor = t.muted,
                 icon = { UC.Network(18.dp, t.muted) },
-                label = "Network",
+                label = res.getString(R.string.network),
                 value = networkThroughput
                     ?.let { formatBytesPerSec(it.rxBytesPerSec + it.txBytesPerSec) }
                     ?: "—",
                 sub = networkThroughput
                     ?.let { "↓ ${formatBytesPerSec(it.rxBytesPerSec)}  ·  ↑ ${formatBytesPerSec(it.txBytesPerSec)}" }
-                    ?: "live unavailable",
+                    ?: res.getString(R.string.live_unavailable),
                 series = netSeries.value,
                 seriesColor = Color(0xFFA78BFA),
                 max = null,
@@ -354,19 +357,19 @@ private fun OverviewContent(
             StatCard(
                 iconColor = t.muted,
                 icon = { UC.Thermo(18.dp, t.muted) },
-                label = "Temperature",
+                label = res.getString(R.string.temperature),
                 // Headline = CPU (the meaningful number); fall back to system
                 // when a box reports no CPU sensor at all.
                 value = temp?.let {
                     val headline = it.cpuC ?: it.systemC
-                    headline?.let { v -> "%.0f%s".format(v, unitSymbol(it.unit)) } ?: "—"
+                    headline?.let { v -> "%.0f%s".format(res.configuration.locales[0], v, unitSymbol(it.unit)) } ?: "—"
                 } ?: "—",
                 sub = temp?.let {
                     listOfNotNull(
-                        it.cpuC?.let { v -> "CPU ${"%.0f".format(v)}${unitSymbol(it.unit)}" },
-                        it.systemC?.let { v -> "System ${"%.0f".format(v)}${unitSymbol(it.unit)}" },
-                    ).joinToString("  ·  ").ifEmpty { "all normal" }
-                } ?: "live unavailable",
+                        it.cpuC?.let { v -> res.getString(R.string.temperature_cpu, v, unitSymbol(it.unit)) },
+                        it.systemC?.let { v -> res.getString(R.string.temperature_system, v, unitSymbol(it.unit)) },
+                    ).joinToString("  ·  ").ifEmpty { res.getString(R.string.all_normal) }
+                } ?: res.getString(R.string.live_unavailable),
                 series = tempCpuSeries.value,
                 seriesColor = cpuColor,
                 max = null,
@@ -382,12 +385,12 @@ private fun OverviewContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             UC.Docker(16.dp, t.muted)
                             Spacer(Modifier.width(8.dp))
-                            Text("Containers", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                            Text(res.getString(R.string.containers), color = t.muted, style = MaterialTheme.typography.labelLarge)
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(dockerFig.value, color = t.text, style = MaterialTheme.typography.headlineMedium)
-                            Text("running", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                            Text(res.getString(R.string.running_count_label), color = t.muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -402,12 +405,12 @@ private fun OverviewContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             UC.Vm(16.dp, t.muted)
                             Spacer(Modifier.width(8.dp))
-                            Text("Virtual machines", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                            Text(res.getString(R.string.virtual_machines), color = t.muted, style = MaterialTheme.typography.labelLarge)
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(vmFig.value, color = t.text, style = MaterialTheme.typography.headlineMedium)
-                            Text("running", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                            Text(res.getString(R.string.running_count_label), color = t.muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(vmFig.sub, color = t.muted, style = MaterialTheme.typography.bodySmall)
@@ -420,15 +423,15 @@ private fun OverviewContent(
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column {
                     Text(
-                        text = "SYSTEM",
+                        text = res.getString(R.string.system),
                         color = t.muted,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
-                    InfoRow(icon = { UC.Server(15.dp, t.muted) }, label = "Hostname", value = server?.hostname ?: info?.hostname.orEmpty())
-                    InfoRow(icon = { UC.Power(15.dp, t.muted) },  label = "Uptime",   value = uptimeLabel(info?.uptime))
-                    InfoRow(icon = { UC.Info(15.dp, t.muted) },   label = "Unraid",   value = info?.unraidVersion.orEmpty())
-                    InfoRow(icon = { UC.Terminal(15.dp, t.muted) }, label = "Kernel", value = info?.kernel.orEmpty(), last = true)
+                    InfoRow(icon = { UC.Server(15.dp, t.muted) }, label = res.getString(R.string.hostname), value = server?.hostname ?: info?.hostname.orEmpty())
+                    InfoRow(icon = { UC.Power(15.dp, t.muted) },  label = res.getString(R.string.uptime),   value = uptimeLabel(info?.uptime))
+                    InfoRow(icon = { UC.Info(15.dp, t.muted) },   label = res.getString(R.string.unraid),   value = info?.unraidVersion.orEmpty())
+                    InfoRow(icon = { UC.Terminal(15.dp, t.muted) }, label = res.getString(R.string.kernel), value = info?.kernel.orEmpty(), last = true)
                 }
             }
         }

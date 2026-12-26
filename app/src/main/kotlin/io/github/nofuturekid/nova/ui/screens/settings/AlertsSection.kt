@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.settings
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -67,6 +70,7 @@ private const val INSTANT_ALERTS_URL = "https://github.com/hellwand/nova#alerts-
  */
 @Composable
 fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
+    val res = LocalResources.current
     val ui by vm.state.collectAsState()
     val ctx = LocalContext.current
     var showExplanation by remember { mutableStateOf(false) }
@@ -91,17 +95,17 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
 
     val t = UnraidTheme.colors
     val settings = ui.settings
-    SectionLabel("Notifications")
+    SectionLabel(res.getString(R.string.notifications))
     UnraidCard(padding = UnraidTheme.tokens.pad) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Alerts from your servers", color = t.text, style = MaterialTheme.typography.labelLarge)
+                    Text(res.getString(R.string.alerts_title), color = t.text, style = MaterialTheme.typography.labelLarge)
                     Text(
                         text = if (settings.enabled) {
-                            "On. NOVA checks your servers about every ${intervalPhrase(settings.intervalMinutes)}."
+                            res.getString(R.string.alerts_on, intervalPhrase(settings.intervalMinutes))
                         } else {
-                            "Off. NOVA does nothing in the background."
+                            res.getString(R.string.alerts_off)
                         },
                         color = t.muted,
                         style = MaterialTheme.typography.bodySmall,
@@ -113,34 +117,32 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
             if (ui.blocked || ui.channelBlocked) {
                 Text(
                     text = if (ui.channelBlocked) {
-                        "Android blocks NOVA's \"Server alerts\" or \"Server warnings\" notifications, so those " +
-                            "alerts are not shown. Allow them in Android's settings."
+                        res.getString(R.string.channels_blocked)
                     } else if (settings.enabled) {
-                        "Android blocks notifications for NOVA, so no alert can be shown and the checks are paused. " +
-                            "Allow notifications in Android's settings."
+                        res.getString(R.string.notifications_blocked)
                     } else {
-                        "Android blocks notifications for NOVA. Allow them in Android's settings, then switch this on."
+                        res.getString(R.string.allow_notifications)
                     },
                     color = t.warn,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 UnraidButton(
                     onClick = { ctx.open(notificationSettingsIntent(ctx)) },
-                    label = "Open notification settings",
+                    label = res.getString(R.string.notification_settings),
                     variant = BtnVariant.Tonal,
                 )
             }
 
             if (ui.hasDemoServer) {
                 Text(
-                    text = "The demo server is never checked. Alerts only cover your own servers.",
+                    text = res.getString(R.string.demo_not_checked),
                     color = t.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
 
             if (settings.enabled) {
-                Option("Check every", "More often uses a little more battery.") {
+                Option(res.getString(R.string.interval), res.getString(R.string.interval_hint)) {
                     Segmented(
                         value = settings.intervalMinutes,
                         options = ALERT_INTERVALS_MIN,
@@ -148,30 +150,30 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
                         onChange = vm::setInterval,
                     )
                 }
-                Option("Alert me about", "Unraid also sends a warning each time a parity check starts.") {
+                Option(res.getString(R.string.alert_level), res.getString(R.string.alert_level_hint)) {
                     Segmented(
                         value = settings.level,
                         options = listOf(AlertLevel.AlertsAndWarnings, AlertLevel.AlertsOnly),
-                        label = { if (it == AlertLevel.AlertsOnly) "Alerts only" else "Alerts and warnings" },
+                        label = { if (it == AlertLevel.AlertsOnly) res.getString(R.string.alerts_only) else res.getString(R.string.alerts_warnings) },
                         onChange = vm::setLevel,
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SettingRow(label = "Only on Wi-Fi") {
+                    SettingRow(label = res.getString(R.string.wifi_only)) {
                         Toggle(value = settings.unmeteredOnly, onChange = vm::setUnmeteredOnly)
                     }
-                    Text("Skip checks on mobile data.", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                    Text(res.getString(R.string.wifi_hint), color = t.muted, style = MaterialTheme.typography.bodySmall)
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Checks the server you are using now and shows its newest unread alert or warning as a test.",
+                        text = res.getString(R.string.test_alert_hint),
                         color = t.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     UnraidButton(
                         onClick = vm::sendTest,
-                        label = "Send test notification",
+                        label = res.getString(R.string.send_test),
                         variant = BtnVariant.Tonal,
                         enabled = ui.canTest && !ui.testing && !ui.blocked,
                     )
@@ -182,7 +184,7 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
 
                 if (ui.servers.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Last check", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                        Text(res.getString(R.string.last_check), color = t.muted, style = MaterialTheme.typography.labelLarge)
                         ui.servers.forEach { line ->
                             Column {
                                 Text(line.name, color = t.text, style = MaterialTheme.typography.labelLarge)
@@ -200,31 +202,31 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
                 val batteryOptimised = remember(resumes) { ctx.isBatteryOptimised() }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Android decides when a check runs. When the phone lies still, a check can be an hour or more late." +
-                            if (batteryOptimised) " Battery saving can delay or stop the checks." else "",
+                        text = res.getString(R.string.background_delay) +
+                            if (batteryOptimised) " " + res.getString(R.string.battery_delay) else "",
                         color = t.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (batteryOptimised) {
                             TextButton(onClick = { ctx.open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
-                                Text("Open battery settings", color = t.accent)
+                                Text(res.getString(R.string.battery_settings), color = t.accent)
                             }
                         }
                         TextButton(onClick = { ctx.open(Intent(Intent.ACTION_VIEW, Uri.parse(TIPS_URL))) }) {
-                            Text("Tips for your phone", color = t.accent)
+                            Text(res.getString(R.string.phone_tips), color = t.accent)
                         }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Unraid can also send alerts itself, for example to your own ntfy server.",
+                        text = res.getString(R.string.ntfy_hint),
                         color = t.muted,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = { ctx.open(Intent(Intent.ACTION_VIEW, Uri.parse(INSTANT_ALERTS_URL))) }) {
-                        Text("How", color = t.accent)
+                        Text(res.getString(R.string.how), color = t.accent)
                     }
                 }
             }
@@ -259,6 +261,7 @@ private fun Option(label: String, help: String, control: @Composable () -> Unit)
 
 @Composable
 private fun ExplanationDialog(intervalMinutes: Int, onTurnOn: () -> Unit, onDismiss: () -> Unit) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -266,24 +269,18 @@ private fun ExplanationDialog(intervalMinutes: Int, onTurnOn: () -> Unit, onDism
         containerColor = t.surface2,
         titleContentColor = t.text,
         textContentColor = t.muted,
-        title = { Text("Get alerts outside the app?", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(res.getString(R.string.enable_alerts_title), style = MaterialTheme.typography.titleLarge) },
         text = {
             Text(
-                text = "While this is on, NOVA asks each of your servers about every ${intervalPhrase(intervalMinutes)} " +
-                    "whether something needs attention: new Unraid alerts and warnings, and an array that is not " +
-                    "started or is degraded. The checks go only to your own servers, with the API key you saved, " +
-                    "and a read-only key is enough. They use only https addresses with a trusted certificate; " +
-                    "a server that has only an http address is not checked. Android decides the exact time, so an " +
-                    "alert can come late, sometimes by an hour or more while the phone is idle. Turn this off at " +
-                    "any time and NOVA stops all background checks.",
+                text = res.getString(R.string.enable_alerts_body, intervalPhrase(intervalMinutes)),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
             )
         },
-        confirmButton = { UnraidButton(onClick = onTurnOn, label = "Turn on", variant = BtnVariant.Text) },
+        confirmButton = { UnraidButton(onClick = onTurnOn, label = res.getString(R.string.turn_on), variant = BtnVariant.Text) },
         dismissButton = {
             UnraidButton(
                 onClick = onDismiss,
-                label = "Not now",
+                label = res.getString(R.string.not_now),
                 variant = BtnVariant.Text,
                 tone = Tone.Neutral,
             )
@@ -312,22 +309,23 @@ private fun Context.open(intent: Intent) {
 }
 
 private fun intervalLabel(minutes: Int): String = when (minutes) {
-    60 -> "1 hour"
-    180 -> "3 hours"
-    else -> "$minutes min"
+    60 -> appResources.getString(R.string.one_hour)
+    180 -> appResources.getString(R.string.three_hours)
+    else -> appResources.getString(R.string.interval_minutes, minutes)
 }
 
 private fun intervalPhrase(minutes: Int): String = when (minutes) {
-    60 -> "hour"
-    180 -> "3 hours"
-    else -> "$minutes minutes"
+    60 -> appResources.getString(R.string.time_hour)
+    180 -> appResources.getString(R.string.time_three_hours)
+    else -> appResources.getQuantityString(R.plurals.time_minutes, minutes, minutes)
 }
 
 /** "today 14:05", or the date and time for an older check. */
 private fun formatCheckTime(epochMs: Long): String {
     val at = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at)
-    return if (at.toLocalDate() == LocalDate.now(at.zone)) "today $time" else {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(at) + " " + time
+    val locale = appResources.configuration.locales[0]
+    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at)
+    return if (at.toLocalDate() == LocalDate.now(at.zone)) appResources.getString(R.string.today, time) else {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(at)
     }
 }

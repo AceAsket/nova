@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.data.repository
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
@@ -283,7 +285,7 @@ class UnraidRepository @Inject constructor(
             try {
                 client.runAction(StartContainerMutation(id))
             } catch (e: ActionFailedException) {
-                throw ActionFailedException("the container was stopped but could not be started (${e.message})", e)
+                throw ActionFailedException(appResources.getString(R.string.restart_failed, e.message.orEmpty()), e)
             }
         }
 
@@ -625,7 +627,7 @@ class UnraidRepository @Inject constructor(
                     when {
                         r == null -> {
                             ended = true
-                            reason = "No live data for ${silenceMs / 1_000} s"
+                            reason = appResources.getString(R.string.no_live_data, silenceMs / 1_000)
                         }
                         r.isSuccess -> {
                             val frame = r.getOrThrow()
@@ -637,11 +639,11 @@ class UnraidRepository @Inject constructor(
                             ended = true
                             val cause = r.exceptionOrNull()
                             reason = when {
-                                cause != null -> cause.message ?: "Live connection error"
+                                cause != null -> cause.message ?: appResources.getString(R.string.live_connection_error)
                                 // Completion right after the attempt's own Error
                                 // keeps that Error's (more specific) message.
                                 lastWasError -> null
-                                else -> "Live stream ended"
+                                else -> appResources.getString(R.string.live_ended)
                             }
                         }
                     }
@@ -861,7 +863,7 @@ class UnraidRepository @Inject constructor(
                             is CertIssue.Untrusted -> CertPrompt(active.server.id, active.server.name, issue.sha256, null)
                             is CertIssue.Changed -> CertPrompt(active.server.id, active.server.name, issue.presented, issue.pinned)
                         }
-                        emit(DomainState.Error("Certificate not trusted — confirm it to connect"))
+                        emit(DomainState.Error(appResources.getString(R.string.cert_untrusted)))
                     } else {
                         throw e
                     }
@@ -912,7 +914,7 @@ class UnraidRepository @Inject constructor(
                             DomainState.Error(
                                 resp.exception?.message
                                     ?: resp.errors?.firstOrNull()?.message
-                                    ?: "Live update failed",
+                                    ?: appResources.getString(R.string.live_failure),
                             )
                         }
                     }
@@ -1072,10 +1074,9 @@ class UnraidRepository @Inject constructor(
         // Don't flatten it to "missing" — tell the user it can no longer be
         // decrypted so they re-enter it via the existing Add/Edit server flow.
         if (active.keyState is ApiKeyResult.Undecryptable) {
-            "Saved API key can no longer be decrypted — " +
-                "re-enter it for ${active.server.name}"
+            appResources.getString(R.string.key_unreadable, active.server.name)
         } else {
-            "Missing API key for ${active.server.name}"
+            appResources.getString(R.string.server_key_missing, active.server.name)
         }
 
     /** Single Apollo query → DomainState wrapper. The base URL is filled in
@@ -1093,16 +1094,16 @@ class UnraidRepository @Inject constructor(
             dataIsNull = resp.data == null,
         )) {
             is RespClass.Cert -> throw resp.exception!!   // surface to domainStream (cause chain carries the typed cert exception)
-            is RespClass.Failed -> resp.exception?.toQueryError("Network error") ?: graphQlError(c.message, resp.errors)
-            RespClass.Empty -> DomainState.Error("Empty GraphQL response")
+            is RespClass.Failed -> resp.exception?.toQueryError(appResources.getString(R.string.network_error)) ?: graphQlError(c.message, resp.errors)
+            RespClass.Empty -> DomainState.Error(appResources.getString(R.string.empty_graphql))
             RespClass.Ok -> DomainState.Content(map(resp.data!!))
         }
     } catch (e: ApolloException) {
         if (e.certIssue() != null) throw e   // defensive: if execute() ever throws
-        e.toQueryError("Network error")
+        e.toQueryError(appResources.getString(R.string.network_error))
     } catch (e: Exception) {
         if (e.certIssue() != null) throw e
-        e.toQueryError("Unexpected error")
+        e.toQueryError(appResources.getString(R.string.unexpected_error))
     }
 
     private fun <T> DomainState<T>.withBaseUrl(baseUrl: String): DomainState<T> = when (this) {
@@ -1290,7 +1291,7 @@ class UnraidRepository @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        TestOutcome.Failed(e.message ?: "Unknown error")
+        TestOutcome.Failed(e.message ?: appResources.getString(R.string.unknown_error))
     }
 
     /** Persist the presented cert as this server's pin and clear the prompt. The

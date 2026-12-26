@@ -2,6 +2,10 @@
 
 # NOVA — NAS Operations Viewer Anywhere
 
+**Русская версия NOVA** · [Как добавить другой язык или собрать APK](docs/translations.md)
+
+Этот форк поддерживает русский и английский языки. На Android 13 и новее язык можно выбрать в настройках телефона в разделе «Приложения → NOVA → Язык». На Android 8–12 используется язык системы. Ссылки на выпуски ниже ведут к оригинальной NOVA. Чтобы установить этот форк рядом с ней, выполните `./gradlew :app:assembleStoreRelease -PnovaStandalone`.
+
 **NOVA for Unraid® — your NAS in your pocket. A fast, native Android app for keeping an eye on — and a hand on — your Unraid® server.**
 
 [![Project website](https://img.shields.io/badge/Project%20website-screenshots%20%26%20install-22d3a4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://hellwand.github.io/nova/)

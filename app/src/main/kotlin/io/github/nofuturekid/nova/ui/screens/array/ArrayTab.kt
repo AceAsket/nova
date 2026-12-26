@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.array
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +54,6 @@ import io.github.nofuturekid.nova.ui.screens.NoServerState
 import io.github.nofuturekid.nova.ui.theme.JetBrainsMono
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
-import io.github.nofuturekid.nova.ui.util.countLabel
 import io.github.nofuturekid.nova.ui.util.diskSubtitle
 
 @Composable
@@ -97,14 +99,15 @@ internal fun ArrayInfo.hasArrayDisks(): Boolean =
 /** Shown instead of the status card (and its Start, Stop and parity buttons) when there is no array. */
 @Composable
 private fun NoArrayCard() {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     UnraidCard(padding = UnraidTheme.tokens.padHero) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             UC.Disk(24.dp, t.muted)
             Column {
-                Text("This server has no array", color = t.text, style = MaterialTheme.typography.titleSmall)
+                Text(res.getString(R.string.no_array), color = t.text, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(2.dp))
-                Text("Its storage is in pools.", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(res.getString(R.string.storage_in_pools), color = t.muted, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -124,6 +127,7 @@ private fun ArrayContent(
     globalDiskCritC: Int? = null,
     canControl: Boolean = true,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val arrayOn = arr.state != ArrayState.Stopped && arr.state != ArrayState.Offline
     val parity  = arr.state == ArrayState.Parity
@@ -151,22 +155,26 @@ private fun ArrayContent(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 UC.Shield(18.dp, t.muted)
-                                Text("Array status", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                                Text(res.getString(R.string.array_status), color = t.muted, style = MaterialTheme.typography.labelLarge)
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = when {
-                                    !arrayOn -> "Stopped"
-                                    errored  -> "Disk error"
-                                    parity   -> "Parity operation"
-                                    else     -> "Started"
+                                    !arrayOn -> res.getString(R.string.array_stopped_label)
+                                    errored  -> res.getString(R.string.disk_error)
+                                    parity   -> res.getString(R.string.parity_operation)
+                                    else     -> res.getString(R.string.started)
                                 },
                                 color = t.text,
                                 style = MaterialTheme.typography.headlineLarge,
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "${countLabel(arr.disks.size, "disk")} · ${"%.1f".format(totalUsedTb)} / ${"%.0f".format(totalSizeTb)} TB",
+                                text = res.getString(
+                                    R.string.array_usage,
+                                    res.getQuantityString(R.plurals.disk_count, arr.disks.size, arr.disks.size),
+                                    totalUsedTb, totalSizeTb,
+                                ),
                                 color = t.muted,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -174,7 +182,7 @@ private fun ArrayContent(
                         if (canControl && arrayOn) {
                             UnraidButton(
                                 onClick = onStop,
-                                label = "Stop",
+                                label = res.getString(R.string.stop),
                                 variant = BtnVariant.Tonal,
                                 tone = Tone.Danger,
                                 leadingIcon = { UC.Stop(14.dp, t.danger) },
@@ -182,7 +190,7 @@ private fun ArrayContent(
                         } else if (canControl) {
                             UnraidButton(
                                 onClick = onStart,
-                                label = "Start",
+                                label = res.getString(R.string.start),
                                 variant = BtnVariant.Filled,
                                 leadingIcon = { UC.Play(14.dp, onTone(t.accent)) },
                             )
@@ -200,7 +208,7 @@ private fun ArrayContent(
                         ) {
                             Row {
                                 Text(
-                                    if (pc.paused) "Parity operation paused" else "Parity operation in progress",
+                                    if (pc.paused) res.getString(R.string.parity_paused_label) else res.getString(R.string.parity_in_progress),
                                     color = t.info,
                                     style = MaterialTheme.typography.labelLarge,
                                 )
@@ -216,7 +224,7 @@ private fun ArrayContent(
                             Spacer(Modifier.height(8.dp))
                             Row {
                                 Text(
-                                    "${"%.0f".format(pc.speedMbps)} MB/s",
+                                    res.getString(R.string.speed_mb, pc.speedMbps),
                                     color = t.muted,
                                     style = MaterialTheme.typography.labelSmall,
                                 )
@@ -226,7 +234,7 @@ private fun ArrayContent(
                                 if (pc.paused) {
                                     UnraidButton(
                                         onClick = onResumeParity,
-                                        label = "Resume",
+                                        label = res.getString(R.string.resume),
                                         modifier = Modifier.weight(1f),
                                         variant = BtnVariant.Tonal,
                                         fullWidth = true,
@@ -235,7 +243,7 @@ private fun ArrayContent(
                                 } else {
                                     UnraidButton(
                                         onClick = onPauseParity,
-                                        label = "Pause",
+                                        label = res.getString(R.string.pause),
                                         modifier = Modifier.weight(1f),
                                         variant = BtnVariant.Tonal,
                                         tone = Tone.Warn,
@@ -245,7 +253,7 @@ private fun ArrayContent(
                                 }
                                 UnraidButton(
                                     onClick = onCancelParity,
-                                    label = "Cancel",
+                                    label = res.getString(R.string.cancel),
                                     modifier = Modifier.weight(1f),
                                     variant = BtnVariant.Tonal,
                                     tone = Tone.Danger,
@@ -258,7 +266,7 @@ private fun ArrayContent(
                         Spacer(Modifier.height(12.dp))
                         UnraidButton(
                             onClick = onStartParity,
-                            label = "Check parity",
+                            label = res.getString(R.string.check_parity),
                             modifier = Modifier.fillMaxWidth(),
                             variant = BtnVariant.Tonal,
                             fullWidth = true,
@@ -279,13 +287,14 @@ private fun ArrayContent(
                             UC.Alert(18.dp, t.danger)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${erroredDisk?.name ?: "disk"} read errors",
+                                    text = erroredDisk?.name?.let { res.getString(R.string.read_errors, it) }
+                                        ?: res.getString(R.string.disk_read_errors),
                                     color = t.danger,
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = "Read errors detected. Investigate before next array operation.",
+                                    text = res.getString(R.string.read_errors_hint),
                                     color = t.muted,
                                     style = MaterialTheme.typography.bodySmall,
                                 )
@@ -305,13 +314,13 @@ private fun ArrayContent(
                     arr.disks.filter { it.type == DiskType.Data }
                 val cacheDisks = arr.disks.filter { it.type == DiskType.Cache }
                 if (arrayDisks.isNotEmpty()) {
-                    item { SectionLabel("Array") }
+                    item { SectionLabel(res.getString(R.string.array)) }
                     items(arrayDisks, key = { it.name }) { disk ->
                         DiskCard(disk, errored = isErr(disk), globalDiskWarnC = globalDiskWarnC, globalDiskCritC = globalDiskCritC)
                     }
                 }
                 if (cacheDisks.isNotEmpty()) {
-                    item { SectionLabel("Cache") }
+                    item { SectionLabel(res.getString(R.string.cache)) }
                     items(cacheDisks, key = { it.name }) { disk ->
                         DiskCard(disk, errored = isErr(disk), globalDiskWarnC = globalDiskWarnC, globalDiskCritC = globalDiskCritC)
                     }
@@ -322,7 +331,7 @@ private fun ArrayContent(
                     arr.disks.filter { it.type == DiskType.Data }
                 val cacheDisks = arr.disks.filter { it.type == DiskType.Cache }
                 if (arrayDisks.isNotEmpty()) {
-                    item { SectionLabel("Array") }
+                    item { SectionLabel(res.getString(R.string.array)) }
                     items(arrayDisks.chunked(2), key = { it.first().name }) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
                             row.forEach { disk ->
@@ -335,7 +344,7 @@ private fun ArrayContent(
                     }
                 }
                 if (cacheDisks.isNotEmpty()) {
-                    item { SectionLabel("Cache") }
+                    item { SectionLabel(res.getString(R.string.cache)) }
                     items(cacheDisks.chunked(2), key = { it.first().name }) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
                             row.forEach { disk ->
@@ -350,9 +359,9 @@ private fun ArrayContent(
             }
             LayoutMode.Grouped, LayoutMode.Compose -> {
                 val byType = listOf(
-                    "Parity" to arr.disks.filter { it.type == DiskType.Parity },
-                    "Data"   to arr.disks.filter { it.type == DiskType.Data },
-                    "Cache"  to arr.disks.filter { it.type == DiskType.Cache },
+                    res.getString(R.string.parity) to arr.disks.filter { it.type == DiskType.Parity },
+                    res.getString(R.string.data)   to arr.disks.filter { it.type == DiskType.Data },
+                    res.getString(R.string.cache)  to arr.disks.filter { it.type == DiskType.Cache },
                 )
                 byType.forEach { (label, disks) ->
                     if (disks.isNotEmpty()) {
@@ -371,6 +380,7 @@ private fun ArrayContent(
  *  usage bar (data/cache only). */
 @Composable
 private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null, globalDiskCritC: Int? = null) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val typeColor = when (disk.type) {
         DiskType.Parity -> Color(0xFFF59E0B)
@@ -406,7 +416,7 @@ private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             UC.Standby(11.dp, t.muted)
                             Text(
-                                "Standby",
+                                res.getString(R.string.standby),
                                 color = t.muted,
                                 style = MaterialTheme.typography.labelSmall,
                             )
@@ -419,8 +429,11 @@ private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                         )
                     }
                 }
-                if (disk.numErrors > 0) Pill("${disk.numErrors} err", tone = Tone.Danger, dot = true)
-                else if (errored) Pill("ERR", tone = Tone.Danger, dot = true)
+                if (disk.numErrors > 0) {
+                    val count = disk.numErrors.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    Pill(res.getQuantityString(R.plurals.disk_error_count, count, disk.numErrors), tone = Tone.Danger, dot = true)
+                }
+                else if (errored) Pill(res.getString(R.string.error_short), tone = Tone.Danger, dot = true)
             }
             if (disk.type != DiskType.Parity && !disk.isPoolMember) {
                 Spacer(Modifier.height(8.dp))
@@ -434,7 +447,7 @@ private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
             } else if (disk.isPoolMember) {
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Pill("Pool", tone = Tone.Info)
+                    Pill(res.getString(R.string.pool), tone = Tone.Info)
                     Text(
                         formatTb(disk.sizeTb),
                         color = t.muted,
@@ -448,6 +461,7 @@ private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
 
 @Composable
 private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null, globalDiskCritC: Int? = null) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val typeColor = when (disk.type) {
         DiskType.Parity -> Color(0xFFF59E0B)
@@ -474,8 +488,11 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(disk.name, color = t.text, style = MaterialTheme.typography.titleSmall)
-                        if (disk.numErrors > 0) Pill("${disk.numErrors} err", tone = Tone.Danger, dot = true)
-                        else if (errored) Pill("ERR", tone = Tone.Danger, dot = true)
+                        if (disk.numErrors > 0) {
+                            val count = disk.numErrors.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            Pill(res.getQuantityString(R.plurals.disk_error_count, count, disk.numErrors), tone = Tone.Danger, dot = true)
+                        }
+                        else if (errored) Pill(res.getString(R.string.error_short), tone = Tone.Danger, dot = true)
                     }
                     diskSubtitle(disk.device, disk.model)?.let { subtitle ->
                         Text(
@@ -491,7 +508,7 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         UC.Standby(13.dp, t.muted)
                         Text(
-                            text = "Standby",
+                            text = res.getString(R.string.standby),
                             color = t.muted,
                             style = MaterialTheme.typography.labelLarge,
                         )
@@ -513,7 +530,7 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                 Spacer(Modifier.height(6.dp))
                 Row {
                     Text(
-                        text = formatTb(disk.usedTb) + " used",
+                        text = res.getString(R.string.size_used, formatTb(disk.usedTb)),
                         color = t.muted,
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                     )
@@ -527,7 +544,7 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
             } else if (disk.isPoolMember) {
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill("Pool", tone = Tone.Info)
+                    Pill(res.getString(R.string.pool), tone = Tone.Info)
                     Text(
                         text = formatTb(disk.sizeTb),
                         color = t.muted,
@@ -540,4 +557,4 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
 }
 
 private fun formatTb(tb: Double): String =
-    if (tb < 1) "${(tb * 1000).toInt()} GB" else "%.2f TB".format(tb)
+    if (tb < 1) appResources.getString(R.string.size_gb, (tb * 1000).toInt()) else appResources.getString(R.string.size_tb, tb)

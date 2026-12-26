@@ -1,11 +1,15 @@
 package io.github.nofuturekid.nova.ui.screens.container
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,7 +75,16 @@ import io.github.nofuturekid.nova.ui.util.memUsed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class DetailTab { Info, Logs, Ports, Volumes }
+private enum class DetailTab(val label: Int) {
+    Info(R.string.container_info), Logs(R.string.container_logs),
+    Ports(R.string.container_ports), Volumes(R.string.container_volumes),
+}
+
+private fun ContainerStatus.label(): String = appResources.getString(when (this) {
+    ContainerStatus.Running -> R.string.state_running
+    ContainerStatus.Paused -> R.string.state_paused
+    ContainerStatus.Exited -> R.string.container_exited
+})
 
 // Logs tab re-fetches on this cadence while open (live tail). The
 // unraid-api logs query returns a tail snapshot, not a stream, so we
@@ -95,6 +108,7 @@ fun ContainerDetailSheet(
     /** May the key start, stop, restart and update containers? Only [Access.Denied] hides the buttons (#315). */
     control: Access = Access.Unknown,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -191,14 +205,14 @@ fun ContainerDetailSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill(label = container.status.name.lowercase(), tone = tone, dot = true)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Pill(label = container.status.label(), tone = tone, dot = true)
                         if (container.updateStatus.hasUpdate()) {
-                            Pill(label = "update available", tone = Tone.Info, dot = true)
+                            Pill(label = res.getString(R.string.update_available_short), tone = Tone.Info, dot = true)
                         }
                     }
                 }
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = "Close")
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
             }
             Spacer(Modifier.height(18.dp))
 
@@ -223,7 +237,7 @@ fun ContainerDetailSheet(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Updating container…",
+                        text = res.getString(R.string.updating_container),
                         color = t.info,
                         style = MaterialTheme.typography.labelLarge,
                     )
@@ -235,7 +249,7 @@ fun ContainerDetailSheet(
                 if (container.updateStatus.hasUpdate()) {
                     UnraidButton(
                         onClick = { onUpdate(container) },
-                        label = "Update container",
+                        label = res.getString(R.string.update_container),
                         modifier = Modifier.fillMaxWidth(),
                         variant = BtnVariant.Filled,
                         tone = Tone.Info,
@@ -248,7 +262,7 @@ fun ContainerDetailSheet(
                     if (container.status == ContainerStatus.Running) {
                         UnraidButton(
                             onClick = { onRestart(container) },
-                            label = "Restart",
+                            label = res.getString(R.string.restart),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Tonal,
                             fullWidth = true,
@@ -256,7 +270,7 @@ fun ContainerDetailSheet(
                         )
                         UnraidButton(
                             onClick = { onStop(container) },
-                            label = "Stop",
+                            label = res.getString(R.string.stop),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Tonal,
                             tone = Tone.Danger,
@@ -266,7 +280,7 @@ fun ContainerDetailSheet(
                     } else {
                         UnraidButton(
                             onClick = { onStart(container) },
-                            label = "Start",
+                            label = res.getString(R.string.start),
                             modifier = Modifier.weight(1f),
                             variant = BtnVariant.Filled,
                             fullWidth = true,
@@ -297,7 +311,7 @@ fun ContainerDetailSheet(
                             )
                         }
                     },
-                    label = "Open Web UI",
+                    label = res.getString(R.string.open_web),
                     modifier = Modifier.fillMaxWidth(),
                     variant = BtnVariant.Tonal,
                     fullWidth = true,
@@ -317,7 +331,7 @@ fun ContainerDetailSheet(
                     Tab(
                         selected = tk == tab,
                         onClick = { tab = tk },
-                        text = { Text(tk.name, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                        text = { Text(res.getString(tk.label), style = MaterialTheme.typography.labelMedium, maxLines = 1) },
                     )
                 }
             }
@@ -356,6 +370,7 @@ fun ContainerDetailSheet(
 
 @Composable
 private fun InfoTabContent(c: Container, liveStats: ContainerLiveStats?) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     // Live per-container stats arrive only via the dockerContainerStats
     // subscription overlay (the polled Container carries 0). They're
@@ -366,27 +381,27 @@ private fun InfoTabContent(c: Container, liveStats: ContainerLiveStats?) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     StatBlock(
-                        label = "CPU",
-                        value = live?.let { "%.1f%%".format(it.cpuPercent) } ?: "—",
+                        label = res.getString(R.string.cpu),
+                        value = live?.let { "%.1f%%".format(res.configuration.locales[0], it.cpuPercent) } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
                     StatBlock(
-                        label = "Memory",
+                        label = res.getString(R.string.memory),
                         value = live?.let { memUsed(it.memUsage) } ?: "—",
                         modifier = Modifier.weight(1f),
-                        caption = live?.let { memLimit(it.memUsage) }?.let { "of $it" },
+                        caption = live?.let { memLimit(it.memUsage) }?.let { res.getString(R.string.memory_of, it) },
                     )
                 }
                 // netIO / blockIO are cumulative Docker counters since container
                 // start, not live rates — the server exposes no per-container rate.
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     StatBlock(
-                        label = "Network (total)",
+                        label = res.getString(R.string.network_total),
                         value = live?.netIO ?: "—",
                         modifier = Modifier.weight(1f),
                     )
                     StatBlock(
-                        label = "Disk I/O (total)",
+                        label = res.getString(R.string.disk_io),
                         value = live?.blockIO ?: "—",
                         modifier = Modifier.weight(1f),
                     )
@@ -395,9 +410,9 @@ private fun InfoTabContent(c: Container, liveStats: ContainerLiveStats?) {
         }
         UnraidCard(padding = UnraidTheme.tokens.pad) {
             Column {
-                Kv("Image", c.image, mono = true)
-                Kv("Auto-start", if (c.autoStart) "Enabled" else "Disabled")
-                Kv("Status", c.status.name, last = true)
+                Kv(res.getString(R.string.image), c.image, mono = true)
+                Kv(res.getString(R.string.autostart), if (c.autoStart) res.getString(R.string.enabled) else res.getString(R.string.disabled))
+                Kv(res.getString(R.string.status), c.status.label().replaceFirstChar { it.uppercase() }, last = true)
             }
         }
     }
@@ -460,10 +475,11 @@ private fun LogsTabContent(
     loading: Boolean,
     failed: Boolean,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     if (c.status != ContainerStatus.Running) {
         Text(
-            text = "Logs are only available when the container is running.",
+            text = res.getString(R.string.logs_stopped),
             color = t.muted,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(vertical = 24.dp, horizontal = 12.dp),
@@ -472,7 +488,7 @@ private fun LogsTabContent(
     }
     if (logs == null && failed) {
         Text(
-            text = "Couldn't load logs — retrying",
+            text = res.getString(R.string.logs_retry),
             color = t.muted,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(vertical = 24.dp, horizontal = 12.dp),
@@ -536,8 +552,7 @@ private fun LogsTabContent(
  * returns stdout today, so a container that logs to stderr looks empty.
  * (Stopped containers keep their own "only available when running" text.)
  */
-internal const val LOGS_EMPTY_RUNNING_HINT =
-    "No log lines. The container may be logging to stderr, which the Unraid API doesn't return yet."
+internal val LOGS_EMPTY_RUNNING_HINT: String get() = appResources.getString(R.string.logs_empty)
 
 private fun formatLogTime(iso: String): String {
     // Strip the date portion for compactness: "2026-05-13T18:24:07.123Z" → "18:24:07"
@@ -550,9 +565,10 @@ private fun formatLogTime(iso: String): String {
 
 @Composable
 private fun PortsTabContent(c: Container) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     if (c.ports.isEmpty()) {
-        Empty("No port mappings")
+        Empty(res.getString(R.string.no_ports))
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -568,7 +584,7 @@ private fun PortsTabContent(c: Container) {
                         Text(" → ", color = t.muted, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMono))
                         Text(ctn, color = t.text, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMono))
                     }
-                    UnraidIconButton(icon = { UC.Link(16.dp, t.muted) }, onClick = {}, size = 32.dp, contentDescription = "Open port $host")
+                    UnraidIconButton(icon = { UC.Link(16.dp, t.muted) }, onClick = {}, size = 32.dp, contentDescription = res.getString(R.string.open_port, host))
                 }
             }
         }
@@ -577,9 +593,10 @@ private fun PortsTabContent(c: Container) {
 
 @Composable
 private fun VolumesTabContent(c: Container) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     if (c.volumes.isEmpty()) {
-        Empty("No volume mounts")
+        Empty(res.getString(R.string.no_volumes))
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

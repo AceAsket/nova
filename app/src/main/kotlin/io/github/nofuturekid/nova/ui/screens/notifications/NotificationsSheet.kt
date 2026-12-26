@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.notifications
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +83,7 @@ fun NotificationsSheet(
     /** May the key delete? Only [Access.Denied] hides the delete buttons (#315). */
     delete: Access = Access.Unknown,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val canUpdate = update != Access.Denied
     val canDelete = delete != Access.Denied
@@ -112,7 +115,7 @@ fun NotificationsSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Notifications", color = t.text, style = MaterialTheme.typography.titleLarge)
+                    Text(res.getString(R.string.notifications), color = t.text, style = MaterialTheme.typography.titleLarge)
                     if (data != null) {
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -122,7 +125,7 @@ fun NotificationsSheet(
                         )
                     }
                 }
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = "Close")
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
             }
             Spacer(Modifier.height(14.dp))
 
@@ -144,12 +147,12 @@ fun NotificationsSheet(
                 Tab(
                     selected = tabIndex == 0,
                     onClick = { tabIndex = 0 },
-                    text = { Text("Unread (${unread.size})") },
+                    text = { Text(res.getString(R.string.unread, unread.size)) },
                 )
                 Tab(
                     selected = tabIndex == 1,
                     onClick = { tabIndex = 1 },
-                    text = { Text("Archived (${archived.size})") },
+                    text = { Text(res.getString(R.string.archived, archived.size)) },
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -159,10 +162,10 @@ fun NotificationsSheet(
             }
 
             when {
-                state is DomainState.Loading -> CenterMsg("Loading notifications…", loading = true)
+                state is DomainState.Loading -> CenterMsg(res.getString(R.string.notifications_loading), loading = true)
                 state is DomainState.Error ->
-                    CenterMsg((state).message.ifBlank { "Couldn't load notifications." })
-                state is DomainState.NoServer -> CenterMsg("No server selected.")
+                    CenterMsg((state).message.ifBlank { res.getString(R.string.notifications_failed) })
+                state is DomainState.NoServer -> CenterMsg(res.getString(R.string.no_selection))
                 else -> {
                     val list = if (tabIndex == 0) unread else archived
                     if (canUpdate && tabIndex == 0 && unread.isNotEmpty()) {
@@ -172,7 +175,7 @@ fun NotificationsSheet(
                         ) {
                             UnraidButton(
                                 onClick = onArchiveAll,
-                                label = "Archive all",
+                                label = res.getString(R.string.archive_all),
                                 variant = BtnVariant.Text,
                                 tone = Tone.Accent,
                                 leadingIcon = { UC.Check(18.dp, t.accent) },
@@ -187,7 +190,7 @@ fun NotificationsSheet(
                         ) {
                             UnraidButton(
                                 onClick = onDeleteAllArchivedRequest,
-                                label = "Delete all archived",
+                                label = res.getString(R.string.clear_archive),
                                 variant = BtnVariant.Text,
                                 tone = Tone.Danger,
                                 leadingIcon = { UC.Trash(18.dp, t.danger) },
@@ -197,8 +200,8 @@ fun NotificationsSheet(
                     }
                     if (list.isEmpty()) {
                         CenterMsg(
-                            if (tabIndex == 0) "No unread notifications."
-                            else "Nothing archived.",
+                            if (tabIndex == 0) res.getString(R.string.no_unread)
+                            else res.getString(R.string.empty_archive),
                         )
                     } else {
                         LazyColumn(
@@ -253,6 +256,7 @@ private fun NotificationRow(
     canUpdate: Boolean = true,
     canDelete: Boolean = true,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val accent = when (n.importance) {
         NotifImportance.Alert   -> t.danger
@@ -305,19 +309,19 @@ private fun NotificationRow(
                 UnraidIconButton(
                     icon = { UC.Restart(20.dp, t.text) },
                     onClick = onUnread,
-                    contentDescription = "Unarchive (restore to unread)",
+                    contentDescription = res.getString(R.string.unarchive),
                 )
             } else if (canUpdate) {
                 UnraidIconButton(
                     icon = { UC.Check(20.dp, t.text) },
                     onClick = onArchive,
-                    contentDescription = "Archive (mark read)",
+                    contentDescription = res.getString(R.string.archive),
                 )
             }
             if (canDelete) UnraidIconButton(
                 icon = { UC.Trash(20.dp, t.danger) },
                 onClick = onDelete,
-                contentDescription = "Delete notification",
+                contentDescription = res.getString(R.string.delete_notification),
             )
         }
     }

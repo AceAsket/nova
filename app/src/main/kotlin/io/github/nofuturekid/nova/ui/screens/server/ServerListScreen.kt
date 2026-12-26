@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.server
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +77,7 @@ fun ServerListScreen(
     onEdit: (Server) -> Unit,
     vm: ServerListViewModel = hiltViewModel(),
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val ui by vm.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -92,14 +95,14 @@ fun ServerListScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = "Back")
+            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = res.getString(R.string.back))
             Text(
-                text = "Servers",
+                text = res.getString(R.string.servers),
                 color = t.text,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f),
             )
-            UnraidIconButton(icon = { UC.Plus(20.dp, t.accent) }, onClick = onAdd, tone = Tone.Accent, contentDescription = "Add server")
+            UnraidIconButton(icon = { UC.Plus(20.dp, t.accent) }, onClick = onAdd, tone = Tone.Accent, contentDescription = res.getString(R.string.add_server))
         }
 
         val d = UnraidTheme.tokens
@@ -135,12 +138,12 @@ fun ServerListScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(s.name, color = t.text, style = MaterialTheme.typography.titleSmall)
-                                if (s.isDemo) Pill("Demo", tone = Tone.Warn, dot = true)
-                                if (active) Pill("active", tone = Tone.Accent, dot = true)
+                                if (s.isDemo) Pill(res.getString(R.string.demo), tone = Tone.Warn, dot = true)
+                                if (active) Pill(res.getString(R.string.active), tone = Tone.Accent, dot = true)
                             }
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = if (s.isDemo) "Fictional data, no connection" else s.localUrl,
+                                text = if (s.isDemo) res.getString(R.string.demo_data) else s.localUrl,
                                 color = t.muted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                             )
@@ -149,7 +152,7 @@ fun ServerListScreen(
                             icon = { if (s.isDemo) UC.Trash(16.dp, t.muted) else UC.Edit(16.dp, t.muted) },
                             onClick = { onEdit(s) },
                             size = 32.dp,
-                            contentDescription = if (s.isDemo) "Remove demo server" else "Edit ${s.name}",
+                            contentDescription = if (s.isDemo) res.getString(R.string.remove_demo_server) else res.getString(R.string.edit_named, s.name),
                         )
                     }
                 }
@@ -166,7 +169,7 @@ fun ServerListScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         UC.Plus(18.dp, t.muted)
-                        Text("Add another server", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                        Text(res.getString(R.string.add_another), color = t.muted, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -184,7 +187,7 @@ fun ServerListScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             UC.Server(18.dp, t.muted)
-                            Text("Try the demo", color = t.muted, style = MaterialTheme.typography.labelLarge)
+                            Text(res.getString(R.string.try_demo), color = t.muted, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

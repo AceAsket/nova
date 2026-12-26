@@ -20,6 +20,8 @@ import java.util.Locale
  * not known is not a zero: it must read as a placeholder, while a zero the
  * server really reports must still read as zero.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class OverviewFiguresTest {
     private val savedLocale = Locale.getDefault()
 

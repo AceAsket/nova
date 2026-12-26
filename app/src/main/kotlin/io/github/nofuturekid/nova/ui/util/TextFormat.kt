@@ -1,17 +1,19 @@
 package io.github.nofuturekid.nova.ui.util
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import java.time.Clock
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
-/** "1 alert" / "2 alerts" — the app's strings are hard-coded (i18n is a separate TODO). */
-internal fun countLabel(n: Int, singular: String, plural: String = "${singular}s"): String =
-    "$n ${if (n == 1) singular else plural}"
-
-/** Notification header: "1 alert · 1 warning · 2 info". */
 internal fun notificationSummary(alerts: Int, warnings: Int, info: Int): String =
-    "${countLabel(alerts, "alert")} · ${countLabel(warnings, "warning")} · $info info"
+    appResources.getString(
+        R.string.summary,
+        appResources.getQuantityString(R.plurals.alerts, alerts, alerts),
+        appResources.getQuantityString(R.plurals.warnings, warnings, warnings),
+        appResources.getQuantityString(R.plurals.info_count, info, info),
+    )
 
 /**
  * Docker reports memory as one preformatted "used / limit" string
@@ -30,16 +32,16 @@ internal fun memLimit(memUsage: String): String? =
  * hide the line instead of showing "0 vCPU · 0 GB".
  */
 internal fun vmSpecSummary(vcpus: Int?, memGb: Int?, gpu: String?): String? =
-    listOfNotNull(vcpus?.let { "$it vCPU" }, memGb?.let { "$it GB" }, gpu)
+    listOfNotNull(vcpus?.let { appResources.getString(R.string.vcpu_count, it) }, memGb?.let { appResources.getString(R.string.size_gb, it) }, gpu)
         .takeIf { it.isNotEmpty() }
         ?.joinToString(" · ")
 
 /** VM detail rows (label to value) for the values that are known, in display order. */
 internal fun vmSpecRows(vcpus: Int?, memGb: Int?, gpu: String?): List<Pair<String, String>> =
     listOfNotNull(
-        vcpus?.let { "vCPUs" to "$it" },
-        memGb?.let { "Memory" to "$it GB" },
-        gpu?.let { "GPU" to it },
+        vcpus?.let { appResources.getString(R.string.vcpus) to "$it" },
+        memGb?.let { appResources.getString(R.string.memory) to appResources.getString(R.string.size_gb, it) },
+        gpu?.let { appResources.getString(R.string.gpu) to it },
     )
 
 /**
@@ -61,10 +63,10 @@ internal fun uptimeLabel(bootTime: String?, clock: Clock = Clock.systemUTC()): S
     val days = minutes / (24 * 60)
     val hours = minutes / 60 % 24
     return when {
-        days > 0 -> "${days}d ${hours}h"
-        hours > 0 -> "${hours}h ${minutes % 60}m"
-        minutes > 0 -> "${minutes}m"
-        else -> "<1m"
+        days > 0 -> appResources.getString(R.string.uptime_days, days, hours)
+        hours > 0 -> appResources.getString(R.string.uptime_hours, hours, minutes % 60)
+        minutes > 0 -> appResources.getString(R.string.uptime_minutes, minutes)
+        else -> appResources.getString(R.string.uptime_short)
     }
 }
 

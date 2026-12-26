@@ -1,5 +1,6 @@
 package io.github.nofuturekid.nova.data.alerts
 
+import io.github.nofuturekid.nova.appResources
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,8 +25,8 @@ const val ALERTS_CHANNEL_ID = "alerts"
 const val WARNINGS_CHANNEL_ID = "warnings"
 
 /** What the lock screen shows instead of the alert: no server name, no content. */
-private const val PUBLIC_TITLE = "Server alert"
-private const val PUBLIC_TEXT = "Unlock to see details"
+private val PUBLIC_TITLE: String get() = appResources.getString(R.string.public_alert)
+private val PUBLIC_TEXT: String get() = appResources.getString(R.string.unlock_details)
 
 private const val SUMMARY_KEY = "|summary"
 
@@ -64,13 +65,13 @@ class AlertNotifier @Inject constructor(
     /** Creates the two channels. Safe to call again: an existing channel is left as the user set it. */
     fun ensureChannels() {
         compat.createNotificationChannel(
-            NotificationChannel(ALERTS_CHANNEL_ID, "Server alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Critical problems on your servers"
+            NotificationChannel(ALERTS_CHANNEL_ID, context.resources.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.resources.getString(R.string.channel_alerts_description)
             },
         )
         compat.createNotificationChannel(
-            NotificationChannel(WARNINGS_CHANNEL_ID, "Server warnings", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Warnings from your servers"
+            NotificationChannel(WARNINGS_CHANNEL_ID, context.resources.getString(R.string.channel_warnings), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.resources.getString(R.string.channel_warnings_description)
             },
         )
     }
@@ -141,7 +142,7 @@ class AlertNotifier @Inject constructor(
         val text = if (evaluation.foldedCount > 0) {
             foldedSummaryText(server.name, evaluation.foldedCount).also { inbox.addLine(it) }
         } else {
-            "$total new alerts"
+            context.resources.getQuantityString(R.plurals.new_alerts, total, total)
         }
         return base(server, channel, AttentionTarget.Notifications, notificationId(server.id, SUMMARY_KEY))
             .setContentTitle(server.name)
