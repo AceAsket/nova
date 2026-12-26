@@ -149,46 +149,52 @@ object DemoFixtures {
         Vm("v5", "macOS Sonoma", VmState.Stopped, vcpus = 4, memGb = 8, gpu = "AMD RX 580"),
     )
 
-    private fun note(
-        id: String,
-        @StringRes subject: Int,
-        @StringRes desc: Int,
-        imp: NotifImportance,
-        @StringRes ts: Int,
-        type: NotifType = NotifType.Unread,
-    ) = UnraidNotification(
-        id = id,
-        title = appResources.getString(R.string.demo_status),
-        subject = appResources.getString(subject),
-        description = appResources.getString(desc),
-        importance = imp,
-        type = type,
-        link = null,
-        timestamp = null,
-        formattedTimestamp = appResources.getString(ts),
+    // The demo outlives the activity. Keep resource IDs in its state and resolve them
+    // when the notification stream is collected again after a language change.
+    data class Note(
+        val id: String,
+        @StringRes val subject: Int,
+        @StringRes val description: Int,
+        val importance: NotifImportance,
+        @StringRes val time: Int,
+    ) {
+        fun localized(type: NotifType) = UnraidNotification(
+            id = id,
+            title = appResources.getString(R.string.demo_status),
+            subject = appResources.getString(subject),
+            description = appResources.getString(description),
+            importance = importance,
+            type = type,
+            link = null,
+            timestamp = null,
+            formattedTimestamp = appResources.getString(time),
+        )
+    }
+
+    val unreadNotes = listOf(
+        Note("n1", R.string.demo_disk_subject, R.string.demo_disk_message, NotifImportance.Warning, R.string.demo_disk_time),
+        Note("n2", R.string.demo_image_subject, R.string.demo_image_message, NotifImportance.Info, R.string.demo_image_time),
+        Note("n3", R.string.demo_parity_subject, R.string.demo_parity_message, NotifImportance.Info, R.string.demo_parity_time),
+        Note("n4", R.string.demo_docker_subject, R.string.demo_docker_message, NotifImportance.Alert, R.string.demo_docker_time),
     )
 
-    val unreadNotes get() = listOf(
-        note("n1", R.string.demo_disk_subject, R.string.demo_disk_message, NotifImportance.Warning, R.string.demo_disk_time),
-        note("n2", R.string.demo_image_subject, R.string.demo_image_message, NotifImportance.Info, R.string.demo_image_time),
-        note("n3", R.string.demo_parity_subject, R.string.demo_parity_message, NotifImportance.Info, R.string.demo_parity_time),
-        note("n4", R.string.demo_docker_subject, R.string.demo_docker_message, NotifImportance.Alert, R.string.demo_docker_time),
-    )
-
-    val archivedNotes get() = listOf(
-        note("a1", R.string.demo_array_subject, R.string.demo_array_message, NotifImportance.Info, R.string.demo_array_time, NotifType.Archive),
+    val archivedNotes = listOf(
+        Note("a1", R.string.demo_array_subject, R.string.demo_array_message, NotifImportance.Info, R.string.demo_array_time),
     )
 
     /** The notification overview for a pair of lists: the counts are derived, never stored. */
-    fun notificationsOf(unread: List<UnraidNotification>, archived: List<UnraidNotification>) = Notifications(
-        unreadWarning = unread.count { it.importance == NotifImportance.Warning },
-        unreadAlert = unread.count { it.importance == NotifImportance.Alert },
-        unreadInfo = unread.count { it.importance == NotifImportance.Info },
-        unreadTotal = unread.size,
-        items = unread.filter { it.importance != NotifImportance.Info },
-        unread = unread,
-        archived = archived,
-    )
+    fun notificationsOf(unreadNotes: List<Note>, archivedNotes: List<Note>): Notifications {
+        val unread = unreadNotes.map { it.localized(NotifType.Unread) }
+        return Notifications(
+            unreadWarning = unread.count { it.importance == NotifImportance.Warning },
+            unreadAlert = unread.count { it.importance == NotifImportance.Alert },
+            unreadInfo = unread.count { it.importance == NotifImportance.Info },
+            unreadTotal = unread.size,
+            items = unread.filter { it.importance != NotifImportance.Info },
+            unread = unread,
+            archived = archivedNotes.map { it.localized(NotifType.Archive) },
+        )
+    }
 
     val notifications get() = notificationsOf(unreadNotes, archivedNotes)
 

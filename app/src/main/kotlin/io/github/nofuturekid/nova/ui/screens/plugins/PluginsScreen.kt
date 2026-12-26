@@ -81,7 +81,7 @@ fun PluginsScreen(
             verticalArrangement = Arrangement.spacedBy(d.gap),
         ) {
             SectionLabel(res.getString(R.string.installed_plugins))
-            UnraidCard(padding = UnraidTheme.tokens.pad) {
+            UnraidCard(modifier = Modifier.fillMaxWidth(), padding = UnraidTheme.tokens.pad) {
                 InstalledUnraidPluginsSection(installedState)
             }
 

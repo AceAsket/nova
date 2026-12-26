@@ -506,7 +506,7 @@ private fun LayoutMode.labelId() = when (this) {
 internal fun SettingRow(label: String, stacked: Boolean = false, content: @Composable () -> Unit) {
     val t = UnraidTheme.colors
     if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, color = t.muted, style = MaterialTheme.typography.labelLarge)
             content()
         }
