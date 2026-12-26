@@ -17,7 +17,7 @@
 #       the entry list with CRC-32 equals the input's, signature files
 #       excluded. Env (all required): KEYSTORE (path), KEYSTORE_PASSWORD,
 #       KEY_ALIAS, KEY_PASSWORD. The passwords reach jarsigner through
-#       `-storepass :env` / `-keypass :env`, never through the command line,
+#       `-storepass:env` / `-keypass:env`, never through the command line,
 #       and are never printed.
 #   release-sign-bundle.sh compare <a.aab> <b.aab>
 #       the entry comparison alone (the same logic as release-sign.sh).
@@ -83,8 +83,8 @@ sign() { # $1 = in.aab, $2 = out.aab
 
 	jarsigner \
 		-keystore "$KEYSTORE" \
-		-storepass :env KEYSTORE_PASSWORD \
-		-keypass :env KEY_PASSWORD \
+		-storepass:env KEYSTORE_PASSWORD \
+		-keypass:env KEY_PASSWORD \
 		-sigalg SHA256withRSA \
 		"$out" "$KEY_ALIAS" || fail "jarsigner failed (wrong keystore, alias or password?)."
 
@@ -95,10 +95,11 @@ sign() { # $1 = in.aab, $2 = out.aab
 	}
 	echo "ok: jarsigner verifies the signed bundle"
 
-	# No leftover debug signature: the number of JAR signature entries must be
-	# exactly one (META-INF/*.SF, *.RSA, *.DSA or *.EC plus the manifest).
-	sf=$(unzip -Z1 "$out" | grep -E '^META-INF/[^/]+\.(SF|RSA|DSA|EC)$' | grep -c . || true)
-	[ "$sf" = 1 ] || fail "expected exactly one JAR signature file in the signed bundle, found ${sf:-0} (a leftover debug signature?)."
+	# No leftover debug signature: one JAR signer means exactly one .SF file
+	# (jarsigner also writes a .RSA/.DSA/.EC block and MANIFEST.MF, so those
+	# are not counted here). A leftover debug signature would be a second .SF.
+	sf=$(unzip -Z1 "$out" | grep -cE '^META-INF/[^/]+\.SF$' || true)
+	[ "$sf" = 1 ] || fail "expected exactly one signer (.SF file) in the signed bundle, found ${sf:-0} (a leftover debug signature?)."
 
 	compare_entries "$in" "$out"
 }

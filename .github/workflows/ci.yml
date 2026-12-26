@@ -228,13 +228,13 @@ jobs:
             echo "::error::app/release.keystore exists; the release build must run without the signing key (ADR-0004)."
             exit 1
           fi
-          for v in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for v in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD UPLOAD_KEYSTORE_B64 UPLOAD_KEYSTORE_PASSWORD UPLOAD_KEY_ALIAS UPLOAD_KEY_PASSWORD; do
             if [ -n "$(printenv "$v" || true)" ]; then
               echo "::error::$v is set in this job; the release build must run without signing secrets (ADR-0004)."
               exit 1
             fi
           done
-          echo "Release build runs WITHOUT the keystore: no app/release.keystore, no signing variables; the release variants are signed by the debug fallback."
+          echo "Release build runs WITHOUT any keystore: no app/release.keystore, no signing variables; the release variants and the store bundle are signed by the debug fallback."
 
       - name: Set up JDK 21
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
@@ -253,14 +253,16 @@ jobs:
         with:
           log-accepted-android-sdk-licenses: false
 
-      # Release build = both flavors (ADR-0040): `assembleRelease` builds
-      # every release variant — currently direct + store — with R8
-      # minification, debug-signed by the fallback. Only the `direct` APK is
-      # promoted to GitHub Releases (release.yml signs it there); the `store`
-      # APK is built by F-Droid themselves from source (and later by Play App
-      # Signing), so it's a compile-only gate.
-      - name: Build release APKs (direct + store, debug-signed fallback)
-        run: ./gradlew :app:assembleRelease --stacktrace
+      # Release build = both flavors (ADR-0040) plus the Play bundle
+      # (ADR-0049): `assembleRelease` builds every release variant — currently
+      # direct + store — with R8 minification, debug-signed by the fallback;
+      # `bundleStoreRelease` builds the store AAB the same way. Only the
+      # `direct` APK is promoted to GitHub Releases (release.yml signs it
+      # there); the `store` APK is built by F-Droid themselves from source.
+      # The store bundle is what release.yml signs with the upload key and
+      # what goes to Play.
+      - name: Build release APKs and the store bundle (debug-signed fallback)
+        run: ./gradlew :app:assembleRelease :app:bundleStoreRelease --stacktrace
 
       # Prove both minified release APKs exist, so a build that "succeeds"
       # without producing them cannot pass.
@@ -300,6 +302,27 @@ jobs:
           done
           echo "Neither release APK carries the release certificate."
 
+      # The Play bundle (store flavor, ADR-0049) must exist and must not be
+      # signed with the upload key (the same "no key here" invariant as the
+      # APKs above; the upload-certificate digest is pinned in
+      # release-verify-bundle.sh). A bundle is JAR-signed, so keytool reads
+      # the signer, not apksigner; if the debug bundle carries no JAR
+      # signature at all, the digest list is empty and the check passes.
+      - name: Check the store bundle exists and is not upload-key-signed
+        run: |
+          set -euo pipefail
+          BUNDLE=$(find app/build/outputs/bundle/storeRelease -maxdepth 1 -name '*.aab' 2>/dev/null | sort | head -1)
+          [ -n "$BUNDLE" ] || { echo "::error::No store release bundle — bundleStoreRelease produced nothing."; exit 1; }
+          echo "Compiled (debug-signed fallback): $BUNDLE"
+          PINNED=$(grep -oE 'EXPECTED_CERT_SHA256="[0-9a-f]{64}"' .github/scripts/release-verify-bundle.sh | grep -oE '[0-9a-f]{64}' || true)
+          [ "$(printf '%s\n' "$PINNED" | grep -c .)" = 1 ] || { echo "::error::Could not read the pinned upload-certificate digest from release-verify-bundle.sh."; exit 1; }
+          DIGESTS=$(keytool -printcert -jarfile "$BUNDLE" 2>/dev/null | sed -nE 's/.*SHA256: *([0-9A-Fa-f:]+).*/\1/p' | tr -d ':' | tr 'A-F' 'a-f' | sort -u || true)
+          if printf '%s\n' "$DIGESTS" | grep -q "$PINNED"; then
+            echo "::error::$BUNDLE is signed with the upload key; the release build must run without the upload key (ADR-0004)."
+            exit 1
+          fi
+          echo "The store bundle does not carry the upload certificate."
+
       # release.yml downloads this artifact (name `app-release`) and signs it
       # at the tag — only the `direct` flavor APK goes here. It carries the
       # debug signature and is never published as it is.
@@ -316,6 +339,25 @@ jobs:
         with:
           name: mapping
           path: app/build/outputs/mapping/directRelease/mapping.txt
+          retention-days: 90
+          if-no-files-found: error
+
+      # The store bundle and its mapping go to Play (release.yml signs the
+      # bundle with the upload key at the tag). The bundle carries the debug
+      # signature and is never uploaded to Play as it is.
+      - name: Upload store bundle (debug-signed)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-bundle
+          path: app/build/outputs/bundle/storeRelease/*.aab
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Upload mapping (store flavor)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-mapping
+          path: app/build/outputs/mapping/storeRelease/mapping.txt
           retention-days: 90
           if-no-files-found: error
 
@@ -370,6 +412,57 @@ jobs:
             TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" \
             EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
             .github/scripts/release-verify-apk.sh
+
+      # Rehearsal of the sign-bundle job of release.yml, on this run's own
+      # store bundle. release-sign-bundle.sh and release-verify-bundle.sh run
+      # exactly as release.yml runs them, but with a throwaway key generated
+      # here with keytool: no repository or environment secret is read. The
+      # signer is compared with the throwaway certificate through
+      # EXPECTED_CERT_SHA256_OVERRIDE. bundletool is fetched here (it is not
+      # part of the Android SDK); the result is not uploaded.
+      - name: Rehearse bundle signing and verification (throwaway key)
+        run: |
+          set -euo pipefail
+          REH="$RUNNER_TEMP/rehearsal-bundle"
+          trap 'rm -rf "$REH"' EXIT
+          (umask 077; mkdir -p "$REH/signed")
+
+          IN=$(find app/build/outputs/bundle/storeRelease -maxdepth 1 -name '*.aab' | sort | head -1)
+          [ -n "$IN" ] || { echo "::error::No store release bundle to rehearse with."; exit 1; }
+
+          curl -fsSL -o "$REH/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+
+          # versionName and versionCode from source, the way release-guard.sh reads them.
+          gradle_field() {
+            local vals
+            vals=$(sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"?([^\"[:space:]]+)\"?.*/\1/p" app/build.gradle.kts | sort -u)
+            [ "$(printf '%s\n' "$vals" | grep -c .)" = 1 ] || { echo "::error::app/build.gradle.kts does not assign $1 exactly once with one value."; exit 1; }
+            printf '%s\n' "$vals"
+          }
+          VNAME=$(gradle_field versionName)
+          VCODE=$(gradle_field versionCode)
+
+          # Throwaway key: random passwords, never printed.
+          KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+          KEY_PASSWORD="$KEYSTORE_PASSWORD" # PKCS12 uses one password for store and key
+          KEY_ALIAS=rehearsal
+          KEYSTORE="$REH/throwaway.p12"
+          export KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS KEYSTORE
+          keytool -genkeypair -storetype PKCS12 -keystore "$KEYSTORE" \
+            -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=NOVA CI bundle rehearsal (throwaway)"
+          CERT_SHA256=$(keytool -exportcert -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" | sha256sum | cut -d' ' -f1)
+          echo "Throwaway signer certificate SHA-256: $CERT_SHA256"
+
+          .github/scripts/release-sign-bundle.sh sign "$IN" "$REH/signed/$(basename "$IN")"
+
+          BUNDLE=$(find "$REH/signed" -maxdepth 1 -name '*.aab') \
+            BUNDLETOOL="$REH/bundletool.jar" \
+            TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" \
+            EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
+            .github/scripts/release-verify-bundle.sh
 
   # Unit tests (ADR-0036). The repo carries real JVM unit tests
   # (app/src/test/...: UpdateControllerTest, StaleCrossServerTest) plus

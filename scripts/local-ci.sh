@@ -20,10 +20,11 @@ set -euo pipefail
 # THE canonical CI task list. This is the single source of truth and must
 # stay in lockstep with .github/workflows/ci.yml:
 #   build-debug   → :app:assembleDirectDebug :app:lintDirectDebug
-#   build-release → :app:assembleRelease     (both `direct` + `store`
-#                   flavors per ADR-0040; debug-signed when no keystore
-#                   is present — which is also exactly what CI does now:
-#                   the release signature is added at the tag, ADR-0004)
+#   build-release → :app:assembleRelease :app:bundleStoreRelease  (both
+#                   `direct` + `store` flavors per ADR-0040, plus the Play
+#                   bundle per ADR-0049; debug-signed when no keystore is
+#                   present — which is also exactly what CI does now: the
+#                   signatures are added at the tag, ADR-0004)
 # generateApolloSources is a transitive dependency of assemble; it is
 # listed explicitly first so Apollo codegen failures surface crisply.
 # If CI's task list changes, change ONLY this array.
@@ -33,6 +34,7 @@ GRADLE_TASKS=(
   :app:lintDirectDebug
   :app:assembleDirectDebug
   :app:assembleRelease
+  :app:bundleStoreRelease
 )
 
 IMAGE="unraidcontrol-localci:1"
