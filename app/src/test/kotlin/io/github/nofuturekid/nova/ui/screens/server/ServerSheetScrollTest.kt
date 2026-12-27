@@ -45,6 +45,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -105,23 +106,28 @@ class ServerSheetScrollTest {
         button("Save").assertIsNotDisplayed() // otherwise this window proves nothing
     }
 
-    @After fun tearDown() = FakeAndroidKeyStore.uninstall()
+    @After fun tearDown() {
+        runBlocking { servers.delete(tower.id) }
+        FakeAndroidKeyStore.uninstall()
+    }
 
     private fun until(what: () -> Boolean) = compose.waitUntil(10_000) { compose.waitForIdle(); what() }
     private fun button(label: String) = compose.onNodeWithText(label)
-    private fun storedNames() = runBlocking { servers.servers.first().map { it.name } }
+
+    // The stored servers outlive a test class, so entries of other tests may be there too: look only at this one.
+    private fun storedName() = runBlocking { servers.servers.first().find { it.id == tower.id }?.name }
 
     @Test fun saveIsReachableAndSaves() {
         compose.runOnIdle { form.setName("Renamed") }
         button("Save").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         until { saved }
-        assertEquals(listOf("Renamed"), storedNames())
+        assertEquals("Renamed", storedName())
     }
 
     @Test fun deleteIsReachableAndDeletes() {
         button("Delete").performScrollTo().assertIsDisplayed().performClick()
         until { deleted }
-        assertTrue(storedNames().isEmpty())
+        assertNull(storedName())
     }
 
     @Test fun bothConnectionTestsAreReachable() {
