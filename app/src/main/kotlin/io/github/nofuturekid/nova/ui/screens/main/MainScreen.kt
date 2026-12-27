@@ -108,16 +108,18 @@ fun MainScreen(
     val t = UnraidTheme.colors
     val ui by vm.ui.collectAsStateWithLifecycle()
     val tab by vm.selectedTab.collectAsStateWithLifecycle()
-    val infoState by vm.infoState.collectAsStateWithLifecycle()
-    val metricsState by vm.metricsState.collectAsStateWithLifecycle()
-    val networkState by vm.networkThroughputState.collectAsStateWithLifecycle()
-    val temperatureState by vm.temperatureState.collectAsStateWithLifecycle()
-    val dockerLiveStats by vm.dockerLiveStats.collectAsStateWithLifecycle()
+    val infoState = ui.forDisplayedServer(vm.infoState.collectAsStateWithLifecycle().value)
+    val metricsState = ui.forDisplayedServer(vm.metricsState.collectAsStateWithLifecycle().value)
+    val networkState = ui.forDisplayedServer(vm.networkThroughputState.collectAsStateWithLifecycle().value)
+    val temperatureState = ui.forDisplayedServer(vm.temperatureState.collectAsStateWithLifecycle().value)
+    val dockerStatsState = ui.forDisplayedServer(vm.dockerStatsState.collectAsStateWithLifecycle().value)
+    val dockerLiveStats = (dockerStatsState as? DomainState.Content)?.value.orEmpty()
     val arrayState = ui.forDisplayedServer(vm.arrayState.collectAsStateWithLifecycle().value)
     val dockerState = ui.forDisplayedServer(vm.dockerState.collectAsStateWithLifecycle().value)
     val vmsState = ui.forDisplayedServer(vm.vmsState.collectAsStateWithLifecycle().value)
     val notificationsState = ui.forDisplayedServer(vm.notificationsState.collectAsStateWithLifecycle().value)
-    val displayThresholds by vm.displayThresholds.collectAsStateWithLifecycle()
+    val displayState = ui.forDisplayedServer(vm.displayState.collectAsStateWithLifecycle().value)
+    val displayThresholds = (displayState as? DomainState.Content)?.value
     // What the API key may do. Every surface below gets one Access value and hides its controls
     // only for Denied; unknown access keeps them, as before (ADR-0047, #315).
     val capabilities by vm.capabilities.collectAsStateWithLifecycle()

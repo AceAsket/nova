@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -80,7 +82,7 @@ data class MainUi(
     // The title and the domain flows reach Compose independently. Never attach the new
     // server's callbacks to a previous server's content, even for one frame.
     internal fun <T> forDisplayedServer(state: DomainState<T>) =
-        MainViewModel.resetIfForeignServer(state, displayedUrl)
+        MainViewModel.resetIfForeignServer(state, activeServer?.id, displayedUrl)
 }
 
 @HiltViewModel
@@ -261,20 +263,23 @@ class MainViewModel @Inject constructor(
     // every *State, so the gate flip alone re-collects the cold flow on each
     // tab change (no stateIn timeout is involved), and an extra Loading there
     // would regress ADR-0017's no-skeleton-flash-on-re-entry. So we reset on
-    // SERVER IDENTITY here instead: any Content tagged with a serverBaseUrl
-    // that isn't the current active server's URL is replaced with Loading
-    // until a matching Content arrives. A same-server tab switch keeps the
-    // cached Content (its serverBaseUrl still matches) — no new flash.
+    // SERVER IDENTITY here instead: any Content tagged with a server id or
+    // serverBaseUrl that isn't the current active server's is replaced with
+    // Loading until a matching Content arrives. A same-server tab switch keeps
+    // the cached Content (its tags still match) — no new flash.
+    //
+    // stateIn also keeps that last value while nobody collects (Settings, the
+    // server list). When the screen returns, combine stays silent until BOTH
+    // inputs have emitted, and a live stream of a server that does not answer
+    // can take seconds or never emit: the identity check never ran and the
+    // previous server's figures stayed (#380). So every new collection starts
+    // from the last state the stream delivered and is checked at once.
     private fun <T> gatedStream(
         gate: Flow<Boolean>,
         stream: Flow<DomainState<T>>,
-    ): StateFlow<DomainState<T>> = combine(
-        gate
-            .distinctUntilChanged()
-            .flatMapLatest { active -> if (active) stream else emptyFlow() },
-        unraid.activeBaseUrl,
-    ) { state, activeUrl -> resetIfForeignServer(state, activeUrl) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DomainState.Loading)
+    ): StateFlow<DomainState<T>> =
+        guardedStream(gate, stream, servers.activeServer.map { it?.id }, unraid.activeBaseUrl)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DomainState.Loading)
 
     val infoState: StateFlow<DomainState<ServerInfo>> =
         gatedStream(overviewOnly(), unraid.infoStream())
@@ -294,17 +299,12 @@ class MainViewModel @Inject constructor(
     val dockerState: StateFlow<DomainState<List<Container>>> =
         gatedStream(dockerGate(), unraid.dockerStream())
 
+    /** The live per-container overlay. The screen unwraps it to a plain map (empty
+     *  unless this is Content) and DockerContent overlays that onto the polled
+     *  container list via [joinContainerStats]. Kept SEPARATE from [dockerState]
+     *  so the poll transport stays byte-identical (spec §C). */
     val dockerStatsState: StateFlow<DomainState<Map<String, ContainerLiveStats>>> =
         gatedStream(dockerGate(), unraid.dockerStatsStream())
-
-    /** The live per-container overlay, unwrapped to a plain map for the Docker UI
-     *  (empty unless dockerStatsState is Content). DockerContent overlays this
-     *  onto the polled container list via [joinContainerStats]. Kept SEPARATE from
-     *  [dockerState] so the poll transport stays byte-identical (spec §C). */
-    val dockerLiveStats: StateFlow<Map<String, ContainerLiveStats>> =
-        dockerStatsState
-            .map { (it as? DomainState.Content)?.value.orEmpty() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val vmsState: StateFlow<DomainState<List<Vm>>> =
         gatedStream(overviewOr(MainTab.Vms), unraid.vmsStream())
@@ -318,13 +318,6 @@ class MainViewModel @Inject constructor(
     // of those tabs is active. Display settings change rarely → 60 s poll.
     val displayState: StateFlow<DomainState<DisplayThresholds>> =
         gatedStream(overviewOr(MainTab.Array), unraid.displayStream())
-
-    /** Unwrapped display thresholds for the UI — null until the first poll
-     *  succeeds. Mirrors the dockerLiveStats pattern. */
-    val displayThresholds: StateFlow<DisplayThresholds?> =
-        displayState
-            .map { (it as? DomainState.Content)?.value }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // ── In-flight container updates (ADR-0016) ────────────────────────
     //
@@ -540,9 +533,32 @@ class MainViewModel @Inject constructor(
         }
 
         /**
+         * The flow behind [gatedStream], without the `stateIn` (internal for the unit test).
+         * Collecting it again starts with the last state [stream] delivered, so the check
+         * against the active server does not wait for [stream] to emit (#380).
+         */
+        internal fun <T> guardedStream(
+            gate: Flow<Boolean>,
+            stream: Flow<DomainState<T>>,
+            activeId: Flow<String?>,
+            activeUrl: Flow<String?>,
+        ): Flow<DomainState<T>> {
+            var last: DomainState<T> = DomainState.Loading
+            return combine(
+                gate
+                    .distinctUntilChanged()
+                    .flatMapLatest { active -> if (active) stream else emptyFlow() }
+                    .onEach { last = it }
+                    .onStart { emit(last) },
+                activeId,
+                activeUrl,
+            ) { state, id, url -> resetIfForeignServer(state, id, url) }
+        }
+
+        /**
          * Server-identity guard for [gatedStream] (triage #3). A [state]
-         * that is [DomainState.Content] tagged with a [serverBaseUrl] other
-         * than the currently [activeUrl] belongs to a server we just switched
+         * that is [DomainState.Content] tagged with a server id or base URL other
+         * than the currently [activeId] and [activeUrl] belongs to a server we just switched
          * away from — surface [DomainState.Loading] instead so server A's
          * data is never shown under server B's name. Non-Content states
          * ([NoServer]/[Error]/[Loading]) and Content already matching the
@@ -551,9 +567,10 @@ class MainViewModel @Inject constructor(
          */
         fun <T> resetIfForeignServer(
             state: DomainState<T>,
+            activeId: String?,
             activeUrl: String?,
         ): DomainState<T> =
-            if (state is DomainState.Content<T> && state.serverBaseUrl != activeUrl) {
+            if (state is DomainState.Content<T> && (state.serverId != activeId || state.serverBaseUrl != activeUrl)) {
                 DomainState.Loading
             } else {
                 state
@@ -566,7 +583,7 @@ class MainViewModel @Inject constructor(
          * a container with no stats frame yet (or after a WS failure) gets `null`
          * stats so the row simply omits live numbers (no zero noise). The stats map's
          * own iteration order is irrelevant — output order is the polled list's order.
-         * Called by DockerContent over [dockerLiveStats]; unit-tested in
+         * Called by DockerContent over [dockerStatsState]; unit-tested in
          * ContainerStatsJoinTest.
          */
         fun joinContainerStats(

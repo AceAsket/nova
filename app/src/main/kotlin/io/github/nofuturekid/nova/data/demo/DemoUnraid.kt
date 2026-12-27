@@ -81,7 +81,8 @@ class DemoUnraid internal constructor(
 
     private fun tick(): Long = (clock() - startedAtMs).coerceAtLeast(0L) / DemoMetrics.TICK_MS
 
-    private fun <T> content(value: T): DomainState<T> = DomainState.Content(value, DemoFixtures.BASE_URL)
+    private fun <T> content(value: T): DomainState<T> = 
+        DomainState.Content(value, DemoFixtures.BASE_URL, DemoFixtures.SERVER_ID)
 
     /** A value per tick for as long as somebody collects: the first at once, then on every tick boundary. */
     private fun <T> ticking(produce: (tick: Long) -> T): Flow<DomainState<T>> = flow {

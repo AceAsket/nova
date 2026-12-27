@@ -21,9 +21,15 @@ sealed interface DomainState<out T> {
     /**
      * Latest successful payload. [serverBaseUrl] is filled for streams whose
      * UI needs it (Docker, for container-icon URL resolution); other streams
-     * may leave it empty.
+     * may leave it empty. [serverId] names the server entry the payload was
+     * loaded for: two entries can share one address (a second entry with
+     * another key), so the address alone does not say whose figures these are (#380).
      */
-    data class Content<T>(val value: T, val serverBaseUrl: String = "") : DomainState<T>
+    data class Content<T>(
+        val value: T,
+        val serverBaseUrl: String = "",
+        val serverId: String = "",
+    ) : DomainState<T>
 
     /**
      * Last poll failed and the transient-error tolerance has been exhausted.

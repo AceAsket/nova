@@ -119,6 +119,7 @@ class UnraidGatewayTest {
             gateway.pluginOperationsStream(), gateway.networkInterfacesStream(),
         )
         streams.forEach { assertEquals(DemoFixtures.BASE_URL, contentOf(it).serverBaseUrl) }
+        streams.forEach { assertEquals(DemoFixtures.SERVER_ID, contentOf(it).serverId) }
         assertEquals(DemoFixtures.BASE_URL, withTimeout(10_000) { gateway.activeBaseUrl.first() })
 
         // Every action is checked through the demo's state: an action sent to the real repository

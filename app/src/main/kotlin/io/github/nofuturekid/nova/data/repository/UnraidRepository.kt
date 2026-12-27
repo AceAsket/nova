@@ -381,8 +381,8 @@ class UnraidRepository @Inject constructor(
          * The cpu%+mem-triple -> LiveMetrics DomainState fold, as a companion function
          * so both production [liveMetricsStream] and [metricsCombineForTest] call the
          * SAME body (no drift). NoServer on either leg dominates; otherwise the first
-         * Error surfaces; Content only when BOTH legs are Content AND their server
-         * URLs match (a cross-server pairing during a switch must not emit a Content
+         * Error surfaces; Content only when BOTH legs are Content AND their servers
+         * match (a cross-server pairing during a switch must not emit a Content
          * tagged with one leg's stale URL); anything else is Loading.
          */
         internal fun combineMetricsStates(
@@ -392,10 +392,12 @@ class UnraidRepository @Inject constructor(
             cpu is DomainState.NoServer || mem is DomainState.NoServer -> DomainState.NoServer
             cpu is DomainState.Error -> cpu
             mem is DomainState.Error -> mem
-            cpu is DomainState.Content && mem is DomainState.Content && cpu.serverBaseUrl == mem.serverBaseUrl ->
+            cpu is DomainState.Content && mem is DomainState.Content &&
+                cpu.serverBaseUrl == mem.serverBaseUrl && cpu.serverId == mem.serverId ->
                 DomainState.Content(
                     combineLiveMetrics(cpu.value, mem.value.first, mem.value.second, mem.value.third),
                     cpu.serverBaseUrl,
+                    cpu.serverId,
                 )
             else -> DomainState.Loading
         }
@@ -688,7 +690,7 @@ class UnraidRepository @Inject constructor(
                     is DomainState.Content<Pair<String, ContainerLiveStats>> -> {
                         val prev = (acc as? DomainState.Content<Map<String, ContainerLiveStats>>)?.value
                             ?: emptyMap()
-                        DomainState.Content(prev + frame.value, frame.serverBaseUrl)
+                        DomainState.Content(prev + frame.value, frame.serverBaseUrl, frame.serverId)
                     }
                     // NoServer/Error/Loading reset the accumulation to that state — a
                     // server switch or WS failure must not keep showing the old
@@ -845,7 +847,9 @@ class UnraidRepository @Inject constructor(
                 val url = active.endpoint.url
                 val client = buildClient(active)
                 try {
-                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) { fetch(client, url) }
+                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) {
+                        fetch(client, url).withServerId(active.server.id)
+                    }
                 } catch (e: Throwable) {
                     val issue = e.certIssue()
                     if (issue != null) {
@@ -899,7 +903,7 @@ class UnraidRepository @Inject constructor(
                     client.subscription(op).toFlow().map { resp ->
                         val d = resp.data
                         if (d != null) {
-                            DomainState.Content(map(d), url)
+                            DomainState.Content(map(d), url, active.server.id)
                         } else {
                             DomainState.Error(
                                 resp.exception?.message
@@ -1100,6 +1104,9 @@ class UnraidRepository @Inject constructor(
         is DomainState.Content<T> -> DomainState.Content(value, baseUrl)
         else -> this
     }
+
+    private fun <T> DomainState<T>.withServerId(id: String): DomainState<T> =
+        if (this is DomainState.Content<T>) copy(serverId = id) else this
 
     // ── One-shot helpers (refresh, ping, logs) ────────────────────────
 

@@ -168,23 +168,24 @@ private fun OverviewContent(
 
     // Rolling sparkline buffers — extend from the polled value each tick.
     // A missing sample empties the buffer instead of adding a fake 0.
-    val cpuSeries = remember { mutableStateOf(emptyList<Float>()) }
-    val ramSeries = remember { mutableStateOf(emptyList<Float>()) }
-    val netSeries = remember { mutableStateOf(emptyList<Float>()) }
-    val tempCpuSeries = remember { mutableStateOf(emptyList<Float>()) }
-    val tempSysSeries = remember { mutableStateOf(emptyList<Float>()) }
+    // One set per server: the graphs never continue another server's points (#380).
+    val cpuSeries = remember(server?.id) { mutableStateOf(emptyList<Float>()) }
+    val ramSeries = remember(server?.id) { mutableStateOf(emptyList<Float>()) }
+    val netSeries = remember(server?.id) { mutableStateOf(emptyList<Float>()) }
+    val tempCpuSeries = remember(server?.id) { mutableStateOf(emptyList<Float>()) }
+    val tempSysSeries = remember(server?.id) { mutableStateOf(emptyList<Float>()) }
 
-    // Key on metrics only: a 60 s info poll can change memTotalGb without a
+    // Of the figures, key on metrics only: a 60 s info poll can change memTotalGb without a
     // new metrics sample — keying on it too injected a spurious sparkline tick.
-    LaunchedEffect(metrics) {
+    LaunchedEffect(server?.id, metrics) {
         cpuSeries.value = rollSeries(cpuSeries.value, cpuPercent?.toFloat())
         ramSeries.value = rollSeries(ramSeries.value, memory.percent)
     }
-    LaunchedEffect(networkThroughput) {
+    LaunchedEffect(server?.id, networkThroughput) {
         val total = networkThroughput?.let { (it.rxBytesPerSec + it.txBytesPerSec).toFloat() }
         netSeries.value = rollSeries(netSeries.value, total)
     }
-    LaunchedEffect(temperature) {
+    LaunchedEffect(server?.id, temperature) {
         val live = temperature?.takeIf { it.available }
         tempCpuSeries.value = rollSeries(tempCpuSeries.value, live?.cpuC?.toFloat())
         tempSysSeries.value = rollSeries(tempSysSeries.value, live?.systemC?.toFloat())
