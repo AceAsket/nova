@@ -15,11 +15,29 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+## [0.1.49-beta2] - 2026-12-27
+
+Beta: the second beta of the 0.1.49 cycle. It fixes what is listed below, and everything from 0.1.49-beta1 still wants testing. Please look at these on a real phone. With two servers, open a confirmation on one (for example "Stop array"), then tap a real alert from the other: the confirmation must close. Try a server that has only one address. Edit the address in the Add server sheet while a connection test is still running. Look at the first launch screen in landscape.
+
 ### Fixed
-- Switching servers now closes pending confirmations and container or VM details. Confirmations name the server, and queued actions cannot run on another server.
-- Servers with only one address now use it and show the correct connection mode. Editing connection details discards outdated test results.
-- Overview and Array now show small and fractional capacities without rounding the total to whole terabytes.
-- The first launch screen scrolls so Add server and Try the demo remain accessible in short windows.
+
+- **A confirmed action could reach the wrong server** — if a confirmation was
+  still open and you tapped an alert from another server, NOVA switched servers
+  but left the confirmation on screen, and confirming it acted on the other
+  server. Switching servers now closes open confirmations and container or VM
+  details, confirmations name the server, and an action only ever reaches the
+  server it was started on (#377) (#376, thanks @AceAsket).
+
+- **A server with only one address now uses it** — and shows the matching
+  connection mode. Changing the connection details also discards the result of an
+  earlier or still running connection test (#376, thanks @AceAsket).
+
+- **Array sizes are no longer rounded to whole terabytes** — Overview and Array
+  show small arrays in GB or MB and keep the fraction of a TB total
+  (#376, thanks @AceAsket).
+
+- **The first launch screen scrolls** — "Add server" and "Try the demo" stay
+  reachable in short windows (#376, thanks @AceAsket).
 
 ## [0.1.49-beta1] - 2026-12-21
 
