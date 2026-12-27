@@ -17,13 +17,18 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ### Added
 
-- Russian interface, including accessibility labels, server checks and Android notifications. NOVA follows the system language. On Android 13 and later you can also choose English or Russian in the app's Android settings.
+- Russian interface, including accessibility labels, server checks and Android notifications. NOVA follows the system language. On Android 13 and later you can also choose English or Russian in the app's Android settings. (#375, thanks @AceAsket)
 
 ### Changed
 
-- In Settings, the theme, density and layout controls now sit below their labels. When adding or editing a server, you can scroll to Test and Save with the keyboard open in landscape.
+- In Settings, the theme, density and layout controls now sit below their labels. When adding or editing a server, you can scroll to Test and Save with the keyboard open in landscape. (#375, thanks @AceAsket)
 
 ### Fixed
+
+- **Save, Test and Delete are always reachable in the server form** — on a phone
+  the filled-in form was taller than the screen and did not scroll, so a server
+  could not be saved or deleted by touch. It scrolls now, also above the
+  keyboard (#379) (#375, thanks @AceAsket).
 
 - **The Overview no longer shows another server's live figures** — after
   switching to a server that could not load, CPU, memory, network and
