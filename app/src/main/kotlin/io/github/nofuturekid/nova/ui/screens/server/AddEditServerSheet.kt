@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.server
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,9 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -176,7 +182,7 @@ class AddEditServerViewModel @Inject constructor(
         val url = EndpointUrl.compose(s.localHost, s.localSsl)
         if (url.isBlank()) return
         if (keyMissing(s)) {
-            _state.value = s.copy(localTest = TestState.Fail, localTestMsg = "Enter the API key first")
+            _state.value = s.copy(localTest = TestState.Fail, localTestMsg = appResources.getString(R.string.enter_key))
             return
         }
         _state.value = s.copy(localTest = TestState.Testing, localTestMsg = null)
@@ -204,7 +210,7 @@ class AddEditServerViewModel @Inject constructor(
         val url = EndpointUrl.compose(s.remoteHost, s.remoteSsl)
         if (url.isBlank()) return
         if (keyMissing(s)) {
-            _state.value = s.copy(remoteTest = TestState.Fail, remoteTestMsg = "Enter the API key first")
+            _state.value = s.copy(remoteTest = TestState.Fail, remoteTestMsg = appResources.getString(R.string.enter_key))
             return
         }
         _state.value = s.copy(remoteTest = TestState.Testing, remoteTestMsg = null)
@@ -218,8 +224,8 @@ class AddEditServerViewModel @Inject constructor(
                     remoteTest = TestState.Ok, remoteTestTitle = out.title, remoteTestMsg = out.detail,
                 )
                 is TestOutcome.Failed -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = out.message)
-                is TestOutcome.CertUntrusted -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = "Certificate not trusted (remote requires a valid certificate)")
-                is TestOutcome.CertChanged -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = "Certificate changed")
+                is TestOutcome.CertUntrusted -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = appResources.getString(R.string.remote_untrusted))
+                is TestOutcome.CertChanged -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = appResources.getString(R.string.certificate_changed))
             }
         }
     }
@@ -251,12 +257,12 @@ class AddEditServerViewModel @Inject constructor(
             throw e
         } catch (e: ApiKeyStore.KeyStorageException) {
             _state.value = _state.value.copy(
-                saveError = "Couldn't store the API key in this device's secure key storage.",
+                saveError = appResources.getString(R.string.store_key_failed),
                 keyStorageFailed = true,
             )
             return
         } catch (_: Exception) {
-            _state.value = _state.value.copy(saveError = "Couldn't save the server. Please try again.")
+            _state.value = _state.value.copy(saveError = appResources.getString(R.string.save_server_failed))
             return
         }
         onDone()
@@ -275,7 +281,7 @@ class AddEditServerViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.value = _state.value.copy(saveError = "Couldn't reset key storage. Please try again.")
+                _state.value = _state.value.copy(saveError = appResources.getString(R.string.reset_keys_failed))
                 return@launch
             }
             trySave(s, onDone)
@@ -333,6 +339,7 @@ fun AddEditServerSheet(
     onDeleted: () -> Unit,
     vm: AddEditServerViewModel = hiltViewModel(),
 ) {
+    val res = LocalResources.current
     // Keyed on Unit, not server?.id: the shared (NavGraph-scoped) ViewModel
     // is reused across opens, and an Add sheet's key is always null, so
     // keying on server?.id skips reload on Add→Edit→Add and leaks the prior
@@ -352,6 +359,9 @@ fun AddEditServerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Keep connection checks and Save reachable in landscape and above the keyboard.
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             // drag handle
@@ -366,31 +376,31 @@ fun AddEditServerSheet(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (server != null) "Edit server" else "Add server",
+                    text = if (server != null) res.getString(R.string.edit_server) else res.getString(R.string.add_server),
                     color = t.text,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = "Close")
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
             }
             Spacer(Modifier.height(12.dp))
 
             UnraidField(
-                label = "Server name",
+                label = res.getString(R.string.server_name),
                 value = state.name,
                 onChange = vm::setName,
-                placeholder = "Tower",
+                placeholder = res.getString(R.string.server_example),
                 leadingIcon = { UC.Server(18.dp, t.muted) },
             )
 
             // Local endpoint
             UnraidField(
-                label = "Local host",
+                label = res.getString(R.string.local_host),
                 value = state.localHost,
                 onChange = vm::setLocalHost,
                 placeholder = "192.168.11.2",
                 leadingIcon = { UC.Wifi(18.dp, t.muted) },
-                helper = "Used on home network · add :port if non-default",
+                helper = res.getString(R.string.local_host_hint),
                 keyboardType = KeyboardType.Uri,
             )
             Row(
@@ -398,7 +408,7 @@ fun AddEditServerSheet(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             ) {
                 Text(
-                    "Use SSL (HTTPS)",
+                    res.getString(R.string.use_ssl),
                     color = t.text,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
@@ -412,12 +422,12 @@ fun AddEditServerSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Trust self-signed certificate",
+                            res.getString(R.string.trust_self_signed),
                             color = t.text,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "Local connection only · you confirm the certificate once",
+                            res.getString(R.string.trust_self_signed_hint),
                             color = t.muted,
                             style = MaterialTheme.typography.labelSmall,
                         )
@@ -427,7 +437,7 @@ fun AddEditServerSheet(
                 if (state.trustSelfSignedLocal && state.hasStoredPin) {
                     UnraidButton(
                         onClick = vm::resetCertificate,
-                        label = "Reset certificate",
+                        label = res.getString(R.string.reset_certificate),
                         variant = BtnVariant.Text,
                         tone = Tone.Neutral,
                         leadingIcon = { UC.Refresh(14.dp, t.muted) },
@@ -437,12 +447,12 @@ fun AddEditServerSheet(
 
             // Remote endpoint
             UnraidField(
-                label = "Remote host (Unraid Connect)",
+                label = res.getString(R.string.remote_host),
                 value = state.remoteHost,
                 onChange = vm::setRemoteHost,
-                placeholder = "your-server.unraid.net",
+                placeholder = res.getString(R.string.remote_example),
                 leadingIcon = { UC.Cloud(18.dp, t.muted) },
-                helper = "Optional · used when away from home",
+                helper = res.getString(R.string.remote_host_hint),
                 keyboardType = KeyboardType.Uri,
             )
             Row(
@@ -450,7 +460,7 @@ fun AddEditServerSheet(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             ) {
                 Text(
-                    "Use SSL (HTTPS)",
+                    res.getString(R.string.use_ssl),
                     color = t.text,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
@@ -459,7 +469,7 @@ fun AddEditServerSheet(
             }
 
             UnraidField(
-                label = "API Key",
+                label = res.getString(R.string.api_key),
                 value = state.apiKey,
                 onChange = vm::setApiKey,
                 leadingIcon = { UC.Lock(18.dp, t.muted) },
@@ -469,22 +479,22 @@ fun AddEditServerSheet(
                         icon = { if (state.showKey) UC.EyeOff(18.dp, t.muted) else UC.Eye(18.dp, t.muted) },
                         onClick = vm::toggleKeyVisible,
                         size = 32.dp,
-                        contentDescription = if (state.showKey) "Hide API key" else "Show API key",
+                        contentDescription = if (state.showKey) res.getString(R.string.hide_key) else res.getString(R.string.show_key),
                     )
                 },
-                helper = "A key with the VIEWER role is enough to see everything. Controls need more permissions.",
+                helper = res.getString(R.string.key_hint),
             )
             val uriHandler = LocalUriHandler.current
             UnraidButton(
                 onClick = { runCatching { uriHandler.openUri(PERMISSIONS_HELP_URL) } },
-                label = "Which permissions?",
+                label = res.getString(R.string.permissions_help),
                 variant = BtnVariant.Text,
                 tone = Tone.Accent,
             )
 
             if (state.localHost.isNotBlank()) {
                 TestConnectionPanel(
-                    title = "Test local connection",
+                    title = res.getString(R.string.test_local),
                     state = state.localTest,
                     onTest = vm::testLocal,
                     message = state.localTestMsg,
@@ -494,7 +504,7 @@ fun AddEditServerSheet(
             }
             if (state.remoteHost.isNotBlank()) {
                 TestConnectionPanel(
-                    title = "Test remote connection",
+                    title = res.getString(R.string.test_remote),
                     state = state.remoteTest,
                     onTest = vm::testRemote,
                     message = state.remoteTestMsg,
@@ -509,7 +519,7 @@ fun AddEditServerSheet(
                 if (state.keyStorageFailed) {
                     UnraidButton(
                         onClick = vm::requestKeyReset,
-                        label = "Reset key storage",
+                        label = res.getString(R.string.reset_keys),
                         variant = BtnVariant.Text,
                         tone = Tone.Danger,
                     )
@@ -521,7 +531,7 @@ fun AddEditServerSheet(
                 if (server != null) {
                     UnraidButton(
                         onClick = { vm.delete(onDeleted) },
-                        label = "Delete",
+                        label = res.getString(R.string.delete),
                         variant = BtnVariant.Tonal,
                         tone = Tone.Danger,
                         leadingIcon = { UC.Trash(14.dp, t.danger) },
@@ -530,7 +540,7 @@ fun AddEditServerSheet(
                 Spacer(Modifier.weight(1f))
                 UnraidButton(
                     onClick = onDismiss,
-                    label = "Cancel",
+                    label = res.getString(R.string.cancel),
                     variant = BtnVariant.Text,
                     tone = Tone.Neutral,
                 )
@@ -540,7 +550,7 @@ fun AddEditServerSheet(
                     state.apiKey.isNotBlank()
                 UnraidButton(
                     onClick = { vm.save(onSaved) },
-                    label = "Save",
+                    label = res.getString(R.string.save),
                     variant = BtnVariant.Filled,
                     enabled = canSave,
                 )
@@ -549,10 +559,9 @@ fun AddEditServerSheet(
 
             ConfirmDialog(
                 request = if (state.showKeyResetDialog) ConfirmRequest(
-                    title = "Reset key storage?",
-                    body = "The saved API keys can't be read on this device any more. " +
-                        "Resetting deletes the stored API keys of all servers; you will need to enter them again.",
-                    confirmLabel = "Reset",
+                    title = res.getString(R.string.reset_keys_title),
+                    body = res.getString(R.string.reset_keys_warning),
+                    confirmLabel = res.getString(R.string.reset),
                     tone = Tone.Danger,
                     onConfirm = { vm.confirmKeyReset(onSaved) },
                 ) else null,
@@ -568,7 +577,7 @@ fun AddEditServerSheet(
                     textContentColor = t.muted,
                     title = {
                         Text(
-                            text = if (state.certDialogPrevious == null) "Trust this certificate?" else "Certificate changed",
+                            text = if (state.certDialogPrevious == null) res.getString(R.string.trust_title) else res.getString(R.string.certificate_changed),
                             style = MaterialTheme.typography.titleLarge,
                         )
                     },
@@ -576,23 +585,23 @@ fun AddEditServerSheet(
                         Column {
                             Text(
                                 text = if (state.certDialogPrevious == null)
-                                    "This server presented a self-signed certificate. Trust it for the local connection?"
+                                    res.getString(R.string.self_signed)
                                 else
-                                    "The certificate changed. Only trust this if you changed it yourself.",
+                                    res.getString(R.string.changed_warning),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Spacer(Modifier.height(8.dp))
                             state.certDialogPrevious?.let {
-                                Text("Was: $it", style = MaterialTheme.typography.labelSmall, color = t.muted)
+                                Text(res.getString(R.string.previous_fingerprint, it), style = MaterialTheme.typography.labelSmall, color = t.muted)
                                 Spacer(Modifier.height(4.dp))
                             }
-                            Text("SHA-256: $fp", style = MaterialTheme.typography.labelSmall, color = t.muted)
+                            Text(res.getString(R.string.fingerprint, fp), style = MaterialTheme.typography.labelSmall, color = t.muted)
                         }
                     },
                     confirmButton = {
                         UnraidButton(
                             onClick = vm::confirmLocalCert,
-                            label = if (state.certDialogPrevious == null) "Trust" else "Trust new",
+                            label = if (state.certDialogPrevious == null) res.getString(R.string.trust) else res.getString(R.string.trust_new),
                             variant = BtnVariant.Text,
                             tone = Tone.Accent,
                         )
@@ -600,7 +609,7 @@ fun AddEditServerSheet(
                     dismissButton = {
                         UnraidButton(
                             onClick = vm::dismissCertDialog,
-                            label = "Cancel",
+                            label = res.getString(R.string.cancel),
                             variant = BtnVariant.Text,
                             tone = Tone.Neutral,
                         )
@@ -620,6 +629,7 @@ private fun TestConnectionPanel(
     /** First line after a successful test: the server's version. */
     okTitle: String? = null,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val bg = when (state) {
         TestState.Ok   -> t.accent.copy(alpha = UnraidAlpha.softFill)
@@ -644,9 +654,9 @@ private fun TestConnectionPanel(
             Text(
                 text = when (state) {
                     TestState.Idle    -> title
-                    TestState.Testing -> "Connecting…"
-                    TestState.Ok      -> okTitle ?: "Connected"
-                    TestState.Fail    -> "Failed to connect"
+                    TestState.Testing -> res.getString(R.string.connecting)
+                    TestState.Ok      -> okTitle ?: res.getString(R.string.connected)
+                    TestState.Fail    -> res.getString(R.string.connection_failed)
                 },
                 color = t.text,
                 style = MaterialTheme.typography.labelLarge,
@@ -654,10 +664,10 @@ private fun TestConnectionPanel(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = when (state) {
-                    TestState.Idle    -> "Verify URL + API key before saving"
-                    TestState.Testing -> "Talking to GraphQL endpoint…"
-                    TestState.Ok      -> message ?: "Server responded · ready to save"
-                    TestState.Fail    -> message ?: "Check URL and API key"
+                    TestState.Idle    -> res.getString(R.string.verify_before_save)
+                    TestState.Testing -> res.getString(R.string.testing_graphql)
+                    TestState.Ok      -> message ?: res.getString(R.string.ready_to_save)
+                    TestState.Fail    -> message ?: res.getString(R.string.check_key)
                 },
                 color = t.muted,
                 style = MaterialTheme.typography.labelSmall,
@@ -668,7 +678,7 @@ private fun TestConnectionPanel(
             TestState.Testing -> UC.Refresh(18.dp, t.accent)
             TestState.Fail, TestState.Idle -> UnraidButton(
                 onClick = onTest,
-                label = "Test",
+                label = res.getString(R.string.test),
                 variant = BtnVariant.Text,
             )
         }

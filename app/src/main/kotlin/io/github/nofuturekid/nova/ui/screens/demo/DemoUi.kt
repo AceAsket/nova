@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.demo
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +41,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** The sentence that says what the demo is; shown on the Overview and in the demo entry's sheet. */
-const val DEMO_NOTICE = "Demo mode: this server and everything on it is fictional. Nothing is sent over the network."
+val DEMO_NOTICE: String get() = appResources.getString(R.string.demo_notice)
 
 /**
  * How a screen enters the demo (ADR-0050), or null where it cannot: provided once at the top of
@@ -71,6 +74,7 @@ fun DemoServerSheet(
     onRemoved: () -> Unit,
     vm: DemoEntryViewModel,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -90,16 +94,16 @@ fun DemoServerSheet(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Demo server",
+                    text = res.getString(R.string.demo_server),
                     color = t.text,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = "Close")
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "$DEMO_NOTICE Changes you make stay in memory only and are gone when you remove it or close the app.",
+                text = res.getString(R.string.demo_detail, DEMO_NOTICE),
                 color = t.muted,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -107,13 +111,13 @@ fun DemoServerSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 UnraidButton(
                     onClick = { vm.remove(); onRemoved() },
-                    label = "Remove demo",
+                    label = res.getString(R.string.demo_remove),
                     variant = BtnVariant.Tonal,
                     tone = Tone.Danger,
                     leadingIcon = { UC.Trash(14.dp, t.danger) },
                 )
                 Spacer(Modifier.weight(1f))
-                UnraidButton(onClick = onDismiss, label = "Close", variant = BtnVariant.Text, tone = Tone.Neutral)
+                UnraidButton(onClick = onDismiss, label = res.getString(R.string.close), variant = BtnVariant.Text, tone = Tone.Neutral)
             }
             Spacer(Modifier.height(24.dp))
         }

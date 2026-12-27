@@ -6,6 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Why: #223 — stock API has no devices.network, so the Hardware block must vanish, not show blanks. */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class HardwareRowsTest {
     private fun iface(
         mac: String? = null, vendor: String? = null, model: String? = null,

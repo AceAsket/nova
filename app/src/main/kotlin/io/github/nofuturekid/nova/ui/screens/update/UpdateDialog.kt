@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.update
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -56,6 +59,7 @@ fun UpdateDialog(
     info: UpdateInfo,
     onDismiss: () -> Unit,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val context = LocalContext.current
     var linkError by remember { mutableStateOf(false) }
@@ -90,11 +94,11 @@ fun UpdateDialog(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Update available",
+                            text = res.getString(R.string.update_available),
                             color = t.text,
                             style = MaterialTheme.typography.titleLarge,
                         )
-                        if (info.isPrerelease) Pill("BETA", tone = Tone.Warn)
+                        if (info.isPrerelease) Pill(res.getString(R.string.beta), tone = Tone.Warn)
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -104,13 +108,13 @@ fun UpdateDialog(
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
                     )
                 }
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = "Close")
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
             }
 
             if (info.releaseNotes.isNotBlank()) {
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = "Release notes",
+                    text = res.getString(R.string.release_notes),
                     color = t.muted,
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                 )
@@ -162,13 +166,9 @@ fun UpdateDialog(
             val apk = info.apk
             Text(
                 text = if (apk != null) {
-                    "NOVA does not install updates itself. Download lets your browser download " +
-                        "the file; open the downloaded file to install it. Android may ask you to " +
-                        "allow your browser or file manager to install apps, and Play Protect may " +
-                        "ask to scan the new version first."
+                    res.getString(R.string.install_hint)
                 } else {
-                    "This release has no APK file attached. Open the release page to see " +
-                        "what is available."
+                    res.getString(R.string.no_apk)
                 },
                 color = t.muted,
                 style = MaterialTheme.typography.bodySmall,
@@ -176,7 +176,7 @@ fun UpdateDialog(
             apk?.sha256?.let { sha ->
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "SHA-256 of the file",
+                    text = res.getString(R.string.file_hash),
                     color = t.muted,
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                 )
@@ -192,7 +192,7 @@ fun UpdateDialog(
             if (linkError) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "No app on this phone can open the link.",
+                    text = res.getString(R.string.no_browser),
                     color = t.danger,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -204,7 +204,7 @@ fun UpdateDialog(
             if (apk != null) {
                 UnraidButton(
                     onClick = { open(info.releaseUrl) },
-                    label = "Release page",
+                    label = res.getString(R.string.release_page),
                     variant = BtnVariant.Text,
                 )
             }
@@ -215,13 +215,13 @@ fun UpdateDialog(
                 Spacer(Modifier.weight(1f))
                 UnraidButton(
                     onClick = onDismiss,
-                    label = "Later",
+                    label = res.getString(R.string.later),
                     variant = BtnVariant.Text,
                     tone = Tone.Neutral,
                 )
                 UnraidButton(
                     onClick = { open(info.downloadUrl) },
-                    label = if (apk != null) "Download" else "Release page",
+                    label = if (apk != null) res.getString(R.string.download) else res.getString(R.string.release_page),
                     variant = BtnVariant.Filled,
                 )
             }
@@ -245,9 +245,9 @@ private fun Modifier.heightConstrainedAtMost(max: androidx.compose.ui.unit.Dp): 
     this.heightIn(max = max)
 
 private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000.0)
-    bytes >= 1_000     -> "%.0f KB".format(bytes / 1_000.0)
-    else               -> "$bytes B"
+    bytes >= 1_000_000 -> appResources.getString(R.string.megabytes, bytes / 1_000_000.0)
+    bytes >= 1_000     -> appResources.getString(R.string.kilobytes, bytes / 1_000.0)
+    else               -> appResources.getString(R.string.size_bytes, bytes)
 }
 
 /**
@@ -260,6 +260,6 @@ private fun tidyReleaseNotes(raw: String): String {
     s = Regex("""https://github\.com/[\w.-]+/[\w.-]+/pull/(\d+)""")
         .replace(s) { m -> "[#${m.groupValues[1]}](${m.value})" }
     s = Regex("""\*\*Full Changelog\*\*:\s*(\S+)""")
-        .replace(s) { m -> "[Full changelog](${m.groupValues[1]})" }
+        .replace(s) { m -> appResources.getString(R.string.full_changelog, m.groupValues[1]) }
     return s
 }

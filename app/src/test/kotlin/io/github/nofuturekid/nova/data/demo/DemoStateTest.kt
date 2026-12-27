@@ -18,6 +18,8 @@ import org.junit.Test
  * server: the state changes, and screens that depend on it (the update banner, the bell
  * badge, the parity bar) follow. Each test is one thing a user expects after one action.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class DemoStateTest {
     private val start = DemoState()
     private fun DemoState.container(id: String) = containers.first { it.id == id }

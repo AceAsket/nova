@@ -20,6 +20,8 @@ import java.util.Locale
  * not known is not a zero: it must read as a placeholder, while a zero the
  * server really reports must still read as zero.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class OverviewFiguresTest {
     private val savedLocale = Locale.getDefault()
 
@@ -76,12 +78,13 @@ class OverviewFiguresTest {
         assertEquals("/ 256 MB used", arrayFigures(array(total = 0.000256, used = 0.0)).totalText)
     }
 
-    @Test fun fractional_totals_use_the_device_decimal_separator() {
-        Locale.setDefault(Locale.GERMANY)
+    @Test
+    @org.robolectric.annotation.Config(qualifiers = "ru-rRU")
+    fun fractional_totals_use_the_app_locale() {
         val f = arrayFigures(array(total = 1.5, used = 0.5))
         assertEquals("0,5", f.usedText)
-        assertEquals("/ 1,5 TB used", f.totalText)
-        assertEquals("1,0 TB free", f.freeText)
+        assertEquals("из 1,5 ТБ", f.totalText)
+        assertEquals("Свободно 1,0 ТБ", f.freeText)
     }
 
     // ── CPU card ─────────────────────────────────────────────────────

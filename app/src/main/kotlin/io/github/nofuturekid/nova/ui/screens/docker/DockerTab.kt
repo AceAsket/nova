@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.docker
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -107,6 +110,7 @@ fun DockerTab(
 /** Docker is on but has no containers: say so instead of showing only a search box. */
 @Composable
 private fun EmptyDocker() {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Column(
         modifier = Modifier
@@ -117,10 +121,10 @@ private fun EmptyDocker() {
     ) {
         UC.Docker(36.dp, t.muted)
         Spacer(Modifier.height(8.dp))
-        Text("No containers", color = t.text, style = MaterialTheme.typography.titleSmall)
+        Text(res.getString(R.string.no_containers), color = t.text, style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Containers you add in the Unraid web UI show up here.",
+            res.getString(R.string.add_containers),
             color = t.muted,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
@@ -143,6 +147,7 @@ private fun DockerContent(
     onUpdateAll: () -> Unit,
     control: Access = Access.Unknown,
 ) {
+    val res = LocalResources.current
     val canControl = control != Access.Denied
     val filtered = filterContainers(containers, query)
     val rows = MainViewModel.joinContainerStats(filtered, stats)
@@ -200,19 +205,19 @@ private fun DockerContent(
                 item { SearchBox(query, onQueryChange) }
                 if (noMatch) item { NoMatches(query, containers.size) }
                 if (running.isNotEmpty()) {
-                    item { SectionLabel("Running · ${running.size}") }
+                    item { SectionLabel(res.getString(R.string.group_running, running.size)) }
                     items(running, key = { "r-${it.first.id}" }) { (c, live) ->
                         ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
                     }
                 }
                 if (paused.isNotEmpty()) {
-                    item { SectionLabel("Paused · ${paused.size}") }
+                    item { SectionLabel(res.getString(R.string.group_paused, paused.size)) }
                     items(paused, key = { "p-${it.first.id}" }) { (c, live) ->
                         ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
                     }
                 }
                 if (exited.isNotEmpty()) {
-                    item { SectionLabel("Stopped · ${exited.size}") }
+                    item { SectionLabel(res.getString(R.string.group_stopped, exited.size)) }
                     items(exited, key = { "x-${it.first.id}" }) { (c, live) ->
                         ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
                     }
@@ -248,6 +253,7 @@ private fun DockerContent(
 
 @Composable
 private fun UpdateAllBanner(count: Int, onTap: () -> Unit, canUpdate: Boolean = true) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Row(
         modifier = Modifier
@@ -263,13 +269,13 @@ private fun UpdateAllBanner(count: Int, onTap: () -> Unit, canUpdate: Boolean = 
         UC.Refresh(18.dp, t.info)
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (count == 1) "1 container has an update" else "$count containers have updates",
+                text = res.getQuantityString(R.plurals.available_updates, count, count),
                 color = t.info,
                 style = MaterialTheme.typography.labelLarge,
             )
             if (canUpdate) {
                 Text(
-                    text = "Tap to update all",
+                    text = res.getString(R.string.update_all_hint),
                     color = t.info.copy(alpha = 0.75f),
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -281,6 +287,7 @@ private fun UpdateAllBanner(count: Int, onTap: () -> Unit, canUpdate: Boolean = 
 
 @Composable
 private fun SearchBox(value: String, onChange: (String) -> Unit) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Row(
         modifier = Modifier
@@ -303,7 +310,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit) {
             decorationBox = { inner ->
                 Box {
                     if (value.isEmpty()) {
-                        Text("Search containers", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                        Text(res.getString(R.string.search_containers), color = t.muted, style = MaterialTheme.typography.bodyMedium)
                     }
                     inner()
                 }
@@ -314,7 +321,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit) {
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .semantics { contentDescription = "Clear search" }
+                    .semantics { contentDescription = res.getString(R.string.clear_search) }
                     .clickable(role = Role.Button) { onChange("") },
                 contentAlignment = Alignment.Center,
             ) {
@@ -326,6 +333,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit) {
 
 @Composable
 private fun NoMatches(query: String, total: Int) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Column(
         modifier = Modifier
@@ -333,10 +341,10 @@ private fun NoMatches(query: String, total: Int) {
             .padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("No matching containers", color = t.text, style = MaterialTheme.typography.titleSmall)
+        Text(res.getString(R.string.no_matches), color = t.text, style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Nothing named or based on \u201C${query.trim()}\u201D among $total containers.",
+            text = res.getQuantityString(R.plurals.no_matches_hint, total, query.trim(), total),
             color = t.muted,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
@@ -355,6 +363,7 @@ private fun ContainerRow(
     onStop: (Container) -> Unit,
     canControl: Boolean = true,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val tone = when (c.status) {
         ContainerStatus.Running -> Tone.Accent
@@ -362,9 +371,9 @@ private fun ContainerRow(
         ContainerStatus.Exited  -> Tone.Neutral
     }
     val statusLabel = when (c.status) {
-        ContainerStatus.Running -> "running"
-        ContainerStatus.Paused  -> "paused"
-        ContainerStatus.Exited  -> "stopped"
+        ContainerStatus.Running -> res.getString(R.string.state_running)
+        ContainerStatus.Paused  -> res.getString(R.string.state_paused)
+        ContainerStatus.Exited  -> res.getString(R.string.state_stopped)
     }
     UnraidCard(padding = UnraidTheme.tokens.padTight, onClick = { onOpen(c) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -384,10 +393,10 @@ private fun ContainerRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Pill(statusLabel, tone = tone, dot = true)
                     if (c.updateStatus.hasUpdate()) {
-                        Pill("update", tone = Tone.Info, dot = true)
+                        Pill(res.getString(R.string.update_badge), tone = Tone.Info, dot = true)
                     }
                 }
                 if (liveStats != null && c.status == ContainerStatus.Running) {
@@ -396,7 +405,7 @@ private fun ContainerRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("%.1f%% CPU".format(liveStats.cpuPercent),
+                        Text(res.getString(R.string.cpu_percent, liveStats.cpuPercent),
                             color = t.muted, style = MaterialTheme.typography.labelSmall)
                         Text(memUsed(liveStats.memUsage),
                             color = t.muted, style = MaterialTheme.typography.labelSmall,
@@ -407,14 +416,14 @@ private fun ContainerRow(
             if (canControl) Row {
                 when (c.status) {
                     ContainerStatus.Running -> {
-                        UnraidIconButton(icon = { UC.Restart(16.dp, t.text) }, onClick = { onRestart(c) }, size = 34.dp, contentDescription = "Restart ${c.name}")
-                        UnraidIconButton(icon = { UC.Stop(14.dp, t.danger) }, onClick = { onStop(c) }, size = 34.dp, tone = Tone.Danger, contentDescription = "Stop ${c.name}")
+                        UnraidIconButton(icon = { UC.Restart(16.dp, t.text) }, onClick = { onRestart(c) }, size = 34.dp, contentDescription = res.getString(R.string.restart_named, c.name))
+                        UnraidIconButton(icon = { UC.Stop(14.dp, t.danger) }, onClick = { onStop(c) }, size = 34.dp, tone = Tone.Danger, contentDescription = res.getString(R.string.stop_named, c.name))
                     }
                     ContainerStatus.Paused -> {
-                        UnraidIconButton(icon = { UC.Play(16.dp, t.accent) }, onClick = { onStart(c) }, size = 34.dp, tone = Tone.Accent, contentDescription = "Resume ${c.name}")
+                        UnraidIconButton(icon = { UC.Play(16.dp, t.accent) }, onClick = { onStart(c) }, size = 34.dp, tone = Tone.Accent, contentDescription = res.getString(R.string.resume_named, c.name))
                     }
                     ContainerStatus.Exited -> {
-                        UnraidIconButton(icon = { UC.Play(16.dp, t.accent) }, onClick = { onStart(c) }, size = 34.dp, tone = Tone.Accent, contentDescription = "Start ${c.name}")
+                        UnraidIconButton(icon = { UC.Play(16.dp, t.accent) }, onClick = { onStart(c) }, size = 34.dp, tone = Tone.Accent, contentDescription = res.getString(R.string.start_named, c.name))
                     }
                 }
             }

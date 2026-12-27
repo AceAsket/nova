@@ -20,6 +20,8 @@ import org.junit.Test
  * if a failed probe overwrote the memory, or if switching alerts off did not make the next
  * start a silent first check.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class AlertCheckCycleTest {
 
     private val tower = server("srv-tower", "Tower")

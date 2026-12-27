@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.main
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -493,7 +495,7 @@ class MainViewModel @Inject constructor(
          *  (an unexpected throwable). Failures the repository detects carry
          *  their own text ([ActionFailedException]); the next poll reconciles
          *  the actual state either way. */
-        const val ACTION_FAILED_MESSAGE = "Couldn't reach the server — try again"
+        val ACTION_FAILED_MESSAGE: String get() = appResources.getString(R.string.action_failed)
 
         /**
          * The resilient-action control flow, extracted as a pure suspend
@@ -529,7 +531,7 @@ class MainViewModel @Inject constructor(
                 throw e
             } catch (e: ActionFailedException) {
                 // The server (or the link) refused the action: say why.
-                emit("Action failed: ${e.message}")
+                emit(appResources.getString(R.string.action_error, e.message.orEmpty()))
             } catch (e: Throwable) {
                 emit(message)
             } finally {

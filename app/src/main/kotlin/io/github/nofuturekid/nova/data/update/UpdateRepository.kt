@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.data.update
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -38,12 +40,12 @@ class UpdateRepository @Inject constructor() {
         try {
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    return@withContext UpdateState.Error("GitHub HTTP ${resp.code}")
+                    return@withContext UpdateState.Error(appResources.getString(R.string.update_http, resp.code))
                 }
                 evaluate(resp.body.string(), includePrereleases, BuildConfig.VERSION_NAME)
             }
         } catch (e: Exception) {
-            UpdateState.Error(e.message ?: "Network error")
+            UpdateState.Error(e.message ?: appResources.getString(R.string.network_error))
         }
     }
 
@@ -97,7 +99,7 @@ class UpdateRepository @Inject constructor() {
         ): UpdateState {
             val releases = json.decodeFromString<List<GhRelease>>(body)
             val current = parseVersion(currentVersion)
-                ?: return UpdateState.Error("Can't parse own version $currentVersion")
+                ?: return UpdateState.Error(appResources.getString(R.string.update_version_error, currentVersion))
             val (_, rel) = releases.asSequence()
                 .filter { !it.draft }
                 .filter { includePrereleases || !it.prerelease }
@@ -114,7 +116,7 @@ class UpdateRepository @Inject constructor() {
             if (!rel.htmlUrl.startsWith(RELEASES_PREFIX, ignoreCase = true) ||
                 (apk != null && !apk.browserDownloadUrl.startsWith(RELEASES_PREFIX, ignoreCase = true))
             ) {
-                return UpdateState.Error("Refusing update: link is not a release link of $REPO")
+                return UpdateState.Error(appResources.getString(R.string.update_link_error, REPO))
             }
             return UpdateState.Available(
                 UpdateInfo(

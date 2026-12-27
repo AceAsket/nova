@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.settings
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -145,6 +148,7 @@ fun SettingsScreen(
     onOpenNetwork: () -> Unit,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val ui by vm.state.collectAsState()
     val updateStatus by vm.updateStatus.collectAsState()
@@ -163,8 +167,8 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = "Back")
-            Text("Settings", color = t.text, style = MaterialTheme.typography.titleLarge)
+            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = res.getString(R.string.back))
+            Text(res.getString(R.string.settings), color = t.text, style = MaterialTheme.typography.titleLarge)
         }
 
         val d = UnraidTheme.tokens
@@ -175,10 +179,10 @@ fun SettingsScreen(
                 .padding(horizontal = d.screenPad, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(d.gap),
         ) {
-            SectionLabel("Theme")
+            SectionLabel(res.getString(R.string.theme))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    SettingRow(label = "Accent") {
+                    SettingRow(label = res.getString(R.string.accent)) {
                         val currentArgb = ui.settings.accentHex.toInt()
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             AccentSwatches.all.forEach { color ->
@@ -202,49 +206,57 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    SettingRow(label = "Theme") {
+                    SettingRow(label = res.getString(R.string.theme), stacked = true) {
                         Segmented(
                             value = ui.settings.themeMode,
                             options = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark),
-                            label = { it.name },
+                            label = { res.getString(when (it) {
+                                ThemeMode.System -> R.string.mode_system
+                                ThemeMode.Light -> R.string.mode_light
+                                ThemeMode.Dark -> R.string.mode_dark
+                            }) },
                             onChange = vm::setThemeMode,
                         )
                     }
-                    SettingRow(label = "Density") {
+                    SettingRow(label = res.getString(R.string.density), stacked = true) {
                         Segmented(
                             value = ui.settings.density,
                             options = listOf(Density.Compact, Density.Balanced, Density.Spacious),
-                            label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+                            label = { res.getString(when (it) {
+                                Density.Compact -> R.string.compact
+                                Density.Balanced -> R.string.balanced
+                                Density.Spacious -> R.string.spacious
+                            }) },
                             onChange = vm::setDensity,
                         )
                     }
                 }
             }
 
-            SectionLabel("Layout")
+            SectionLabel(res.getString(R.string.layout))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingRow(label = "Docker view") {
+                    SettingRow(label = res.getString(R.string.layout_docker), stacked = true) {
                         Segmented(
                             value = ui.dockerView,
                             options = listOf(LayoutMode.List, LayoutMode.Grid, LayoutMode.Grouped, LayoutMode.Compose),
-                            label = { it.name },
+                            label = { res.getString(it.labelId()) },
                             onChange = vm::setDockerView,
                         )
                     }
-                    SettingRow(label = "VMs view") {
+                    SettingRow(label = res.getString(R.string.layout_vms), stacked = true) {
                         Segmented(
                             value = ui.vmsView,
                             options = listOf(LayoutMode.List, LayoutMode.Grid, LayoutMode.Grouped),
-                            label = { it.name },
+                            label = { res.getString(it.labelId()) },
                             onChange = vm::setVmsView,
                         )
                     }
-                    SettingRow(label = "Array view") {
+                    SettingRow(label = res.getString(R.string.layout_array), stacked = true) {
                         Segmented(
                             value = ui.arrayView,
                             options = listOf(LayoutMode.List, LayoutMode.Grid, LayoutMode.Grouped),
-                            label = { it.name },
+                            label = { res.getString(it.labelId()) },
                             onChange = vm::setArrayView,
                         )
                     }
@@ -257,10 +269,10 @@ fun SettingsScreen(
             // `store` flavor (F-Droid + Play) hides the section entirely;
             // the underlying ViewModel methods stay compiled but dormant.
             if (BuildConfig.HAS_UPDATER) {
-                SectionLabel("Updates")
+                SectionLabel(res.getString(R.string.updates))
                 UnraidCard(padding = UnraidTheme.tokens.pad) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SettingRow(label = "Installed version") {
+                        SettingRow(label = res.getString(R.string.installed_version)) {
                             Text(
                                 text = "v${BuildConfig.VERSION_NAME}",
                                 color = t.text,
@@ -268,24 +280,24 @@ fun SettingsScreen(
                             )
                         }
                         val cs = updateStatus.latest
-                        SettingRow(label = "Latest available") {
+                        SettingRow(label = res.getString(R.string.latest_version)) {
                             // While a check runs the row says so; the held result
                             // stays in the Overview notice and on the button
                             // below. A failed check keeps the last good result
                             // (the button still names it) but the row says so.
                             if (updateStatus.checking) {
-                                Text("Checking…", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                                Text(res.getString(R.string.checking), color = t.muted, style = MaterialTheme.typography.bodyMedium)
                             } else if (updateStatus.failure != null) {
-                                Text("Couldn't check", color = t.danger, style = MaterialTheme.typography.bodyMedium)
+                                Text(res.getString(R.string.check_failed), color = t.danger, style = MaterialTheme.typography.bodyMedium)
                             } else when (cs) {
                                 is UpdateState.Checking ->
-                                    Text("Checking…", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                                    Text(res.getString(R.string.checking), color = t.muted, style = MaterialTheme.typography.bodyMedium)
                                 is UpdateState.UpToDate ->
-                                    Text("Up to date", color = t.accent, style = MaterialTheme.typography.labelLarge)
+                                    Text(res.getString(R.string.up_to_date), color = t.accent, style = MaterialTheme.typography.labelLarge)
                                 is UpdateState.Available ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("v${cs.info.version}", color = t.text, style = MaterialTheme.typography.labelLarge)
-                                        if (cs.info.isPrerelease) Pill("BETA", tone = Tone.Warn)
+                                        if (cs.info.isPrerelease) Pill(res.getString(R.string.beta), tone = Tone.Warn)
                                         cs.info.publishedAtEpochMs?.let {
                                             Text(
                                                 "· ${formatRelativeAge(it)}",
@@ -295,31 +307,31 @@ fun SettingsScreen(
                                         }
                                     }
                                 is UpdateState.Error ->
-                                    Text("Couldn't check", color = t.danger, style = MaterialTheme.typography.bodyMedium)
+                                    Text(res.getString(R.string.check_failed), color = t.danger, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                        SettingRow(label = "Last check") {
+                        SettingRow(label = res.getString(R.string.last_check)) {
                             Text(
                                 text = formatLastCheck(ui.lastUpdateCheck),
                                 color = t.muted,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
-                        SettingRow(label = "Include pre-releases") {
+                        SettingRow(label = res.getString(R.string.include_beta)) {
                             Toggle(value = ui.includePrereleases, onChange = vm::setIncludePrereleases)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Spacer(Modifier.weight(1f))
                             UnraidButton(
                                 onClick = { vm.checkNow() },
-                                label = "Check now",
+                                label = res.getString(R.string.check_now),
                                 variant = BtnVariant.Tonal,
                                 leadingIcon = { UC.Refresh(14.dp, t.accent) },
                             )
                             if (cs is UpdateState.Available) {
                                 UnraidButton(
                                     onClick = { showUpdateDialog = true },
-                                    label = "Update to v${cs.info.version}",
+                                    label = res.getString(R.string.update_version, cs.info.version),
                                     variant = BtnVariant.Filled,
                                 )
                             }
@@ -328,7 +340,7 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("Server")
+            SectionLabel(res.getString(R.string.server))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -340,7 +352,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Server plugins",
+                            text = res.getString(R.string.server_plugins),
                             color = t.text,
                             style = MaterialTheme.typography.labelLarge,
                         )
@@ -359,7 +371,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Network interfaces",
+                            text = res.getString(R.string.network_interfaces),
                             color = t.text,
                             style = MaterialTheme.typography.labelLarge,
                         )
@@ -372,39 +384,39 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("About")
+            SectionLabel(res.getString(R.string.about))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingRow(label = "App") {
+                    SettingRow(label = res.getString(R.string.app)) {
                         Text(
                             text = "NOVA v${BuildConfig.VERSION_NAME}",
                             color = t.text,
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
-                    SettingRow(label = "License") {
+                    SettingRow(label = res.getString(R.string.license)) {
                         Text(
-                            text = "GPL v3",
+                            text = res.getString(R.string.gpl),
                             color = t.text,
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
                     val ctx = LocalContext.current
-                    SettingRow(label = "Source code") {
+                    SettingRow(label = res.getString(R.string.source_code)) {
                         TextButton(onClick = {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_VIEW,
                                     Uri.parse("https://github.com/hellwand/nova"))
                             )
-                        }) { Text("View on GitHub", color = t.accent) }
+                        }) { Text(res.getString(R.string.github), color = t.accent) }
                     }
-                    SettingRow(label = "Releases") {
+                    SettingRow(label = res.getString(R.string.releases)) {
                         TextButton(onClick = {
                             ctx.startActivity(
                                 Intent(Intent.ACTION_VIEW,
                                     Uri.parse("https://github.com/hellwand/nova/releases"))
                             )
-                        }) { Text("View on GitHub", color = t.accent) }
+                        }) { Text(res.getString(R.string.github), color = t.accent) }
                     }
                     Row(
                         modifier = Modifier
@@ -420,7 +432,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Privacy Policy",
+                            text = res.getString(R.string.privacy),
                             color = t.text,
                             style = MaterialTheme.typography.labelLarge,
                         )
@@ -439,7 +451,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Open-source licenses",
+                            text = res.getString(R.string.licenses),
                             color = t.text,
                             style = MaterialTheme.typography.labelLarge,
                         )
@@ -450,10 +462,7 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        text = "Unraid® is a registered trademark of Lime Technology, Inc. " +
-                               "NOVA is an independent, community-built client; it uses the term " +
-                               "solely to describe compatibility with the Unraid® operating system and " +
-                               "is not affiliated with, endorsed by, or supported by Lime Technology.",
+                        text = res.getString(R.string.trademark),
                         color = t.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -472,23 +481,37 @@ fun SettingsScreen(
 }
 
 private fun formatLastCheck(epochMs: Long?): String =
-    epochMs?.let { formatRelativeAge(it) } ?: "Never"
+    epochMs?.let { formatRelativeAge(it) } ?: appResources.getString(R.string.never)
 
 private fun formatRelativeAge(epochMs: Long): String {
     val diff = System.currentTimeMillis() - epochMs
-    if (diff < 0) return "Just now"
+    if (diff < 0) return appResources.getString(R.string.just_now)
     val minutes = diff / 60_000
     return when {
-        minutes < 1    -> "Just now"
-        minutes < 60   -> "${minutes}m ago"
-        minutes < 1440 -> "${minutes / 60}h ago"
-        else           -> "${minutes / 1440}d ago"
+        minutes < 1    -> appResources.getString(R.string.just_now)
+        minutes < 60   -> appResources.getString(R.string.minutes_ago, minutes)
+        minutes < 1440 -> appResources.getString(R.string.hours_ago, minutes / 60)
+        else           -> appResources.getString(R.string.days_ago, minutes / 1440)
     }
 }
 
+private fun LayoutMode.labelId() = when (this) {
+    LayoutMode.List -> R.string.list
+    LayoutMode.Grid -> R.string.grid
+    LayoutMode.Grouped -> R.string.grouped
+    LayoutMode.Compose -> R.string.compose
+}
+
 @Composable
-internal fun SettingRow(label: String, content: @Composable () -> Unit) {
+internal fun SettingRow(label: String, stacked: Boolean = false, content: @Composable () -> Unit) {
     val t = UnraidTheme.colors
+    if (stacked) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, color = t.muted, style = MaterialTheme.typography.labelLarge)
+            content()
+        }
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = t.muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
         content()
@@ -515,7 +538,7 @@ internal fun <T> Segmented(
     onChange: (T) -> Unit,
 ) {
     val t = UnraidTheme.colors
-    Row(
+    androidx.compose.foundation.layout.FlowRow(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(t.muted.copy(alpha = UnraidAlpha.softFill))

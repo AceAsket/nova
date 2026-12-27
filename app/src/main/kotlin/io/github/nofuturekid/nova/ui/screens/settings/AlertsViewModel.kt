@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.settings
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -163,7 +165,7 @@ class AlertsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                "Test failed."
+                appResources.getString(R.string.test_failed)
             } finally {
                 testing.value = false
             }
@@ -174,29 +176,29 @@ class AlertsViewModel @Inject constructor(
         val snapshot = repo.serverSnapshot.first()
         val server = snapshot.servers.firstOrNull { it.id == snapshot.activeId && it.isBackgroundCheckable() }
             ?: snapshot.servers.firstOrNull { it.isBackgroundCheckable() }
-            ?: return "Test: there is no server to check. The demo server is never checked."
+            ?: return appResources.getString(R.string.test_no_server)
         if (!notifier.canPost()) {
             allowed.value = false
-            return "Test: Android blocks notifications for NOVA."
+            return appResources.getString(R.string.test_blocked)
         }
         val result = withTimeoutOrNull(TEST_TIMEOUT_MS) { probe.probe(server, snapshot.pins[server.id]) }
             ?: ProbeResult.Unreachable
         if (result !is ProbeResult.Ok) {
-            return "Test: ${server.name}: ${outcomeText(result.toOutcome()).trimEnd('.')}."
+            return appResources.getString(R.string.test_result, server.name, outcomeText(result.toOutcome()).trimEnd('.'))
         }
         val newest = result.notifications?.newestAlertOrWarning()
         if (newest == null) {
             return if (result.notifications == null) {
-                "Test: NOVA reached ${server.name}, but could not read its alerts."
+                appResources.getString(R.string.test_alert_failure, server.name)
             } else {
-                "Test: NOVA reached ${server.name}. No unread alerts or warnings."
+                appResources.getString(R.string.test_no_alerts, server.name)
             }
         }
-        if (!repo.alertSettings.first().enabled) return "Test cancelled: alerts are off."
-        val subject = newest.subject.ifBlank { newest.title }.ifBlank { "Server notification" }
+        if (!repo.alertSettings.first().enabled) return appResources.getString(R.string.test_cancelled)
+        val subject = newest.subject.ifBlank { newest.title }.ifBlank { appResources.getString(R.string.server_notification) }
         val ref = ServerRef(server.id, server.name)
         val posted = notifier.post(ref, AlertEvaluation(ref, listOf(newest.toTestAlert(subject)), 0, ServerAlertState()))
-        return if (posted) "Test: $subject" else "Test: Android blocked the notification."
+        return if (posted) appResources.getString(R.string.test_subject, subject) else appResources.getString(R.string.test_blocked_result)
     }
 
     private data class NotificationState(
@@ -218,24 +220,24 @@ class AlertsViewModel @Inject constructor(
  * said, and a "not encrypted" record of a server that has an https address since is out of date.
  */
 fun serverCheckLine(server: Server, record: CheckRecord?): ServerCheckLine = when {
-    server.isDemo -> ServerCheckLine(server.name, "demo server, never checked", null)
+    server.isDemo -> ServerCheckLine(server.name, appResources.getString(R.string.check_demo), null)
     server.hasCleartextOnlyAddresses() ->
         ServerCheckLine(server.name, outcomeText(CheckOutcome.NotEncrypted), null)
     record == null || record.outcome == CheckOutcome.NotEncrypted ->
-        ServerCheckLine(server.name, "not run yet", null)
+        ServerCheckLine(server.name, appResources.getString(R.string.check_pending), null)
     else -> ServerCheckLine(server.name, outcomeText(record.outcome), record.atEpochMs)
 }
 
 /** The words for an outcome, shared by the last-check line and the test action. */
 fun outcomeText(outcome: CheckOutcome): String = when (outcome) {
-    CheckOutcome.Ok -> "OK"
-    CheckOutcome.Unreachable -> "could not be reached"
+    CheckOutcome.Ok -> appResources.getString(R.string.check_ok)
+    CheckOutcome.Unreachable -> appResources.getString(R.string.check_unreachable)
     CheckOutcome.NotEncrypted ->
-        "not checked in the background because the connection is not encrypted. An https address is needed."
-    CheckOutcome.CertificateProblem -> "certificate problem (changed or not trusted), open NOVA to review it"
-    CheckOutcome.KeyMissing -> "API key missing"
-    CheckOutcome.KeyUnreadable -> "API key cannot be read, enter it again"
-    CheckOutcome.Rejected -> "API key refused or request rejected"
+        appResources.getString(R.string.check_unencrypted)
+    CheckOutcome.CertificateProblem -> appResources.getString(R.string.check_certificate)
+    CheckOutcome.KeyMissing -> appResources.getString(R.string.check_no_key)
+    CheckOutcome.KeyUnreadable -> appResources.getString(R.string.check_unreadable)
+    CheckOutcome.Rejected -> appResources.getString(R.string.check_rejected)
 }
 
 private fun Notifications.newestAlertOrWarning(): UnraidNotification? =
@@ -249,7 +251,7 @@ private fun UnraidNotification.toTestAlert(subject: String) = Alert(
     key = "nova-test",
     source = AlertSource.Notification,
     severity = AttentionSeverity.Critical,
-    title = "Test: $subject",
+    title = appResources.getString(R.string.test_subject, subject),
     text = description,
     timestamp = timestamp,
     target = AttentionTarget.Notifications,

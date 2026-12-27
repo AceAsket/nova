@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.data.update
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import io.github.nofuturekid.nova.BuildConfig
 import io.github.nofuturekid.nova.data.model.UpdateState
 import io.github.nofuturekid.nova.data.model.UpdateStatus
@@ -166,7 +168,7 @@ class UpdateTracker internal constructor(
         } catch (e: Exception) {
             // Never leave the row on "Checking…" or crash the awaiting screens.
             // The held result stays; only the newest check may report.
-            snapshot.update { if (it.run == run) it.copy(failure = e.message ?: "Network error") else it }
+            snapshot.update { if (it.run == run) it.copy(failure = e.message ?: appResources.getString(R.string.network_error)) else it }
         } finally {
             // Also on cancellation or an exception: the flag must not stay on.
             snapshot.update { if (it.run == run) it.copy(checking = false) else it }

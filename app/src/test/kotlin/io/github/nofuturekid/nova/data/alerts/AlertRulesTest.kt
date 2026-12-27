@@ -28,6 +28,8 @@ import org.junit.Test
  * - a server that did not answer is not news, and must not cause a repeat once it does;
  * - the state must not grow without bound, because it lives on the phone for good.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class AlertRulesTest {
 
     private val tower = ServerRef("srv-1", "Tower")

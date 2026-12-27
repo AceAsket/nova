@@ -35,6 +35,8 @@ import java.io.IOException
  * v0.1.46 and the newer pre-release v0.1.47-beta1 both published.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class UpdateTrackerTest {
 
     private val installed = "0.1.46-beta1"

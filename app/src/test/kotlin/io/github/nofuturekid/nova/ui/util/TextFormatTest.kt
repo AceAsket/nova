@@ -9,6 +9,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /** Why: #226 — "1 alerts · 1 warnings" read wrong and the long memory pair truncated at 411 dp. */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class TextFormatTest {
     @Test fun singular_and_plural_headers() {
         assertEquals("1 alert · 1 warning · 2 info", notificationSummary(1, 1, 2))

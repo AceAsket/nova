@@ -15,6 +15,8 @@ import org.junit.Test
  * follow the server's current addresses, not only an old record: an http-only server is never
  * checked in the background, so no earlier "OK" may make it look covered.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class AlertsCheckLineTest {
     private val tower = testServer("srv-tower", "Tower")
     private val plain = Server("srv-plain", "Plain", "plain.example", "http://plain.example", "")

@@ -15,6 +15,8 @@ import org.junit.Test
  * browser to, because that is all that is left of the updater and a wrong
  * link is the one way it can still fail the user.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class UpdateRepositoryTest {
 
     private val sha = "a".repeat(64)

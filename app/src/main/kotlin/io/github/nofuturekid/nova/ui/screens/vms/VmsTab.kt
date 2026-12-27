@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.vms
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +64,7 @@ fun VmsTab(
     /** May the key start, stop and pause VMs? Only [Access.Denied] hides the buttons (#315). */
     control: Access = Access.Unknown,
 ) {
+    val res = LocalResources.current
     val canControl = control != Access.Denied
     when (state) {
         DomainState.Loading    -> LoadingState()
@@ -113,19 +117,19 @@ fun VmsTab(
                         ) {
                             if (!canControl) item { ViewOnlyNote(ViewOnly.Vms) }
                             if (running.isNotEmpty()) {
-                                item { SectionLabel("Running · ${running.size}") }
+                                item { SectionLabel(res.getString(R.string.group_running, running.size)) }
                                 items(running, key = { "r-${it.id}" }) { vm ->
                                     VmCard(vm, onOpenVm, onStart, onResume, onPause, canControl)
                                 }
                             }
                             if (paused.isNotEmpty()) {
-                                item { SectionLabel("Paused · ${paused.size}") }
+                                item { SectionLabel(res.getString(R.string.group_paused, paused.size)) }
                                 items(paused, key = { "p-${it.id}" }) { vm ->
                                     VmCard(vm, onOpenVm, onStart, onResume, onPause, canControl)
                                 }
                             }
                             if (stopped.isNotEmpty()) {
-                                item { SectionLabel("Stopped · ${stopped.size}") }
+                                item { SectionLabel(res.getString(R.string.group_stopped, stopped.size)) }
                                 items(stopped, key = { "s-${it.id}" }) { vm ->
                                     VmCard(vm, onOpenVm, onStart, onResume, onPause, canControl)
                                 }
@@ -174,7 +178,7 @@ private fun VmTile(
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
-                Pill(vm.state.name.lowercase(), tone = tone, dot = true)
+                Pill(vm.state.label(), tone = tone, dot = true)
             }
             // Subtle tap-affordance chevron — bottom-right corner, matching
             // the ContainerGridTile placement for visual consistency
@@ -188,6 +192,7 @@ private fun VmTile(
 
 @Composable
 private fun EmptyVms() {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Column(
         modifier = Modifier
@@ -198,10 +203,10 @@ private fun EmptyVms() {
     ) {
         UC.Vm(36.dp, t.muted)
         Spacer(Modifier.height(8.dp))
-        Text("No VMs configured", color = t.text, style = MaterialTheme.typography.titleSmall)
+        Text(res.getString(R.string.no_vms), color = t.text, style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "This server has no virtual machines yet. Configure them in the web UI to manage them here.",
+            res.getString(R.string.no_vms_hint),
             color = t.muted,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
@@ -218,13 +223,14 @@ private fun VmCard(
     onPause: (Vm) -> Unit,
     canControl: Boolean = true,
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val tone = when (vm.state) {
         VmState.Running -> Tone.Accent
         VmState.Paused  -> Tone.Warn
         VmState.Stopped -> Tone.Neutral
     }
-    val stateLabel = vm.state.name.lowercase()
+    val stateLabel = vm.state.label()
     // Compact card: identity + spec + one safe primary action (no
     // confirm). Tapping the card opens the detail sheet for everything
     // else (stop/reboot/reset, which go through their confirms there).
@@ -264,24 +270,30 @@ private fun VmCard(
                     onClick = { onPause(vm) },
                     size = 36.dp,
                     tone = Tone.Warn,
-                    contentDescription = "Pause ${vm.name}",
+                    contentDescription = res.getString(R.string.pause_named, vm.name),
                 )
                 VmState.Paused -> UnraidIconButton(
                     icon = { UC.Play(16.dp, t.accent) },
                     onClick = { onResume(vm) },
                     size = 36.dp,
                     tone = Tone.Accent,
-                    contentDescription = "Resume ${vm.name}",
+                    contentDescription = res.getString(R.string.resume_named, vm.name),
                 )
                 VmState.Stopped -> UnraidIconButton(
                     icon = { UC.Play(16.dp, t.accent) },
                     onClick = { onStart(vm) },
                     size = 36.dp,
                     tone = Tone.Accent,
-                    contentDescription = "Start ${vm.name}",
+                    contentDescription = res.getString(R.string.start_named, vm.name),
                 )
             }
             UC.ChevR(tint = t.muted)
         }
     }
 }
+
+internal fun VmState.label(): String = appResources.getString(when (this) {
+    VmState.Running -> R.string.vm_running
+    VmState.Paused -> R.string.vm_paused
+    VmState.Stopped -> R.string.vm_stopped
+})

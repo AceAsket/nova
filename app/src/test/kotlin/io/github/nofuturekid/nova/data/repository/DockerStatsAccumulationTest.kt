@@ -15,6 +15,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class DockerStatsAccumulationTest {
     private fun stat(cpu: Double, mem: Double, usage: String) = ContainerLiveStats(
         cpuPercent = cpu,

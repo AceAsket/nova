@@ -6,6 +6,8 @@ import io.github.nofuturekid.nova.data.repository.ErrorReason
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ConnectionLabelTest {
 
     // WHY: the pill is also the Local/Remote switch. In #217 every tab failed

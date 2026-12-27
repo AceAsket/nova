@@ -47,7 +47,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w432dp-h768dp-night-400dpi")
+@Config(sdk = [35], qualifiers = "en-rUS-w432dp-h768dp-night-400dpi")
 class TabFailureRenderingTest {
 
     @get:Rule

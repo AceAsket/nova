@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.data.model
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
+
 /** How urgent an [AttentionItem] is. Declared least to most urgent: the order is the sort key. */
 enum class AttentionSeverity { Info, Warning, Critical }
 
@@ -37,7 +40,7 @@ data class AttentionSnapshot(
  * The problems visible in [snapshot], most urgent first (equal severity keeps the
  * order the rules run in: array, parity, disks, notifications). Empty when all is well.
  *
- * Pure and free of Android and Compose, so the Overview card, background alerts and
+ * Independent of Compose, so the Overview card, background alerts and
  * a home-screen widget can share it.
  *
  * Only known data raises an item: an array that is not loaded, a disk without a
@@ -68,15 +71,30 @@ fun attentionItems(snapshot: AttentionSnapshot): List<AttentionItem> {
 
 private fun arrayItems(array: ArrayInfo): List<AttentionItem> = when (array.state) {
     ArrayState.Stopped -> listOf(
-        AttentionItem("array-stopped", AttentionSeverity.Warning, "Array is not started", "Start it on the Array tab.", AttentionTarget.Array),
+        AttentionItem(
+            "array-stopped", AttentionSeverity.Warning,
+            appResources.getString(R.string.attention_array_stopped),
+            appResources.getString(R.string.attention_start_array),
+            AttentionTarget.Array,
+        ),
     )
     ArrayState.Error -> listOf(
-        AttentionItem("array-degraded", AttentionSeverity.Critical, "Array is degraded", "A disk is missing, disabled or invalid.", AttentionTarget.Array),
+        AttentionItem(
+            "array-degraded", AttentionSeverity.Critical,
+            appResources.getString(R.string.attention_array_degraded),
+            appResources.getString(R.string.attention_invalid_disk),
+            AttentionTarget.Array,
+        ),
     )
     // Rebuilding and syncing already shows as the running parity operation; the
     // state alone only gets its own row when the API gives no operation.
     ArrayState.Parity -> if (array.parity == null) listOf(
-        AttentionItem("array-rebuilding", AttentionSeverity.Warning, "Array is rebuilding", "Parity is being rebuilt or synced.", AttentionTarget.Array),
+        AttentionItem(
+            "array-rebuilding", AttentionSeverity.Warning,
+            appResources.getString(R.string.attention_array_rebuilding),
+            appResources.getString(R.string.attention_parity_sync),
+            AttentionTarget.Array,
+        ),
     ) else emptyList()
     // Offline here means "not known", never a problem.
     ArrayState.Started, ArrayState.Offline -> emptyList()
@@ -88,9 +106,19 @@ private fun parityItems(array: ArrayInfo): List<AttentionItem> {
         val percent = "${(running.progress * 100).toInt()}%"
         return listOf(
             if (running.paused) {
-                AttentionItem("parity-paused", AttentionSeverity.Warning, "Parity operation is paused", "Paused at $percent.", AttentionTarget.Array)
+                AttentionItem(
+                    "parity-paused", AttentionSeverity.Warning,
+                    appResources.getString(R.string.parity_paused),
+                    appResources.getString(R.string.attention_paused_at, percent),
+                    AttentionTarget.Array,
+                )
             } else {
-                AttentionItem("parity-running", AttentionSeverity.Info, "Parity operation is running", "$percent done.", AttentionTarget.Array)
+                AttentionItem(
+                    "parity-running", AttentionSeverity.Info,
+                    appResources.getString(R.string.parity_running),
+                    appResources.getString(R.string.attention_done, percent),
+                    AttentionTarget.Array,
+                )
             },
         )
     }
@@ -98,10 +126,20 @@ private fun parityItems(array: ArrayInfo): List<AttentionItem> {
     val errors = last.errors?.takeIf { it > 0 }
     return when {
         last.outcome == ParityOutcome.Failed ->
-            listOf(AttentionItem("parity-failed", AttentionSeverity.Critical, "Last parity check failed", "It did not finish.", AttentionTarget.Array))
+            listOf(AttentionItem(
+                "parity-failed", AttentionSeverity.Critical,
+                appResources.getString(R.string.attention_parity_failed),
+                appResources.getString(R.string.attention_not_finished),
+                AttentionTarget.Array,
+            ))
         // A cancelled check is the user's own doing and never raises an item.
         last.outcome == ParityOutcome.Completed && errors != null ->
-            listOf(AttentionItem("parity-errors", AttentionSeverity.Critical, "Parity check found errors", "$errors ${plural(errors, "error")} in the last check.", AttentionTarget.Array))
+            listOf(AttentionItem(
+                "parity-errors", AttentionSeverity.Critical,
+                appResources.getString(R.string.attention_parity_errors),
+                appResources.getQuantityString(R.plurals.last_errors, errors, errors),
+                AttentionTarget.Array,
+            ))
         else -> emptyList()
     }
 }
@@ -111,7 +149,16 @@ private fun diskItems(disks: List<Disk>, thresholds: DisplayThresholds?): List<A
         val id = disk.name.ifBlank { disk.device }
         if (id.isBlank()) continue
         if (disk.numErrors > 0) {
-            add(AttentionItem("disk-errors:$id", AttentionSeverity.Critical, "$id has errors", "${disk.numErrors} ${plural(disk.numErrors, "error")} reported.", AttentionTarget.Array))
+            add(AttentionItem(
+                "disk-errors:$id", AttentionSeverity.Critical,
+                appResources.getString(R.string.attention_disk_errors, id),
+                appResources.getQuantityString(
+                    R.plurals.reported_errors,
+                    disk.numErrors.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    disk.numErrors,
+                ),
+                AttentionTarget.Array,
+            ))
         }
         // A spun-down disk has no temperature; isSpinning is the truth source.
         if (!disk.isSpinning) continue
@@ -119,20 +166,38 @@ private fun diskItems(disks: List<Disk>, thresholds: DisplayThresholds?): List<A
         val warn = (disk.warningC ?: thresholds?.diskWarnC)?.takeIf { it > 0 }
         when {
             crit != null && disk.tempC >= crit ->
-                add(AttentionItem("disk-temp-critical:$id", AttentionSeverity.Critical, "$id is too hot", "${disk.tempC} °C, critical from $crit °C.", AttentionTarget.Array))
+                add(AttentionItem(
+                    "disk-temp-critical:$id", AttentionSeverity.Critical,
+                    appResources.getString(R.string.attention_disk_hot, id),
+                    appResources.getString(R.string.attention_critical_temp, disk.tempC, crit),
+                    AttentionTarget.Array,
+                ))
             warn != null && disk.tempC >= warn ->
-                add(AttentionItem("disk-temp-warning:$id", AttentionSeverity.Warning, "$id is running warm", "${disk.tempC} °C, warning from $warn °C.", AttentionTarget.Array))
+                add(AttentionItem(
+                    "disk-temp-warning:$id", AttentionSeverity.Warning,
+                    appResources.getString(R.string.attention_disk_warm, id),
+                    appResources.getString(R.string.attention_warning_temp, disk.tempC, warn),
+                    AttentionTarget.Array,
+                ))
         }
     }
 }
 
 private fun notificationItems(n: Notifications): List<AttentionItem> = buildList {
     if (n.unreadAlert > 0) {
-        add(AttentionItem("notifications-alert", AttentionSeverity.Critical, "${n.unreadAlert} unread ${plural(n.unreadAlert, "alert")}", "From the server notifications.", AttentionTarget.Notifications))
+        add(AttentionItem(
+            "notifications-alert", AttentionSeverity.Critical,
+            appResources.getQuantityString(R.plurals.unread_alerts, n.unreadAlert, n.unreadAlert),
+            appResources.getString(R.string.attention_source),
+            AttentionTarget.Notifications,
+        ))
     }
     if (n.unreadWarning > 0) {
-        add(AttentionItem("notifications-warning", AttentionSeverity.Warning, "${n.unreadWarning} unread ${plural(n.unreadWarning, "warning")}", "From the server notifications.", AttentionTarget.Notifications))
+        add(AttentionItem(
+            "notifications-warning", AttentionSeverity.Warning,
+            appResources.getQuantityString(R.plurals.unread_warnings, n.unreadWarning, n.unreadWarning),
+            appResources.getString(R.string.attention_source),
+            AttentionTarget.Notifications,
+        ))
     }
 }
-
-private fun plural(count: Number, noun: String): String = if (count.toLong() == 1L) noun else "${noun}s"

@@ -6,11 +6,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.nofuturekid.nova.MainActivity
 import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import io.github.nofuturekid.nova.data.model.AttentionSeverity
 import io.github.nofuturekid.nova.data.model.AttentionTarget
 import java.time.OffsetDateTime
@@ -24,8 +26,8 @@ const val ALERTS_CHANNEL_ID = "alerts"
 const val WARNINGS_CHANNEL_ID = "warnings"
 
 /** What the lock screen shows instead of the alert: no server name, no content. */
-private const val PUBLIC_TITLE = "Server alert"
-private const val PUBLIC_TEXT = "Unlock to see details"
+private val PUBLIC_TITLE: String get() = appResources.getString(R.string.public_alert)
+private val PUBLIC_TEXT: String get() = appResources.getString(R.string.unlock_details)
 
 private const val SUMMARY_KEY = "|summary"
 
@@ -61,17 +63,34 @@ class AlertNotifier @Inject constructor(
         compat.getNotificationChannel(it)?.importance == NotificationManager.IMPORTANCE_NONE
     }
 
-    /** Creates the two channels. Safe to call again: an existing channel is left as the user set it. */
-    fun ensureChannels() {
-        compat.createNotificationChannel(
-            NotificationChannel(ALERTS_CHANNEL_ID, "Server alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Critical problems on your servers"
-            },
+    fun ensureChannels() = syncChannels(createMissing = true)
+
+    /** A language change must not create channels for someone who never enabled alerts. */
+    fun refreshExistingChannels() = syncChannels(createMissing = false)
+
+    private fun syncChannels(createMissing: Boolean) {
+        val manager = platform
+        fun sync(id: String, @StringRes label: Int, @StringRes detail: Int, defaultImportance: Int) {
+            val existing = manager.getNotificationChannel(id)
+            if (existing == null && !createMissing) return
+            val name = context.getString(label)
+            val description = context.getString(detail)
+            if (existing != null && existing.name.toString() == name && existing.description == description) return
+
+            // Re-register the same channel, retaining the user's importance, sound and other settings.
+            val channel = existing ?: NotificationChannel(id, name, defaultImportance)
+            channel.name = name
+            channel.description = description
+            manager.createNotificationChannel(channel)
+        }
+
+        sync(
+            ALERTS_CHANNEL_ID, R.string.channel_alerts, R.string.channel_alerts_description,
+            NotificationManager.IMPORTANCE_HIGH,
         )
-        compat.createNotificationChannel(
-            NotificationChannel(WARNINGS_CHANNEL_ID, "Server warnings", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Warnings from your servers"
-            },
+        sync(
+            WARNINGS_CHANNEL_ID, R.string.channel_warnings, R.string.channel_warnings_description,
+            NotificationManager.IMPORTANCE_DEFAULT,
         )
     }
 
@@ -141,7 +160,7 @@ class AlertNotifier @Inject constructor(
         val text = if (evaluation.foldedCount > 0) {
             foldedSummaryText(server.name, evaluation.foldedCount).also { inbox.addLine(it) }
         } else {
-            "$total new alerts"
+            context.resources.getQuantityString(R.plurals.new_alerts, total, total)
         }
         return base(server, channel, AttentionTarget.Notifications, notificationId(server.id, SUMMARY_KEY))
             .setContentTitle(server.name)

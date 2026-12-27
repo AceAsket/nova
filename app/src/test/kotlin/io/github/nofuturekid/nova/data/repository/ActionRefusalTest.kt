@@ -26,6 +26,8 @@ import org.junit.Test
  * not exist and the guard ran before the resolver, so nothing changed); the VM and UNAUTHENTICATED
  * bodies have the same shape with the path adapted.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.Config(sdk = [35], qualifiers = "en-rUS")
 class ActionRefusalTest {
 
     private class Engine(private val reply: () -> HttpResponse) : HttpEngine {

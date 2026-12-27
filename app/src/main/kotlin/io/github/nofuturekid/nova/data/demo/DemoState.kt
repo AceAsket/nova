@@ -10,7 +10,6 @@ import io.github.nofuturekid.nova.data.model.Notifications
 import io.github.nofuturekid.nova.data.model.ParityCheck
 import io.github.nofuturekid.nova.data.model.ParityLastRun
 import io.github.nofuturekid.nova.data.model.ParityOutcome
-import io.github.nofuturekid.nova.data.model.UnraidNotification
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
 
@@ -26,8 +25,8 @@ data class DemoState(
     val arrayState: ArrayState = ArrayState.Started,
     val containers: List<Container> = DemoFixtures.containers.map { it.copy(webUiUrl = null) },
     val vms: List<Vm> = DemoFixtures.vms,
-    val unread: List<UnraidNotification> = DemoFixtures.unreadNotes,
-    val archived: List<UnraidNotification> = DemoFixtures.archivedNotes,
+    val unread: List<DemoFixtures.Note> = DemoFixtures.unreadNotes,
+    val archived: List<DemoFixtures.Note> = DemoFixtures.archivedNotes,
     val parity: ParityRun? = null,
     val parityLastRun: ParityLastRun? = ParityLastRun(ParityOutcome.Completed, errors = 0),
 ) {
@@ -146,17 +145,14 @@ data class DemoState(
 
     // ── Notifications ────────────────────────────────────────────────
 
-    private fun UnraidNotification.asArchived() = copy(type = NotifType.Archive)
-    private fun UnraidNotification.asUnread() = copy(type = NotifType.Unread)
-
     fun archiveNotification(id: String): DemoState {
         val n = unread.firstOrNull { it.id == id } ?: return this
-        return copy(unread = unread - n, archived = listOf(n.asArchived()) + archived)
+        return copy(unread = unread - n, archived = listOf(n) + archived)
     }
 
     fun unreadNotification(id: String): DemoState {
         val n = archived.firstOrNull { it.id == id } ?: return this
-        return copy(archived = archived - n, unread = listOf(n.asUnread()) + unread)
+        return copy(archived = archived - n, unread = listOf(n) + unread)
     }
 
     fun deleteNotification(id: String, type: NotifType): DemoState = when (type) {
@@ -164,7 +160,7 @@ data class DemoState(
         NotifType.Unread -> copy(unread = unread.filterNot { it.id == id })
     }
 
-    fun archiveAllNotifications() = copy(unread = emptyList(), archived = unread.map { it.asArchived() } + archived)
+    fun archiveAllNotifications() = copy(unread = emptyList(), archived = unread + archived)
     fun deleteArchivedNotifications() = copy(archived = emptyList())
 
     companion object {

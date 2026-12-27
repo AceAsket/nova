@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.data.demo
 
+import androidx.annotation.StringRes
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.model.Container
@@ -23,6 +26,8 @@ import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.UnraidNotification
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
+import java.time.Duration
+import java.time.Instant
 
 /**
  * The fictional server behind the demo mode (ADR-0050) and behind the store screenshots
@@ -30,8 +35,7 @@ import io.github.nofuturekid.nova.data.model.VmState
  *
  * Nothing here belongs to a real server or person: the server is "Tower" on `example.net`,
  * addresses come from RFC 5737 / RFC 7042 documentation ranges, container images are
- * generic public names. The data is plain Kotlin on purpose (no resources, no JSON), so it
- * adds a few kilobytes of code and no asset to the APK.
+ * generic public names. Example notifications are localized like the rest of the demo.
  */
 object DemoFixtures {
     /** Id of the one demo entry in the server list; a second demo entry cannot exist. */
@@ -56,7 +60,8 @@ object DemoFixtures {
 
     val info = ServerInfo(
         hostname = "Tower",
-        uptime = "21d 6h",
+        // The API reports a boot timestamp. Use the same localized formatter as real servers.
+        uptime = Instant.now().minus(Duration.ofHours(21 * 24 + 6)).toString(),
         unraidVersion = "7.2.0",
         kernel = "6.12.54-Unraid",
         cpuBrand = "Intel Core i5-12400",
@@ -144,35 +149,54 @@ object DemoFixtures {
         Vm("v5", "macOS Sonoma", VmState.Stopped, vcpus = 4, memGb = 8, gpu = "AMD RX 580"),
     )
 
-    private fun note(id: String, subject: String, desc: String, imp: NotifImportance, ts: String, type: NotifType = NotifType.Unread) =
-        UnraidNotification(
-            id = id, title = "Unraid Status", subject = subject, description = desc,
-            importance = imp, type = type, link = null, timestamp = null, formattedTimestamp = ts,
+    // The demo outlives the activity. Keep resource IDs in its state and resolve them
+    // when the notification stream is collected again after a language change.
+    data class Note(
+        val id: String,
+        @StringRes val subject: Int,
+        @StringRes val description: Int,
+        val importance: NotifImportance,
+        @StringRes val time: Int,
+    ) {
+        fun localized(type: NotifType) = UnraidNotification(
+            id = id,
+            title = appResources.getString(R.string.demo_status),
+            subject = appResources.getString(subject),
+            description = appResources.getString(description),
+            importance = importance,
+            type = type,
+            link = null,
+            timestamp = null,
+            formattedTimestamp = appResources.getString(time),
         )
+    }
 
     val unreadNotes = listOf(
-        note("n1", "Warning [TOWER] - Disk 3 temperature", "Disk 3 is at 47 C (ST12000VN0008-2YS101_ZV70XXXX)", NotifImportance.Warning, "Today 09:14"),
-        note("n2", "Update available for nextcloud", "A newer image of nextcloud is available.", NotifImportance.Info, "Today 06:00"),
-        note("n3", "Notice [TOWER] - Parity check finished", "Parity check finished (0 errors). Duration: 11 hours, 2 minutes.", NotifImportance.Info, "Yesterday 17:42"),
-        note("n4", "Alert [TOWER] - Docker image disk utilization", "Docker image disk utilization is at 71%.", NotifImportance.Alert, "Yesterday 08:03"),
+        Note("n1", R.string.demo_disk_subject, R.string.demo_disk_message, NotifImportance.Warning, R.string.demo_disk_time),
+        Note("n2", R.string.demo_image_subject, R.string.demo_image_message, NotifImportance.Info, R.string.demo_image_time),
+        Note("n3", R.string.demo_parity_subject, R.string.demo_parity_message, NotifImportance.Info, R.string.demo_parity_time),
+        Note("n4", R.string.demo_docker_subject, R.string.demo_docker_message, NotifImportance.Alert, R.string.demo_docker_time),
     )
 
     val archivedNotes = listOf(
-        note("a1", "Notice [TOWER] - Array turned good", "Array has 0 disks with read errors.", NotifImportance.Info, "Mon 21:10", NotifType.Archive),
+        Note("a1", R.string.demo_array_subject, R.string.demo_array_message, NotifImportance.Info, R.string.demo_array_time),
     )
 
     /** The notification overview for a pair of lists: the counts are derived, never stored. */
-    fun notificationsOf(unread: List<UnraidNotification>, archived: List<UnraidNotification>) = Notifications(
-        unreadWarning = unread.count { it.importance == NotifImportance.Warning },
-        unreadAlert = unread.count { it.importance == NotifImportance.Alert },
-        unreadInfo = unread.count { it.importance == NotifImportance.Info },
-        unreadTotal = unread.size,
-        items = unread.filter { it.importance != NotifImportance.Info },
-        unread = unread,
-        archived = archived,
-    )
+    fun notificationsOf(unreadNotes: List<Note>, archivedNotes: List<Note>): Notifications {
+        val unread = unreadNotes.map { it.localized(NotifType.Unread) }
+        return Notifications(
+            unreadWarning = unread.count { it.importance == NotifImportance.Warning },
+            unreadAlert = unread.count { it.importance == NotifImportance.Alert },
+            unreadInfo = unread.count { it.importance == NotifImportance.Info },
+            unreadTotal = unread.size,
+            items = unread.filter { it.importance != NotifImportance.Info },
+            unread = unread,
+            archived = archivedNotes.map { it.localized(NotifType.Archive) },
+        )
+    }
 
-    val notifications = notificationsOf(unreadNotes, archivedNotes)
+    val notifications get() = notificationsOf(unreadNotes, archivedNotes)
 
     // ── Only the demo mode uses what follows ─────────────────────────
 

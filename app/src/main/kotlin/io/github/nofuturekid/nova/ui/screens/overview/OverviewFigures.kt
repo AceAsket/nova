@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.overview
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.Container
 import io.github.nofuturekid.nova.data.model.ContainerStatus
@@ -11,7 +13,7 @@ import io.github.nofuturekid.nova.ui.util.formatArrayCapacity
 internal const val PLACEHOLDER = "—"
 
 /** Sub line of a card whose live source is missing; same wording as the Network and Temperature cards. */
-internal const val LIVE_UNAVAILABLE = "live unavailable"
+internal val LIVE_UNAVAILABLE: String get() = appResources.getString(R.string.live_unavailable)
 
 /** Number of points a sparkline holds. */
 internal const val SERIES_LENGTH = 40
@@ -34,7 +36,7 @@ internal data class ArrayFigures(
 
 internal fun arrayFigures(array: ArrayInfo?): ArrayFigures {
     if (array == null) {
-        return ArrayFigures(PLACEHOLDER, "TB used", PLACEHOLDER, PLACEHOLDER, barWeights = null)
+        return ArrayFigures(PLACEHOLDER, appResources.getString(R.string.tb_used), PLACEHOLDER, PLACEHOLDER, barWeights = null)
     }
     val total = array.totalTb
     val used = array.usedTb
@@ -42,9 +44,9 @@ internal fun arrayFigures(array: ArrayInfo?): ArrayFigures {
     val capacity = formatArrayCapacity(used, total)
     return ArrayFigures(
         usedText = capacity.used,
-        totalText = "/ ${capacity.total} used",
-        percentText = "${(share * 100).toInt()}% used",
-        freeText = "${capacity.free} free",
+        totalText = appResources.getString(R.string.array_used_total, capacity.total),
+        percentText = appResources.getString(R.string.used_percent, (share * 100).toInt()),
+        freeText = appResources.getString(R.string.array_free, capacity.free),
         barWeights = if (total > 0) used.toFloat() to (total - used).coerceAtLeast(0.0).toFloat() else null,
     )
 }
@@ -62,27 +64,27 @@ internal fun containerFigures(containers: List<Container>?): CountFigures {
     val paused = containers.count { it.status == ContainerStatus.Paused }
     return CountFigures(
         value = "${containers.count { it.status == ContainerStatus.Running }}",
-        sub = if (stopped == 0 && paused == 0) "all healthy" else listOfNotNull(
-            if (stopped > 0) "$stopped stopped" else null,
-            if (paused > 0) "$paused paused" else null,
+        sub = if (stopped == 0 && paused == 0) appResources.getString(R.string.all_healthy) else listOfNotNull(
+            if (stopped > 0) appResources.getQuantityString(R.plurals.stopped_count, stopped, stopped) else null,
+            if (paused > 0) appResources.getQuantityString(R.plurals.paused_count, paused, paused) else null,
         ).joinToString(" · "),
     )
 }
 
 internal fun vmFigures(vms: List<Vm>?): CountFigures =
     if (vms == null) CountFigures(PLACEHOLDER, PLACEHOLDER)
-    else CountFigures("${vms.count { it.state == VmState.Running }}", "${vms.size} configured")
+    else CountFigures("${vms.count { it.state == VmState.Running }}", appResources.getQuantityString(R.plurals.configured_count, vms.size, vms.size))
 
 /** CPU headline: the load, or the placeholder while it is unknown. */
 internal fun cpuValue(cpuPercent: Double?): String =
-    cpuPercent?.let { "%.1f%%".format(it) } ?: PLACEHOLDER
+    cpuPercent?.let { "%.1f%%".format(appResources.configuration.locales[0], it) } ?: PLACEHOLDER
 
 /**
  * CPU sub line "8 cores · Ryzen 7 5800X": only the known parts. With nothing
  * known it shows [LIVE_UNAVAILABLE] while the load is also missing, else the placeholder.
  */
 internal fun cpuSub(cores: Int?, brandTail: String?, loadKnown: Boolean): String =
-    listOfNotNull(cores?.let { "$it cores" }, brandTail?.takeIf { it.isNotBlank() })
+    listOfNotNull(cores?.let { appResources.getQuantityString(R.plurals.cores, it, it) }, brandTail?.takeIf { it.isNotBlank() })
         .joinToString(" · ")
         .ifEmpty { if (loadKnown) PLACEHOLDER else LIVE_UNAVAILABLE }
 
@@ -102,11 +104,11 @@ internal fun memoryFigures(usedGb: Double?, cachedGb: Double?, totalGb: Double?)
     val total = totalGb?.takeIf { it > 0.0 }
     val percent = if (usedGb != null && total != null) usedGb / total * 100 else null
     val sub = listOfNotNull(
-        percent?.let { "${it.toInt()}% of ${"%.0f".format(total)} GB" },
-        cachedGb?.let { "${"%.1f".format(it)} GB cached" },
+        percent?.let { appResources.getString(R.string.memory_percent, it.toInt(), total) },
+        cachedGb?.let { appResources.getString(R.string.memory_cached, it) },
     ).joinToString(" · ").ifEmpty { LIVE_UNAVAILABLE }
     return MemoryFigures(
-        value = usedGb?.let { "%.1f GB".format(it) } ?: PLACEHOLDER,
+        value = usedGb?.let { appResources.getString(R.string.used_gb, it) } ?: PLACEHOLDER,
         sub = sub,
         percent = percent?.toFloat(),
     )

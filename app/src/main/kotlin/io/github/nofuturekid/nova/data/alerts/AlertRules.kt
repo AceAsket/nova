@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.data.alerts
 
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.model.AttentionSeverity
@@ -61,11 +63,11 @@ data class AlertEvaluation(
 )
 
 /** The summary line for alerts that did not get their own notification, e.g. "and 3 more on Tower". */
-fun foldedSummaryText(serverName: String, count: Int): String = "and $count more on $serverName"
+fun foldedSummaryText(serverName: String, count: Int): String = appResources.getQuantityString(R.plurals.folded, count, count, serverName)
 
 /**
  * Decides which alerts to post after one check of one server, and what to remember.
- * Pure: no Android, no clock, no I/O.
+ * No clock or network access. Display strings use the current app locale.
  *
  * [notifications] and [array] are what the check returned; null means "not loaded this
  * time" (server unreachable, query failed). A null half changes nothing and posts nothing,
@@ -156,7 +158,7 @@ private fun UnraidNotification.toAlert(level: AlertLevel): Alert? {
         key = id,
         source = AlertSource.Notification,
         severity = severity,
-        title = subject.ifBlank { title }.ifBlank { "Server notification" },
+        title = subject.ifBlank { title }.ifBlank { appResources.getString(R.string.server_notification) },
         text = description,
         timestamp = timestamp,
         target = AttentionTarget.Notifications,

@@ -1,5 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.settings
 
+import androidx.compose.ui.platform.LocalResources
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -23,15 +25,16 @@ import io.github.nofuturekid.nova.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutLibrariesScreen(onBack: () -> Unit) {
+    val res = LocalResources.current
     val libraries by produceLibraries(R.raw.aboutlibraries)
     Scaffold(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
         topBar = {
             TopAppBar(
-                title = { Text("Open-source licenses") },
+                title = { Text(res.getString(R.string.licenses)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = res.getString(R.string.back))
                     }
                 },
             )

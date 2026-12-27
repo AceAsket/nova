@@ -89,6 +89,10 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    lint {
+        fatal += setOf("MissingTranslation", "ExtraTranslation", "StringFormatInvalid", "StringFormatMatches")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -212,10 +216,15 @@ tasks.withType<Test>().configureEach {
     if (project.hasProperty("novaScreenshots")) {
         filter.includeTestsMatching("*StoreScreenshots")
         systemProperty("roborazzi.test.record", "true")
-        systemProperty(
-            "nova.screenshots.dir",
-            rootProject.file("fastlane/metadata/android/en-US/images/phoneScreenshots").absolutePath,
-        )
+        val locale = providers.gradleProperty("novaScreenshotLocale").orNull
+        val output = if (locale == null) {
+            rootProject.file("fastlane/metadata/android/en-US/images/phoneScreenshots")
+        } else {
+            require(locale.matches(Regex("[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*"))) { "Expected a language tag such as ru or pt-BR" }
+            systemProperty("nova.screenshots.locale", locale)
+            rootProject.layout.buildDirectory.dir("screenshots/$locale").get().asFile
+        }
+        systemProperty("nova.screenshots.dir", output.absolutePath)
     } else {
         filter.excludeTestsMatching("*StoreScreenshots")
     }

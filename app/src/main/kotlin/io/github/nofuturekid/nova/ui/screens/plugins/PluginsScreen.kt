@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.plugins
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +49,7 @@ fun PluginsScreen(
     onBack: () -> Unit,
     vm: PluginsViewModel = hiltViewModel(),
 ) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     val d = UnraidTheme.tokens
     val installedState by vm.installedUnraidPlugins.collectAsStateWithLifecycle()
@@ -65,8 +69,8 @@ fun PluginsScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = "Back")
-            Text("Server plugins", color = t.text, style = MaterialTheme.typography.titleLarge)
+            UnraidIconButton(icon = { UC.ChevL(20.dp, t.text) }, onClick = onBack, contentDescription = res.getString(R.string.back))
+            Text(res.getString(R.string.server_plugins), color = t.text, style = MaterialTheme.typography.titleLarge)
         }
 
         Column(
@@ -76,17 +80,17 @@ fun PluginsScreen(
                 .padding(horizontal = d.screenPad, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(d.gap),
         ) {
-            SectionLabel("Installed plugins")
-            UnraidCard(padding = UnraidTheme.tokens.pad) {
+            SectionLabel(res.getString(R.string.installed_plugins))
+            UnraidCard(modifier = Modifier.fillMaxWidth(), padding = UnraidTheme.tokens.pad) {
                 InstalledUnraidPluginsSection(installedState)
             }
 
-            SectionLabel("Unraid API modules")
+            SectionLabel(res.getString(R.string.api_modules))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 PluginsSection(pluginsState)
             }
 
-            SectionLabel("Recent operations")
+            SectionLabel(res.getString(R.string.recent_operations))
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 OperationsSection(opsState)
             }
@@ -96,6 +100,7 @@ fun PluginsScreen(
 
 @Composable
 private fun InstalledUnraidPluginsSection(state: DomainState<List<String>>) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     when (state) {
         is DomainState.Loading, is DomainState.NoServer ->
@@ -107,7 +112,7 @@ private fun InstalledUnraidPluginsSection(state: DomainState<List<String>>) {
                 .map { it.removeSuffix(".plg") }
                 .sortedBy { it.lowercase() }
             if (names.isEmpty()) {
-                Text("No plugins installed", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(res.getString(R.string.no_plugins), color = t.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     names.forEach { name ->
@@ -121,6 +126,7 @@ private fun InstalledUnraidPluginsSection(state: DomainState<List<String>>) {
 
 @Composable
 private fun PluginsSection(state: DomainState<List<Plugin>>) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     when (state) {
         is DomainState.Loading, is DomainState.NoServer ->
@@ -130,7 +136,7 @@ private fun PluginsSection(state: DomainState<List<Plugin>>) {
         is DomainState.Content<List<Plugin>> -> {
             val plugins = state.value.sortedBy { it.name.lowercase() }
             if (plugins.isEmpty()) {
-                Text("No API modules", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(res.getString(R.string.no_modules), color = t.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     plugins.forEach { PluginRow(it) }
@@ -142,6 +148,7 @@ private fun PluginsSection(state: DomainState<List<Plugin>>) {
 
 @Composable
 private fun PluginRow(plugin: Plugin) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -156,13 +163,14 @@ private fun PluginRow(plugin: Plugin) {
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        if (plugin.hasApiModule == true) Pill("API", tone = Tone.Accent)
-        if (plugin.hasCliModule == true) Pill("CLI", tone = Tone.Neutral)
+        if (plugin.hasApiModule == true) Pill(res.getString(R.string.api), tone = Tone.Accent)
+        if (plugin.hasCliModule == true) Pill(res.getString(R.string.cli), tone = Tone.Neutral)
     }
 }
 
 @Composable
 private fun OperationsSection(state: DomainState<List<PluginInstallOperation>>) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     when (state) {
         is DomainState.Loading, is DomainState.NoServer ->
@@ -173,13 +181,13 @@ private fun OperationsSection(state: DomainState<List<PluginInstallOperation>>) 
             val all = state.value.sortedByDescending { it.createdAt }
             val ops = all.take(20)
             if (ops.isEmpty()) {
-                Text("No operations recorded", color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(res.getString(R.string.no_operations), color = t.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ops.forEach { OperationRow(it) }
                     if (all.size > 20) {
                         Text(
-                            text = "Showing 20 most recent",
+                            text = res.getString(R.string.recent_20),
                             color = t.muted,
                             style = MaterialTheme.typography.labelSmall,
                         )
@@ -192,6 +200,7 @@ private fun OperationsSection(state: DomainState<List<PluginInstallOperation>>) 
 
 @Composable
 private fun OperationRow(op: PluginInstallOperation) {
+    val res = LocalResources.current
     val t = UnraidTheme.colors
     var expanded by remember { mutableStateOf(false) }
     val displayTitle = op.name ?: lastUrlSegment(op.url)
@@ -231,7 +240,7 @@ private fun OperationRow(op: PluginInstallOperation) {
             )
             if (lines.size > 20) {
                 Text(
-                    text = "… ${lines.size - 20} more line(s)",
+                    text = res.getQuantityString(R.plurals.more_lines, lines.size - 20, lines.size - 20),
                     color = t.muted,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -244,10 +253,10 @@ private fun lastUrlSegment(url: String): String =
     url.substringAfterLast('/').ifBlank { url }
 
 private fun PluginInstallStatus.label(): String = when (this) {
-    PluginInstallStatus.Failed    -> "FAILED"
-    PluginInstallStatus.Queued    -> "QUEUED"
-    PluginInstallStatus.Running   -> "RUNNING"
-    PluginInstallStatus.Succeeded -> "SUCCEEDED"
+    PluginInstallStatus.Failed    -> appResources.getString(R.string.operation_failed)
+    PluginInstallStatus.Queued    -> appResources.getString(R.string.operation_queued)
+    PluginInstallStatus.Running   -> appResources.getString(R.string.operation_running)
+    PluginInstallStatus.Succeeded -> appResources.getString(R.string.operation_success)
 }
 
 private fun PluginInstallStatus.tone(): Tone = when (this) {

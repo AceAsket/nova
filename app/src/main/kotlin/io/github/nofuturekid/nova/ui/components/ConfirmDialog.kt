@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.components
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -20,7 +23,7 @@ import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 data class ConfirmRequest(
     val title: String,
     val body: String,
-    val confirmLabel: String = "Confirm",
+    val confirmLabel: String = appResources.getString(R.string.confirm),
     val tone: Tone = Tone.Accent,
     val icon: (@Composable () -> Unit)? = null,
     val onConfirm: () -> Unit,
@@ -42,6 +45,7 @@ fun ConfirmDialog(
     request: ConfirmRequest?,
     onDismiss: () -> Unit,
 ) {
+    val res = LocalResources.current
     if (request == null) return
     val t = UnraidTheme.colors
     AlertDialog(
@@ -85,7 +89,7 @@ fun ConfirmDialog(
         dismissButton = {
             UnraidButton(
                 onClick = onDismiss,
-                label = "Cancel",
+                label = res.getString(R.string.cancel),
                 variant = BtnVariant.Text,
                 tone = Tone.Neutral,
             )
