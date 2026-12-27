@@ -109,6 +109,14 @@ android {
         includeInBundle = false
     }
 
+    // Google Play delivers only the phone's own languages by default. NOVA lets the user pick its
+    // language (Android 13+), so every install needs all of them.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     packaging {
         resources {
             excludes += setOf(
