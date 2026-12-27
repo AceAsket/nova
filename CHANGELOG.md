@@ -15,6 +15,10 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+## [0.1.49-beta3] - 2026-12-28
+
+Beta: the third beta of the 0.1.49 cycle. It adds a Russian interface and fixes what the device test of beta2 found. Please look at these on a real phone. Edit a server with both addresses filled in and scroll to Save and Delete, also with the keyboard open. Switch to a server that is offline: the Overview must not show figures of the one before. Tap an alert while the notifications are open on "Archived". With a rejected API key, the settings icon must stay in the top bar. If you read Russian, set the phone to Russian and look for texts that are cut off.
+
 ### Added
 
 - Russian interface, including accessibility labels, server checks and Android notifications. NOVA follows the system language. On Android 13 and later you can also choose English or Russian in the app's Android settings. (#375, thanks @AceAsket)
