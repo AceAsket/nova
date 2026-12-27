@@ -29,9 +29,11 @@ import io.github.nofuturekid.nova.data.repository.ErrorReason
 import io.github.nofuturekid.nova.ui.screens.array.ArrayTab
 import io.github.nofuturekid.nova.ui.screens.demo.LocalDemoEntry
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
+import io.github.nofuturekid.nova.ui.screens.overview.arrayFigures
 import io.github.nofuturekid.nova.ui.screens.vms.VmsTab
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -188,6 +190,19 @@ class TabFailureRenderingTest {
         )
         arrayTab(DomainState.Content(array))
         rule.onNodeWithText("2 disks · 128 / 256 GB").assertIsDisplayed()
+    }
+
+    // WHY: #382. The Overview shows the total the server reports; the Array tab added up the disk sizes
+    // and showed another one. Both must name the same numbers.
+    @Test fun arrayTab_showsTheSameTotalAsTheOverview() {
+        val array = ArrayInfo(
+            state = ArrayState.Started, totalTb = 9.4, usedTb = 1.2, parity = null,
+            disks = listOf(disk("parity", DiskType.Parity), disk("disk1", DiskType.Data), disk("disk2", DiskType.Data)),
+        )
+        val overview = arrayFigures(array)
+        assertEquals("1.2 / 9.4 TB used", "${overview.usedText} ${overview.totalText}")
+        arrayTab(DomainState.Content(array))
+        rule.onNodeWithText("3 disks · 1.2 / 9.4 TB").assertIsDisplayed()
     }
 
     // WHY: #217. A pools-only server has no array: offering "Start" or a parity check would send

@@ -134,9 +134,6 @@ private fun ArrayContent(
     val parity  = arr.state == ArrayState.Parity
     val errored = arr.state == ArrayState.Error
     val hasArray = arr.hasArrayDisks()
-    val dataDisks = arr.disks.filter { it.type == DiskType.Data }
-    val totalUsedTb = dataDisks.sumOf { it.usedTb }
-    val totalSizeTb = dataDisks.sumOf { it.sizeTb }
 
     val d = UnraidTheme.tokens
     LazyColumn(
@@ -150,7 +147,7 @@ private fun ArrayContent(
         // Without an array there is nothing to control, so the note only belongs to a real array.
         if (hasArray && !canControl) item { ViewOnlyNote(ViewOnly.Array) }
         if (hasArray) item {
-            val capacity = formatArrayCapacity(totalUsedTb, totalSizeTb, res)
+            val capacity = formatArrayCapacity(arr.usedTb, arr.totalTb, res)
             UnraidCard(padding = UnraidTheme.tokens.padHero) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {

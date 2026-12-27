@@ -35,6 +35,11 @@ release version + date and opens a fresh `[Unreleased]`.
   notifications were still open on "Archived", NOVA stayed there and showed
   "Nothing archived." instead of the alert (#383).
 
+- **Overview and Array show the same total capacity** — the Array tab counted
+  disk sizes too small, so a 2 TB disk was listed as 1.95 TB and the total did
+  not match the Overview. Sizes and used percentages of single disks are correct
+  now as well (#382).
+
 ## [0.1.49-beta2] - 2026-12-27
 
 Beta: the second beta of the 0.1.49 cycle. It fixes what is listed below, and everything from 0.1.49-beta1 still wants testing. Please look at these on a real phone. With two servers, open a confirmation on one (for example "Stop array"), then tap a real alert from the other: the confirmation must close. Try a server that has only one address. Edit the address in the Add server sheet while a connection test is still running. Look at the first launch screen in landscape.

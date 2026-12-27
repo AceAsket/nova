@@ -260,6 +260,36 @@ class ArrayMappingTest {
         assertNull(arrayData(parityStatus = null).toArrayInfo().parityLastRun)
     }
 
+    // ── Capacity (#382) ───────────────────────────────────────────────
+    //
+    // WHY: `size` counts 1024-byte blocks, `fsSize`/`fsUsed`/`capacity` count 1000 bytes. Read as the
+    // same unit, a 2 TB disk showed as 1.95 TB and five of them as 9.8 TB next to the server's 10 TB.
+    // The figures are what the API reports for 2 TB disks.
+
+    @Test fun a_two_terabyte_disk_is_two_terabytes_and_holds_its_file_system() {
+        val d = arrayData(disks = listOf(twoTbDisk("disk1", fsUsed = 1_000_051_192L))).toArrayInfo().disks.single()
+        assertEquals(2.0004, d.sizeTb, 0.0001)
+        assertEquals("used stays in 1000-byte units", 1.00005, d.usedTb, 0.0001)
+        assertTrue("a file system (1.9994 TB) cannot be larger than its disk", d.sizeTb > 1.9994)
+    }
+
+    @Test fun the_total_is_what_the_server_reports_without_parity_and_pools() {
+        val info = arrayData(
+            disks = List(5) { twoTbDisk("disk${it + 1}") }, parities = listOf(parity("parity")), caches = listOf(cache("cache")),
+            total = "9997105645", used = "1185445426",
+        ).toArrayInfo()
+        assertEquals(9.9971, info.totalTb, 0.0001)
+        assertEquals(1.1854, info.usedTb, 0.0001)
+    }
+
+    @Test fun without_a_reported_total_the_data_disks_stand_in() {
+        val info = arrayData(
+            disks = List(5) { twoTbDisk("disk${it + 1}") }, parities = listOf(parity("parity")), caches = listOf(cache("cache")),
+            total = "0", used = "0",
+        ).toArrayInfo()
+        assertEquals(10.002, info.totalTb, 0.0001)
+    }
+
     // ── Builders ─────────────────────────────────────────────────────
 
     private fun arrayData(
@@ -267,11 +297,13 @@ class ArrayMappingTest {
         parities: List<GetArrayQuery.Parity> = emptyList(),
         caches: List<GetArrayQuery.Cach> = emptyList(),
         parityStatus: GetArrayQuery.ParityCheckStatus? = null,
+        total: String = "8000000000",
+        used: String = "2000000000",
     ) = GetArrayQuery.Data(
         array = GetArrayQuery.Array(
             state = ArrayState.STARTED,
             capacity = GetArrayQuery.Capacity(
-                kilobytes = GetArrayQuery.Kilobytes(total = "8000000000", used = "2000000000", free = "6000000000"),
+                kilobytes = GetArrayQuery.Kilobytes(total = total, used = used, free = "6000000000"),
             ),
             parities = parities,
             disks = disks,
@@ -322,6 +354,9 @@ class ArrayMappingTest {
         warning = warningC,
         critical = criticalC,
     )
+
+    private fun twoTbDisk(name: String, fsUsed: Long = 0L) =
+        disk(name).copy(size = 1_953_513_560L, fsSize = 1_999_421_129L, fsUsed = fsUsed, fsFree = 1_999_421_129L - fsUsed)
 
     private fun parity(
         name: String,

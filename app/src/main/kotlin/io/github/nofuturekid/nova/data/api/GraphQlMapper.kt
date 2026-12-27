@@ -150,7 +150,6 @@ fun combineLiveMetrics(
 fun GetArrayQuery.Data.toArrayInfo(): ArrayInfo {
     val arrBlock = array ?: return ArrayInfo(ArrayState.Offline, 0.0, 0.0, null, emptyList())
     val cap = arrBlock.capacity.kilobytes
-    val totalTb = cap.total.toLongOrNull()?.kbToTb() ?: 0.0
     val usedTb  = cap.used.toLongOrNull()?.kbToTb() ?: 0.0
     val parities = arrBlock.parities.map {
         mapDisk(it.name, it.device, it.size, null, null, it.status, it.temp, it.type,
@@ -164,6 +163,10 @@ fun GetArrayQuery.Data.toArrayInfo(): ArrayInfo {
         mapDisk(it.name, it.device, it.size, it.fsSize, it.fsUsed, it.status, it.temp, it.type,
             it.isSpinning, it.rotational, it.numErrors, it.warning, it.critical)
     }
+    // The server's total is the sum of the data disks' file systems (no parity, no pools). While it
+    // reports none (0), the disks' own sizes stand in.
+    val totalTb = cap.total.toLongOrNull()?.takeIf { it > 0 }?.kbToTb()
+        ?: data.filter { it.type == DiskType.Data }.sumOf { it.sizeTb }
     return ArrayInfo(
         state = arrBlock.state.toDomain(),
         totalTb = totalTb,
@@ -503,7 +506,7 @@ private fun mapDisk(
     warningC: Int?,
     criticalC: Int?,
 ): Disk {
-    val sizeTb = (sizeKb ?: 0L).kbToTb()
+    val sizeTb = (sizeKb ?: 0L).kibToTb()
     val usedTb = (usedKb ?: 0L).kbToTb()
     val domainType = type.toDomain()
     // A non-parity disk whose fsSize is null has no independent filesystem —
@@ -597,6 +600,10 @@ private fun parseSpeedMbps(speedString: String?): Double {
 
 /** Storage capacity uses *decimal* GB/TB (HDD-marketing convention).  */
 private fun Long.kbToTb():     Double = this / 1_000_000_000.0
+/** A disk's `size` counts 1024-byte blocks, unlike its `fsSize`/`fsUsed` and the array's
+ *  `capacity`, which count 1000 bytes: a 2 TB disk reports size 1953513560 but fsSize
+ *  1999421129, and no file system is larger than its disk (#382). */
+private fun Long.kibToTb():    Double = this * 1024 / 1_000_000_000_000.0
 /** RAM uses *binary* GiB (matches `/proc/meminfo`, `free -h`, `htop`).
  *  We display it as "GB" because that's what users mentally call it. */
 private fun Long.bytesToGib(): Double = this / 1_073_741_824.0
