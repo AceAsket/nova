@@ -5,6 +5,7 @@ import io.github.nofuturekid.nova.data.model.Container
 import io.github.nofuturekid.nova.data.model.ContainerStatus
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
+import io.github.nofuturekid.nova.ui.util.formatArrayCapacity
 
 /** What a card shows for a value that is not known (offline, not loaded yet). Same dash as the Network and Temperature cards. */
 internal const val PLACEHOLDER = "—"
@@ -38,11 +39,12 @@ internal fun arrayFigures(array: ArrayInfo?): ArrayFigures {
     val total = array.totalTb
     val used = array.usedTb
     val share = if (total > 0) (used / total).coerceIn(0.0, 1.0) else 0.0
+    val capacity = formatArrayCapacity(used, total)
     return ArrayFigures(
-        usedText = "%.1f".format(used),
-        totalText = "/ ${"%.0f".format(total)} TB used",
+        usedText = capacity.used,
+        totalText = "/ ${capacity.total} used",
         percentText = "${(share * 100).toInt()}% used",
-        freeText = "${"%.1f".format(total - used)} TB free",
+        freeText = "${capacity.free} free",
         barWeights = if (total > 0) used.toFloat() to (total - used).coerceAtLeast(0.0).toFloat() else null,
     )
 }

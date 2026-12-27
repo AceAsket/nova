@@ -15,6 +15,12 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+### Fixed
+- Switching servers now closes pending confirmations and container or VM details. Confirmations name the server, and queued actions cannot run on another server.
+- Servers with only one address now use it and show the correct connection mode. Editing connection details discards outdated test results.
+- Overview and Array now show small and fractional capacities without rounding the total to whole terabytes.
+- The first launch screen scrolls so Add server and Try the demo remain accessible in short windows.
+
 ## [0.1.49-beta1] - 2026-12-21
 
 Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. Alerts outside the app are off by default: switch them on under Settings, Notifications, allow notifications, and use "Send test notification". Try the demo server ("Try the demo" on the "No server configured" screen). Open the Array, Docker and VMs tabs of a server whose key is wrong or lacks a permission and check that the reason shown makes sense. With a read-only (VIEWER) key, the action buttons should be gone and "View only" shown. In the Add server sheet, "Test" should now reject a wrong key.

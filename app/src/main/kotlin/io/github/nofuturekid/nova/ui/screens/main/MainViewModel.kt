@@ -30,12 +30,14 @@ import io.github.nofuturekid.nova.BuildConfig
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.alerts.NavigationRequest
 import io.github.nofuturekid.nova.data.alerts.PendingNavigation
+import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.local.LayoutMode
 import io.github.nofuturekid.nova.data.model.ApiFeature
 import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.ConnectionMode
+import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Container
@@ -68,7 +70,16 @@ data class MainUi(
     val dockerView: LayoutMode,
     val vmsView: LayoutMode,
     val arrayView: LayoutMode,
-)
+) {
+    private val displayedUrl = activeServer?.let {
+        if (it.isDemo) DemoFixtures.BASE_URL else it.endpoint(connectionMode).url
+    }
+
+    // The title and the domain flows reach Compose independently. Never attach the new
+    // server's callbacks to a previous server's content, even for one frame.
+    internal fun <T> forDisplayedServer(state: DomainState<T>) =
+        MainViewModel.resetIfForeignServer(state, displayedUrl)
+}
 
 @HiltViewModel
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -129,10 +140,11 @@ class MainViewModel @Inject constructor(
      * call sites' pre/post bookkeeping (e.g. the updating-pill set).
      */
     private fun launchAction(
+        serverId: String?,
         message: String = ACTION_FAILED_MESSAGE,
         before: () -> Unit = {},
         finally: () -> Unit = {},
-        action: suspend () -> Unit,
+        action: suspend (UnraidGateway.Actions) -> Unit,
     ): Job {
         before()
         return viewModelScope.launch(actionExceptionHandler) {
@@ -140,7 +152,7 @@ class MainViewModel @Inject constructor(
                 message = message,
                 emit = { _userMessages.tryEmit(it) },
                 onFinally = finally,
-                action = action,
+                action = { action(unraid.actionsFor(serverId)) },
             )
         }
     }
@@ -397,26 +409,27 @@ class MainViewModel @Inject constructor(
         unraid.refreshAll()
     }
 
-    fun startArray() = launchAction { unraid.startArray() }
-    fun stopArray()  = launchAction { unraid.stopArray() }
+    fun startArray(serverId: String?) = launchAction(serverId) { it.startArray() }
+    fun stopArray(serverId: String?)  = launchAction(serverId) { it.stopArray() }
 
     /** Start for a stopped container, resume (`unpause`) for a paused one (#345). */
-    fun startContainer(c: Container) = launchAction {
-        unraid.startContainer(c.id, paused = c.status == ContainerStatus.Paused)
+    fun startContainer(serverId: String?, c: Container) = launchAction(serverId) {
+        it.startContainer(c.id, paused = c.status == ContainerStatus.Paused)
     }
-    fun stopContainer(id: String)    = launchAction { unraid.stopContainer(id) }
-    fun restartContainer(id: String) = launchAction {
+    fun stopContainer(serverId: String?, id: String)    = launchAction(serverId) { it.stopContainer(id) }
+    fun restartContainer(serverId: String?, id: String) = launchAction(serverId) {
         // Unknown API version stays on stop + start: only a known 4.36.0+ server gets `docker.restart`.
-        unraid.restartContainer(id, atomic = capabilities.value.supports(ApiFeature.DockerRestart) == Support.Yes)
+        it.restartContainer(id, atomic = capabilities.value.supports(ApiFeature.DockerRestart) == Support.Yes)
     }
-    fun pauseContainer(id: String)   = launchAction { unraid.pauseContainer(id) }
+    fun pauseContainer(serverId: String?, id: String)   = launchAction(serverId) { it.pauseContainer(id) }
 
-    fun updateContainer(id: String) {
+    fun updateContainer(serverId: String?, id: String) {
         launchAction(
+            serverId,
             before = { _updatingContainerIds.update { it + id } },
             finally = { _updatingContainerIds.update { it - id } },
         ) {
-            unraid.updateContainer(id)
+            it.updateContainer(id)
         }
     }
 
@@ -425,7 +438,7 @@ class MainViewModel @Inject constructor(
      *  `updateAllContainers` mutation. The snapshot poll clears the
      *  pills individually as each container transitions to UpToDate
      *  (see the dockerState collector in init {}). */
-    fun updateAllContainers() {
+    fun updateAllContainers(serverId: String?) {
         val ids = (dockerState.value as? DomainState.Content<List<Container>>)
             ?.value
             ?.filter {
@@ -436,35 +449,36 @@ class MainViewModel @Inject constructor(
             ?: return
         if (ids.isEmpty()) return
         launchAction(
+            serverId,
             before = { _updatingContainerIds.update { it + ids } },
             finally = { _updatingContainerIds.update { it - ids.toSet() } },
         ) {
-            unraid.updateAllContainers()
+            it.updateAllContainers()
         }
     }
 
-    fun startVm(id: String)            = launchAction { unraid.startVm(id) }
-    fun stopVm(id: String, force: Boolean) = launchAction { unraid.stopVm(id, force) }
-    fun pauseVm(id: String)            = launchAction { unraid.pauseVm(id) }
-    fun resumeVm(id: String)           = launchAction { unraid.resumeVm(id) }
-    fun rebootVm(id: String)           = launchAction { unraid.rebootVm(id) }
-    fun resetVm(id: String)            = launchAction { unraid.resetVm(id) }
+    fun startVm(serverId: String?, id: String)            = launchAction(serverId) { it.startVm(id) }
+    fun stopVm(serverId: String?, id: String, force: Boolean) = launchAction(serverId) { it.stopVm(id, force) }
+    fun pauseVm(serverId: String?, id: String)            = launchAction(serverId) { it.pauseVm(id) }
+    fun resumeVm(serverId: String?, id: String)           = launchAction(serverId) { it.resumeVm(id) }
+    fun rebootVm(serverId: String?, id: String)           = launchAction(serverId) { it.rebootVm(id) }
+    fun resetVm(serverId: String?, id: String)            = launchAction(serverId) { it.resetVm(id) }
 
     // ── Notification actions ──────────────────────────────────────────
     // The repository nudges the notifications stream after each action, so
     // notificationsState (and the bell badge derived from it) refreshes
     // automatically — no local state mutation needed here.
-    fun archiveNotification(id: String) = launchAction { unraid.archiveNotification(id) }
-    fun unreadNotification(id: String)  = launchAction { unraid.unreadNotification(id) }
-    fun deleteNotification(id: String, type: NotifType) =
-        launchAction { unraid.deleteNotification(id, type) }
-    fun archiveAllNotifications()       = launchAction { unraid.archiveAllNotifications() }
-    fun deleteAllArchivedNotifications() = launchAction { unraid.deleteArchivedNotifications() }
+    fun archiveNotification(serverId: String?, id: String) = launchAction(serverId) { it.archiveNotification(id) }
+    fun unreadNotification(serverId: String?, id: String)  = launchAction(serverId) { it.unreadNotification(id) }
+    fun deleteNotification(serverId: String?, id: String, type: NotifType) =
+        launchAction(serverId) { it.deleteNotification(id, type) }
+    fun archiveAllNotifications(serverId: String?)       = launchAction(serverId) { it.archiveAllNotifications() }
+    fun deleteAllArchivedNotifications(serverId: String?) = launchAction(serverId) { it.deleteArchivedNotifications() }
 
-    fun startParityCheck(correct: Boolean) = launchAction { unraid.startParityCheck(correct) }
-    fun pauseParityCheck()  = launchAction { unraid.pauseParityCheck() }
-    fun resumeParityCheck() = launchAction { unraid.resumeParityCheck() }
-    fun cancelParityCheck() = launchAction { unraid.cancelParityCheck() }
+    fun startParityCheck(serverId: String?, correct: Boolean) = launchAction(serverId) { it.startParityCheck(correct) }
+    fun pauseParityCheck(serverId: String?)  = launchAction(serverId) { it.pauseParityCheck() }
+    fun resumeParityCheck(serverId: String?) = launchAction(serverId) { it.resumeParityCheck() }
+    fun cancelParityCheck(serverId: String?) = launchAction(serverId) { it.cancelParityCheck() }
 
     fun setDockerView(view: LayoutMode) = viewModelScope.launch { settings.setDockerView(view) }
     fun setVmsView(view: LayoutMode)    = viewModelScope.launch { settings.setVmsView(view) }

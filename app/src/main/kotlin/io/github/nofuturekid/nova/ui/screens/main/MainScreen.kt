@@ -60,6 +60,7 @@ import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.UpdateState
 import io.github.nofuturekid.nova.data.model.Vm
+import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.hasUpdate
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ErrorReason
@@ -108,10 +109,10 @@ fun MainScreen(
     val networkState by vm.networkThroughputState.collectAsStateWithLifecycle()
     val temperatureState by vm.temperatureState.collectAsStateWithLifecycle()
     val dockerLiveStats by vm.dockerLiveStats.collectAsStateWithLifecycle()
-    val arrayState by vm.arrayState.collectAsStateWithLifecycle()
-    val dockerState by vm.dockerState.collectAsStateWithLifecycle()
-    val vmsState by vm.vmsState.collectAsStateWithLifecycle()
-    val notificationsState by vm.notificationsState.collectAsStateWithLifecycle()
+    val arrayState = ui.forDisplayedServer(vm.arrayState.collectAsStateWithLifecycle().value)
+    val dockerState = ui.forDisplayedServer(vm.dockerState.collectAsStateWithLifecycle().value)
+    val vmsState = ui.forDisplayedServer(vm.vmsState.collectAsStateWithLifecycle().value)
+    val notificationsState = ui.forDisplayedServer(vm.notificationsState.collectAsStateWithLifecycle().value)
     val displayThresholds by vm.displayThresholds.collectAsStateWithLifecycle()
     // What the API key may do. Every surface below gets one Access value and hides its controls
     // only for Denied; unknown access keeps them, as before (ADR-0047, #315).
@@ -137,7 +138,13 @@ fun MainScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    var openContainer by remember { mutableStateOf<Container?>(null) }
+    // Capture a value, not the live UI state, in every action callback. A notification
+    // can switch servers while a sheet or confirmation is still on screen.
+    val serverId = ui.activeServer?.id
+    androidx.compose.runtime.DisposableEffect(vm, serverId) {
+        onDispose { vm.setDockerSheetOpen(false) }
+    }
+    var openContainer by remember(serverId) { mutableStateOf<Container?>(null) }
     // Set the Docker-poll gate synchronously with the state change. A
     // LaunchedEffect(openContainer) ran one frame late, briefly leaving
     // dockerGate() stale and needlessly cancelling/restarting the poll.
@@ -149,9 +156,9 @@ fun MainScreen(
     // composition on every tab switch, and rememberSaveable keeps the text
     // through rotation and process restarts too.
     var dockerQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-    var openVm by remember { mutableStateOf<Vm?>(null) }
+    var openVm by remember(serverId) { mutableStateOf<Vm?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
+    var confirm by remember(serverId) { mutableStateOf<ConfirmRequest?>(null) }
     val pullState = rememberPullToRefreshState()
     var refreshing by remember { mutableStateOf(false) }
 
@@ -174,7 +181,10 @@ fun MainScreen(
     LaunchedEffect(Unit) {
         vm.openTargets.collect { target ->
             when (target) {
-                AttentionTarget.Array -> vm.setSelectedTab(MainTab.Array)
+                AttentionTarget.Array -> {
+                    showNotifications = false
+                    vm.setSelectedTab(MainTab.Array)
+                }
                 AttentionTarget.Notifications -> showNotifications = true
             }
         }
@@ -268,7 +278,7 @@ fun MainScreen(
                                 confirmLabel = "Start array",
                                 tone = Tone.Accent,
                                 icon = { UC.Play(22.dp, t.accent) },
-                                onConfirm = { vm.startArray(); confirm = null },
+                                onConfirm = { vm.startArray(serverId); confirm = null },
                             )
                         },
                         onStopArray = {
@@ -278,7 +288,7 @@ fun MainScreen(
                                 confirmLabel = "Stop array",
                                 tone = Tone.Danger,
                                 icon = { UC.Power(22.dp, t.danger) },
-                                onConfirm = { vm.stopArray(); confirm = null },
+                                onConfirm = { vm.stopArray(serverId); confirm = null },
                             )
                         },
                         onStartParity = {
@@ -288,11 +298,11 @@ fun MainScreen(
                                 confirmLabel = "Check parity",
                                 tone = Tone.Accent,
                                 icon = { UC.Shield(22.dp, t.accent) },
-                                onConfirm = { vm.startParityCheck(correct = false); confirm = null },
+                                onConfirm = { vm.startParityCheck(serverId, correct = false); confirm = null },
                             )
                         },
-                        onPauseParity = { vm.pauseParityCheck() },
-                        onResumeParity = { vm.resumeParityCheck() },
+                        onPauseParity = { vm.pauseParityCheck(serverId) },
+                        onResumeParity = { vm.resumeParityCheck(serverId) },
                         onCancelParity = {
                             confirm = ConfirmRequest(
                                 title = "Stop the parity operation?",
@@ -300,7 +310,7 @@ fun MainScreen(
                                 confirmLabel = "Stop operation",
                                 tone = Tone.Danger,
                                 icon = { UC.Stop(22.dp, t.danger) },
-                                onConfirm = { vm.cancelParityCheck(); confirm = null },
+                                onConfirm = { vm.cancelParityCheck(serverId); confirm = null },
                             )
                         },
                         globalDiskWarnC = displayThresholds?.diskWarnC,
@@ -315,7 +325,7 @@ fun MainScreen(
                         onAddServer = onAddServer,
                         stats = dockerLiveStats,
                         onOpenContainer = { setOpenContainer(it) },
-                        onStart = { c -> vm.startContainer(c) },
+                        onStart = { c -> vm.startContainer(serverId, c) },
                         onRestart = { c ->
                             confirm = ConfirmRequest(
                                 title = "Restart ${c.name}?",
@@ -323,7 +333,7 @@ fun MainScreen(
                                 confirmLabel = "Restart",
                                 tone = Tone.Info,
                                 icon = { UC.Restart(22.dp, t.info) },
-                                onConfirm = { vm.restartContainer(c.id); confirm = null },
+                                onConfirm = { vm.restartContainer(serverId, c.id); confirm = null },
                             )
                         },
                         onStop = { c ->
@@ -333,7 +343,7 @@ fun MainScreen(
                                 confirmLabel = "Stop",
                                 tone = Tone.Danger,
                                 icon = { UC.Stop(22.dp, t.danger) },
-                                onConfirm = { vm.stopContainer(c.id); confirm = null },
+                                onConfirm = { vm.stopContainer(serverId, c.id); confirm = null },
                             )
                         },
                         onUpdateAll = {
@@ -347,7 +357,7 @@ fun MainScreen(
                                 confirmLabel = "Update all",
                                 tone = Tone.Info,
                                 icon = { UC.Refresh(22.dp, t.info) },
-                                onConfirm = { vm.updateAllContainers(); confirm = null },
+                                onConfirm = { vm.updateAllContainers(serverId); confirm = null },
                             )
                         },
                         control = dockerAccess,
@@ -356,9 +366,9 @@ fun MainScreen(
                         state = vmsState,
                         view = ui.vmsView,
                         onAddServer = onAddServer,
-                        onStart  = { v -> vm.startVm(v.id) },
-                        onResume = { v -> vm.resumeVm(v.id) },
-                        onPause  = { v -> vm.pauseVm(v.id) },
+                        onStart  = { v -> vm.startVm(serverId, v.id) },
+                        onResume = { v -> vm.resumeVm(serverId, v.id) },
+                        onPause  = { v -> vm.pauseVm(serverId, v.id) },
                         onOpenVm = { openVm = it },
                         control = vmsAccess,
                     )
@@ -392,7 +402,7 @@ fun MainScreen(
             onFetchLogs = { id -> vm.containerLogs(id) },
             onRefresh = { vm.refresh() },
             onDismiss = { setOpenContainer(null) },
-            onStart   = { vm.startContainer(it); setOpenContainer(null) },
+            onStart   = { vm.startContainer(serverId, it); setOpenContainer(null) },
             onRestart = { c ->
                 confirm = ConfirmRequest(
                     title = "Restart ${c.name}?",
@@ -400,7 +410,7 @@ fun MainScreen(
                     confirmLabel = "Restart",
                     tone = Tone.Info,
                     icon = { UC.Restart(22.dp, t.info) },
-                    onConfirm = { vm.restartContainer(c.id); confirm = null },
+                    onConfirm = { vm.restartContainer(serverId, c.id); confirm = null },
                 )
             },
             onStop    = { c ->
@@ -410,7 +420,7 @@ fun MainScreen(
                     confirmLabel = "Stop",
                     tone = Tone.Danger,
                     icon = { UC.Stop(22.dp, t.danger) },
-                    onConfirm = { vm.stopContainer(c.id); confirm = null; setOpenContainer(null) },
+                    onConfirm = { vm.stopContainer(serverId, c.id); confirm = null; setOpenContainer(null) },
                 )
             },
             onUpdate  = { c ->
@@ -420,7 +430,7 @@ fun MainScreen(
                     confirmLabel = "Update",
                     tone = Tone.Info,
                     icon = { UC.Refresh(22.dp, t.info) },
-                    onConfirm = { vm.updateContainer(c.id); confirm = null },
+                    onConfirm = { vm.updateContainer(serverId, c.id); confirm = null },
                 )
             },
             control = dockerAccess,
@@ -431,9 +441,9 @@ fun MainScreen(
         VmDetailSheet(
             vm = openVm!!,
             onDismiss = { openVm = null },
-            onStart  = { vm.startVm(it.id); openVm = null },
-            onResume = { vm.resumeVm(it.id); openVm = null },
-            onPause  = { vm.pauseVm(it.id); openVm = null },
+            onStart  = { vm.startVm(serverId, it.id); openVm = null },
+            onResume = { vm.resumeVm(serverId, it.id); openVm = null },
+            onPause  = { vm.pauseVm(serverId, it.id); openVm = null },
             onStop   = { v ->
                 confirm = ConfirmRequest(
                     title = "Stop ${v.name}?",
@@ -441,7 +451,7 @@ fun MainScreen(
                     confirmLabel = "Stop",
                     tone = Tone.Danger,
                     icon = { UC.Stop(22.dp, t.danger) },
-                    onConfirm = { vm.stopVm(v.id, force = false); confirm = null; openVm = null },
+                    onConfirm = { vm.stopVm(serverId, v.id, force = false); confirm = null; openVm = null },
                 )
             },
             onForceStop = { v ->
@@ -451,7 +461,7 @@ fun MainScreen(
                     confirmLabel = "Force stop",
                     tone = Tone.Danger,
                     icon = { UC.Power(22.dp, t.danger) },
-                    onConfirm = { vm.stopVm(v.id, force = true); confirm = null; openVm = null },
+                    onConfirm = { vm.stopVm(serverId, v.id, force = true); confirm = null; openVm = null },
                 )
             },
             onReboot = { v ->
@@ -461,7 +471,7 @@ fun MainScreen(
                     confirmLabel = "Reboot",
                     tone = Tone.Info,
                     icon = { UC.Restart(22.dp, t.info) },
-                    onConfirm = { vm.rebootVm(v.id); confirm = null; openVm = null },
+                    onConfirm = { vm.rebootVm(serverId, v.id); confirm = null; openVm = null },
                 )
             },
             onReset  = { v ->
@@ -471,7 +481,7 @@ fun MainScreen(
                     confirmLabel = "Reset",
                     tone = Tone.Danger,
                     icon = { UC.Power(22.dp, t.danger) },
-                    onConfirm = { vm.resetVm(v.id); confirm = null; openVm = null },
+                    onConfirm = { vm.resetVm(serverId, v.id); confirm = null; openVm = null },
                 )
             },
             control = vmsAccess,
@@ -482,16 +492,16 @@ fun MainScreen(
         NotificationsSheet(
             state = notificationsState,
             onDismiss = { showNotifications = false },
-            onArchive = { vm.archiveNotification(it) },
-            onUnread = { vm.unreadNotification(it) },
-            onArchiveAll = { vm.archiveAllNotifications() },
+            onArchive = { vm.archiveNotification(serverId, it) },
+            onUnread = { vm.unreadNotification(serverId, it) },
+            onArchiveAll = { vm.archiveAllNotifications(serverId) },
             onDeleteAllArchivedRequest = {
                 confirm = ConfirmRequest(
                     title = "Delete all archived?",
                     body = "All archived notifications will be permanently deleted. This cannot be undone.",
                     confirmLabel = "Delete all",
                     tone = Tone.Danger,
-                    onConfirm = { vm.deleteAllArchivedNotifications(); confirm = null },
+                    onConfirm = { vm.deleteAllArchivedNotifications(serverId); confirm = null },
                 )
             },
             onDeleteRequest = { n ->
@@ -500,7 +510,7 @@ fun MainScreen(
                     body = "\"${n.title}\" will be permanently deleted.",
                     confirmLabel = "Delete",
                     tone = Tone.Danger,
-                    onConfirm = { vm.deleteNotification(n.id, n.type ?: NotifType.Unread); confirm = null },
+                    onConfirm = { vm.deleteNotification(serverId, n.id, n.type ?: NotifType.Unread); confirm = null },
                 )
             },
             update = capabilities.access(KeyAction.UpdateNotifications),
@@ -508,7 +518,12 @@ fun MainScreen(
         )
     }
 
-    ConfirmDialog(request = confirm, onDismiss = { confirm = null })
+    ConfirmDialog(
+        request = confirm?.let { request ->
+            ui.activeServer?.let { server -> request.copy(body = "${server.name}\n\n${request.body}") }
+        },
+        onDismiss = { confirm = null },
+    )
 
     val certPrompt by vm.certPrompt.collectAsStateWithLifecycle()
     certPrompt?.let { p ->
@@ -611,8 +626,8 @@ private fun DomainState<*>.isConnectionError(): Boolean =
 
 /**
  * Label of the connection pill. When the server cannot be reached the mode
- * stays visible ("Local · Offline"): the pill is also the Local/Remote
- * switch, and a bare "Offline" hid which address was failing (#217). A
+ * stays visible ("Local · Offline"): a bare "Offline" hid which address
+ * was failing (#217). With two addresses the pill is also a switch. A
  * rejected key says so ("Local · Key rejected"); any other failure of one
  * domain leaves the pill alone, because the server itself answered.
  */
@@ -643,12 +658,14 @@ internal fun TopBar(
 ) {
     val t = UnraidTheme.colors
     val offline = state is DomainState.NoServer || state.isConnectionError()
+    val endpoint = server?.endpoint(connection)
+    val mode = endpoint?.mode ?: connection
     val connTone: Tone = when {
         offline -> Tone.Danger
-        connection == ConnectionMode.Remote -> Tone.Info
+        mode == ConnectionMode.Remote -> Tone.Info
         else -> Tone.Accent
     }
-    val connLabel = connectionLabel(state, connection)
+    val connLabel = connectionLabel(state, mode)
 
     Column {
         Row(
@@ -699,8 +716,11 @@ internal fun TopBar(
                 }
             }
             Spacer(Modifier.weight(1f))
-            // The demo has no connection to switch: its marker takes the place of the Local pill.
-            if (server?.isDemo == true) Pill(label = "Demo", tone = Tone.Warn, dot = true) else Box(
+            if (server?.isDemo == true) {
+                Pill(label = "Demo", tone = Tone.Warn, dot = true)
+            } else if (endpoint?.canSwitch != true) {
+                Pill(label = connLabel, tone = connTone, dot = true)
+            } else Box(
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(

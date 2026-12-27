@@ -66,6 +66,24 @@ class OverviewFiguresTest {
         assertEquals(0f to 8f, f.barWeights)
     }
 
+    @Test fun small_arrays_use_the_same_decimal_unit_for_used_total_and_free() {
+        val f = arrayFigures(array(total = 0.256, used = 0.128))
+        assertEquals("128", f.usedText)
+        assertEquals("/ 256 GB used", f.totalText)
+        assertEquals("50% used", f.percentText)
+        assertEquals("128 GB free", f.freeText)
+        assertEquals("/ 480 GB used", arrayFigures(array(total = 0.48, used = 0.0)).totalText)
+        assertEquals("/ 256 MB used", arrayFigures(array(total = 0.000256, used = 0.0)).totalText)
+    }
+
+    @Test fun fractional_totals_use_the_device_decimal_separator() {
+        Locale.setDefault(Locale.GERMANY)
+        val f = arrayFigures(array(total = 1.5, used = 0.5))
+        assertEquals("0,5", f.usedText)
+        assertEquals("/ 1,5 TB used", f.totalText)
+        assertEquals("1,0 TB free", f.freeText)
+    }
+
     // ── CPU card ─────────────────────────────────────────────────────
 
     @Test fun unknown_cpu_load_is_a_placeholder_not_zero_percent() {

@@ -9,7 +9,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.local.ApiKeyResult
+import io.github.nofuturekid.nova.data.local.LayoutMode
+import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.repository.ActiveServer
@@ -65,6 +68,22 @@ class StaleCrossServerTest {
 
     private fun content(url: String, value: String) =
         DomainState.Content(value = value, serverBaseUrl = url)
+
+    @Test fun changingTheDisplayedServerHidesOldControlsBeforeTheNextPoll() {
+        val ui = MainUi(
+            server("B", urlB), ConnectionMode.Remote, AppSettings(),
+            LayoutMode.List, LayoutMode.List, LayoutMode.List,
+        )
+        val old = content(urlA, "old")
+        val current = content(urlB, "current")
+        assertEquals(DomainState.Loading, ui.forDisplayedServer(old))
+        // B has only a local address, even though the saved preference is Remote.
+        assertEquals(current, ui.forDisplayedServer(current))
+        val demo = ui.copy(activeServer = DemoFixtures.server)
+        assertEquals(DomainState.Loading, demo.forDisplayedServer(current))
+        val fixture = content(DemoFixtures.BASE_URL, "demo")
+        assertEquals(fixture, demo.forDisplayedServer(fixture))
+    }
 
     /** Exactly the derivation in `UnraidRepository.activeBaseUrl`. */
     private fun activeBaseUrl(src: MutableStateFlow<ActiveServer?>) = src

@@ -53,7 +53,6 @@ import io.github.nofuturekid.nova.data.api.toVms
 import io.github.nofuturekid.nova.data.api.toIfaceSamples
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.CapabilityTarget
-import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Container
 import io.github.nofuturekid.nova.data.model.ContainerLiveStats
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
@@ -713,7 +712,7 @@ class UnraidRepository @Inject constructor(
      */
     val activeBaseUrl: Flow<String?> = servers.activeWithKey
         .map { active ->
-            if (active == null || active.apiKey.isBlank()) null else activeUrl(active)
+            if (active == null || active.apiKey.isBlank()) null else active.endpoint.url
         }
         .distinctUntilChanged()
 
@@ -728,15 +727,6 @@ class UnraidRepository @Inject constructor(
     // Shared across all domain streams; safe because they all target the one active server's endpoint.
     private val _certPrompt = MutableStateFlow<CertPrompt?>(null)
     val certPrompt: StateFlow<CertPrompt?> = _certPrompt.asStateFlow()
-
-    /** Local-only trust selection delegates to the pure top-level [trustFor]. */
-    private fun trustFor(active: ActiveServer, url: String): TlsTrust =
-        io.github.nofuturekid.nova.data.api.trustFor(
-            mode = active.mode,
-            trustSelfSignedLocal = active.server.trustSelfSignedLocal,
-            url = url,
-            pin = active.localCertPin,
-        )
 
     // ── Domain polling streams ────────────────────────────────────────
     //
@@ -850,8 +840,8 @@ class UnraidRepository @Inject constructor(
                     emit(DomainState.Error(blankKeyMessage(active)))
                     return@flow
                 }
-                val url = activeUrl(active)
-                val client = apolloFactory.build(url, active.apiKey, trustFor(active, url))
+                val url = active.endpoint.url
+                val client = buildClient(active)
                 try {
                     pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) { fetch(client, url) }
                 } catch (e: Throwable) {
@@ -899,8 +889,8 @@ class UnraidRepository @Inject constructor(
                 if (active.apiKey.isBlank()) {
                     emit(DomainState.Error(blankKeyMessage(active))); return@flow
                 }
-                val url = activeUrl(active)
-                val client = apolloFactory.buildWs(url, active.apiKey, trustFor(active, url))
+                val url = active.endpoint.url
+                val client = apolloFactory.buildWs(url, active.apiKey, active.tlsTrust)
                 // The operation is created inside the lambda: every attempt is a
                 // new call with a new request id.
                 emitAll(resubscribing(attempt = {
@@ -952,7 +942,7 @@ class UnraidRepository @Inject constructor(
                     val client = buildClient(active)
                     emitAll(
                         networkSupportGated(
-                            networkSupported, activeUrl(active), NETWORK_SHAPE_RETRY_MS,
+                            networkSupported, active.endpoint.url, NETWORK_SHAPE_RETRY_MS,
                             probe = { probeShape(client) },
                             content = {
                                 flow {
@@ -1129,25 +1119,16 @@ class UnraidRepository @Inject constructor(
      * usable key. Equal targets mean the same detection result is still valid.
      */
     fun capabilityTarget(active: ActiveServer?): CapabilityTarget? =
-        active?.takeIf { it.apiKey.isNotBlank() }?.let { CapabilityTarget(it.server.id, activeUrl(it), it.apiKey) }
+        active?.takeIf { it.apiKey.isNotBlank() }?.let { CapabilityTarget(it.server.id, it.endpoint.url, it.apiKey) }
 
     /** The two detection queries for [active], classified (ADR-0047). Read-only. */
     suspend fun probeCapabilities(active: ActiveServer): ProbeOutcome = probeCapabilities(buildClient(active))
 
-    private fun activeUrl(active: ActiveServer): String = when (active.mode) {
-        ConnectionMode.Local  -> active.server.localUrl
-        ConnectionMode.Remote -> active.server.remoteUrl.ifBlank { active.server.localUrl }
-    }
+    private fun buildClient(active: ActiveServer): ApolloClient =
+        apolloFactory.build(active.endpoint.url, active.apiKey, active.tlsTrust)
 
-    private fun buildClient(active: ActiveServer): ApolloClient {
-        val url = activeUrl(active)
-        return apolloFactory.build(url, active.apiKey, trustFor(active, url))
-    }
-
-    private fun buildLongRunningClient(active: ActiveServer): ApolloClient {
-        val url = activeUrl(active)
-        return apolloFactory.buildLongRunning(url, active.apiKey, trustFor(active, url))
-    }
+    private fun buildLongRunningClient(active: ActiveServer): ApolloClient =
+        apolloFactory.buildLongRunning(active.endpoint.url, active.apiKey, active.tlsTrust)
 
     // ── Mutations ─────────────────────────────────────────────────────
     private suspend fun activeClient(): ApolloClient? {
@@ -1156,63 +1137,56 @@ class UnraidRepository @Inject constructor(
         return buildClient(active)
     }
 
-    /** Same as [activeClient] but with the long-running timeouts (10 min
-     *  read/write). Use for mutations that pull images or otherwise spin
-     *  server-side work for minutes. See ADR-0016. */
-    private suspend fun activeLongRunningClient(): ApolloClient? {
-        val active = servers.activeWithKey.first() ?: return null
-        if (active.apiKey.isBlank()) return null
-        return buildLongRunningClient(active)
-    }
-
-    suspend fun startArray() { activeClient()?.runAction(StartArrayMutation()) }
-    suspend fun stopArray()  { activeClient()?.runAction(StopArrayMutation()) }
+    // The gateway supplies the exact snapshot it matched against the initiating server.
+    // Re-reading activeWithKey here could send an already confirmed command to a new server.
+    internal suspend fun startArray(active: ActiveServer) { buildClient(active).runAction(StartArrayMutation()) }
+    internal suspend fun stopArray(active: ActiveServer)  { buildClient(active).runAction(StopArrayMutation()) }
 
     /** [paused]: resume the container with `unpause`; `start` is only for a stopped one (#345). */
-    suspend fun startContainer(id: String, paused: Boolean) {
-        activeClient()?.let { startContainer(it, id, paused) }
+    internal suspend fun startContainer(active: ActiveServer, id: String, paused: Boolean) {
+        startContainer(buildClient(active), id, paused)
     }
-    suspend fun stopContainer(id: String)    { activeClient()?.runAction(StopContainerMutation(id)) }
+    internal suspend fun stopContainer(active: ActiveServer, id: String)    { buildClient(active).runAction(StopContainerMutation(id)) }
     /** [atomic]: use the server's own `docker.restart` (API 4.36.0+), else stop + start. */
-    suspend fun restartContainer(id: String, atomic: Boolean) {
-        activeClient()?.let { restartContainer(it, id, atomic) }
+    internal suspend fun restartContainer(active: ActiveServer, id: String, atomic: Boolean) {
+        restartContainer(buildClient(active), id, atomic)
     }
-    suspend fun pauseContainer(id: String)   { activeClient()?.runAction(PauseContainerMutation(id)) }
+    internal suspend fun pauseContainer(active: ActiveServer, id: String)   { buildClient(active).runAction(PauseContainerMutation(id)) }
 
     /** Pulls the latest image and recreates the container. Server-side work
      *  routinely takes 30 s – several minutes, so this routes through the
      *  long-running Apollo client (ADR-0016). Caller (the ViewModel) marks
      *  the container as updating before invoking and clears the mark in
      *  finally — see [MainViewModel.updateContainer]. */
-    suspend fun updateContainer(id: String) {
-        activeLongRunningClient()?.runAction(UpdateContainerMutation(id))
+    internal suspend fun updateContainer(active: ActiveServer, id: String) {
+        buildLongRunningClient(active).runAction(UpdateContainerMutation(id))
     }
 
     /** Updates every container that the server reports as having an update
      *  available. Same long-running plumbing as [updateContainer]; expect
      *  the HTTP connection to stay open until the *last* container in the
      *  batch has finished its pull + recreate. */
-    suspend fun updateAllContainers() {
-        activeLongRunningClient()?.runAction(UpdateAllContainersMutation())
+    internal suspend fun updateAllContainers(active: ActiveServer) {
+        buildLongRunningClient(active).runAction(UpdateAllContainersMutation())
     }
 
-    suspend fun startVm(id: String)  { activeClient()?.runAction(StartVmMutation(id)) }
-    suspend fun stopVm(id: String, force: Boolean = false) {
-        val c = activeClient() ?: return
+    internal suspend fun startVm(active: ActiveServer, id: String)  { buildClient(active).runAction(StartVmMutation(id)) }
+    internal suspend fun stopVm(active: ActiveServer, id: String, force: Boolean = false) {
+        val c = buildClient(active)
         if (force) c.runAction(ForceStopVmMutation(id))
         else       c.runAction(StopVmMutation(id))
     }
-    suspend fun pauseVm(id: String)  { activeClient()?.runAction(PauseVmMutation(id)) }
-    suspend fun resumeVm(id: String) { activeClient()?.runAction(ResumeVmMutation(id)) }
-    suspend fun rebootVm(id: String) { activeClient()?.runAction(RebootVmMutation(id)) }
-    suspend fun resetVm(id: String)  { activeClient()?.runAction(ResetVmMutation(id)) }
+    internal suspend fun pauseVm(active: ActiveServer, id: String)  { buildClient(active).runAction(PauseVmMutation(id)) }
+    internal suspend fun resumeVm(active: ActiveServer, id: String) { buildClient(active).runAction(ResumeVmMutation(id)) }
+    internal suspend fun rebootVm(active: ActiveServer, id: String) { buildClient(active).runAction(RebootVmMutation(id)) }
+    internal suspend fun resetVm(active: ActiveServer, id: String)  { buildClient(active).runAction(ResetVmMutation(id)) }
 
-    suspend fun startParityCheck(correct: Boolean) {
-        activeClient()?.runAction(StartParityCheckMutation(correct))
+    internal suspend fun startParityCheck(active: ActiveServer, correct: Boolean) {
+        buildClient(active).runAction(StartParityCheckMutation(correct))
     }
-    suspend fun pauseParityCheck()  { activeClient()?.runAction(PauseParityCheckMutation()) }
-    suspend fun resumeParityCheck() { activeClient()?.runAction(ResumeParityCheckMutation()) }
-    suspend fun cancelParityCheck() { activeClient()?.runAction(CancelParityCheckMutation()) }
+    internal suspend fun pauseParityCheck(active: ActiveServer)  { buildClient(active).runAction(PauseParityCheckMutation()) }
+    internal suspend fun resumeParityCheck(active: ActiveServer) { buildClient(active).runAction(ResumeParityCheckMutation()) }
+    internal suspend fun cancelParityCheck(active: ActiveServer) { buildClient(active).runAction(CancelParityCheckMutation()) }
 
     // ── Notification actions ──────────────────────────────────────────
     //
@@ -1223,31 +1197,31 @@ class UnraidRepository @Inject constructor(
     // optimistic local mutation, which keeps the badge provably correct).
 
     /** Archive = mark read. Removes it from the Unread segment. */
-    suspend fun archiveNotification(id: String) =
-        runNotificationAction { it.runAction(ArchiveNotificationMutation(id)) }
+    internal suspend fun archiveNotification(active: ActiveServer, id: String) =
+        runNotificationAction(active) { it.runAction(ArchiveNotificationMutation(id)) }
 
     /** Restore an archived notification back to Unread. */
-    suspend fun unreadNotification(id: String) =
-        runNotificationAction { it.runAction(UnreadNotificationMutation(id)) }
+    internal suspend fun unreadNotification(active: ActiveServer, id: String) =
+        runNotificationAction(active) { it.runAction(UnreadNotificationMutation(id)) }
 
     /** Permanently delete. [type] is the item's current segment. */
-    suspend fun deleteNotification(id: String, type: NotifType) =
-        runNotificationAction {
+    internal suspend fun deleteNotification(active: ActiveServer, id: String, type: NotifType) =
+        runNotificationAction(active) {
             val g = if (type == NotifType.Archive) GNotifType.ARCHIVE else GNotifType.UNREAD
             it.runAction(DeleteNotificationMutation(id, g))
         }
 
     /** Bulk archive every unread notification. */
-    suspend fun archiveAllNotifications() =
-        runNotificationAction { it.runAction(ArchiveAllNotificationsMutation()) }
+    internal suspend fun archiveAllNotifications(active: ActiveServer) =
+        runNotificationAction(active) { it.runAction(ArchiveAllNotificationsMutation()) }
 
     /** Permanently delete every archived notification. */
-    suspend fun deleteArchivedNotifications() =
-        runNotificationAction { it.runAction(DeleteArchivedNotificationsMutation()) }
+    internal suspend fun deleteArchivedNotifications(active: ActiveServer) =
+        runNotificationAction(active) { it.runAction(DeleteArchivedNotificationsMutation()) }
 
-    private suspend fun runNotificationAction(block: suspend (ApolloClient) -> Unit) =
+    private suspend fun runNotificationAction(active: ActiveServer, block: suspend (ApolloClient) -> Unit) =
         runNotificationActionFlow(
-            resolveClient = { activeClient() },
+            resolveClient = { buildClient(active) },
             mutate = { c -> block(c) },
             recalculate = { c -> c.runAction(RecalculateNotificationOverviewMutation()) },
             nudge = { notificationsNudge.fire() },

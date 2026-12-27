@@ -52,9 +52,6 @@ class UnraidGateway @Inject constructor(
     private fun <T> routed(onReal: () -> Flow<T>, onDemo: () -> Flow<T>): Flow<T> =
         demoActive.flatMapLatest { if (it) onDemo() else onReal() }
 
-    private suspend fun action(onReal: suspend () -> Unit, onDemo: suspend () -> Unit) =
-        if (isDemo()) onDemo() else onReal()
-
     // ── Streams ──────────────────────────────────────────────────────
 
     fun infoStream(): Flow<DomainState<ServerInfo>> = routed(real::infoStream, demo::infoStream)
@@ -85,7 +82,7 @@ class UnraidGateway @Inject constructor(
 
     // ── One-shot calls ───────────────────────────────────────────────
 
-    suspend fun refreshAll() = action(onReal = { real.refreshAll() }, onDemo = { demo.refresh() })
+    suspend fun refreshAll() = if (isDemo()) demo.refresh() else real.refreshAll()
 
     suspend fun containerLogs(id: String, tail: Int = 200): List<LogLine>? =
         if (isDemo()) demo.containerLogs(id, tail) else real.containerLogs(id, tail)
@@ -101,44 +98,56 @@ class UnraidGateway @Inject constructor(
 
     // ── Actions ──────────────────────────────────────────────────────
 
-    suspend fun startArray() = action({ real.startArray() }, { demo.startArray() })
-    suspend fun stopArray() = action({ real.stopArray() }, { demo.stopArray() })
+    /** Bind only the id at the time of the tap. Resolve credentials just before each action. */
+    fun actionsFor(serverId: String?) = Actions(serverId)
 
-    /** [paused] picks `unpause` over `start` (#345); the demo resumes or starts the container in its model. */
-    suspend fun startContainer(id: String, paused: Boolean) =
-        action({ real.startContainer(id, paused) }, { demo.startContainer(id, paused) })
-    suspend fun stopContainer(id: String) = action({ real.stopContainer(id) }, { demo.stopContainer(id) })
-    /** [atomic] is the real server's choice (#346); the demo restarts the container in its model either way. */
-    suspend fun restartContainer(id: String, atomic: Boolean) =
-        action({ real.restartContainer(id, atomic) }, { demo.restartContainer(id) })
-    suspend fun pauseContainer(id: String) = action({ real.pauseContainer(id) }, { demo.pauseContainer(id) })
-    suspend fun updateContainer(id: String) = action({ real.updateContainer(id) }, { demo.updateContainer(id) })
-    suspend fun updateAllContainers() = action({ real.updateAllContainers() }, { demo.updateAllContainers() })
+    inner class Actions internal constructor(private val serverId: String?) {
+        private suspend fun action(onReal: suspend (ActiveServer) -> Unit, onDemo: suspend () -> Unit) {
+            val active = servers.activeWithKey.first() ?: return
+            if (active.server.id != serverId) return
+            if (active.server.isDemo) onDemo()
+            else if (active.apiKey.isNotBlank()) onReal(active)
+        }
 
-    suspend fun startVm(id: String) = action({ real.startVm(id) }, { demo.startVm(id) })
-    suspend fun stopVm(id: String, force: Boolean = false) =
-        action({ real.stopVm(id, force) }, { demo.stopVm(id) })
-    suspend fun pauseVm(id: String) = action({ real.pauseVm(id) }, { demo.pauseVm(id) })
-    suspend fun resumeVm(id: String) = action({ real.resumeVm(id) }, { demo.resumeVm(id) })
-    suspend fun rebootVm(id: String) = action({ real.rebootVm(id) }, { demo.rebootVm(id) })
-    suspend fun resetVm(id: String) = action({ real.resetVm(id) }, { demo.rebootVm(id) })
+        suspend fun startArray() = action({ real.startArray(it) }, { demo.startArray() })
+        suspend fun stopArray() = action({ real.stopArray(it) }, { demo.stopArray() })
 
-    suspend fun startParityCheck(correct: Boolean) =
-        action({ real.startParityCheck(correct) }, { demo.startParityCheck() })
-    suspend fun pauseParityCheck() = action({ real.pauseParityCheck() }, { demo.pauseParityCheck() })
-    suspend fun resumeParityCheck() = action({ real.resumeParityCheck() }, { demo.resumeParityCheck() })
-    suspend fun cancelParityCheck() = action({ real.cancelParityCheck() }, { demo.cancelParityCheck() })
+        /** [paused] picks `unpause` over `start` (#345); the demo resumes or starts the container in its model. */
+        suspend fun startContainer(id: String, paused: Boolean) =
+            action({ real.startContainer(it, id, paused) }, { demo.startContainer(id, paused) })
+        suspend fun stopContainer(id: String) = action({ real.stopContainer(it, id) }, { demo.stopContainer(id) })
+        /** [atomic] is the real server's choice (#346); the demo restarts the container in its model either way. */
+        suspend fun restartContainer(id: String, atomic: Boolean) =
+            action({ real.restartContainer(it, id, atomic) }, { demo.restartContainer(id) })
+        suspend fun pauseContainer(id: String) = action({ real.pauseContainer(it, id) }, { demo.pauseContainer(id) })
+        suspend fun updateContainer(id: String) = action({ real.updateContainer(it, id) }, { demo.updateContainer(id) })
+        suspend fun updateAllContainers() = action({ real.updateAllContainers(it) }, { demo.updateAllContainers() })
 
-    suspend fun archiveNotification(id: String) =
-        action({ real.archiveNotification(id) }, { demo.archiveNotification(id) })
-    suspend fun unreadNotification(id: String) =
-        action({ real.unreadNotification(id) }, { demo.unreadNotification(id) })
-    suspend fun deleteNotification(id: String, type: NotifType) =
-        action({ real.deleteNotification(id, type) }, { demo.deleteNotification(id, type) })
-    suspend fun archiveAllNotifications() =
-        action({ real.archiveAllNotifications() }, { demo.archiveAllNotifications() })
-    suspend fun deleteArchivedNotifications() =
-        action({ real.deleteArchivedNotifications() }, { demo.deleteArchivedNotifications() })
+        suspend fun startVm(id: String) = action({ real.startVm(it, id) }, { demo.startVm(id) })
+        suspend fun stopVm(id: String, force: Boolean = false) =
+            action({ real.stopVm(it, id, force) }, { demo.stopVm(id) })
+        suspend fun pauseVm(id: String) = action({ real.pauseVm(it, id) }, { demo.pauseVm(id) })
+        suspend fun resumeVm(id: String) = action({ real.resumeVm(it, id) }, { demo.resumeVm(id) })
+        suspend fun rebootVm(id: String) = action({ real.rebootVm(it, id) }, { demo.rebootVm(id) })
+        suspend fun resetVm(id: String) = action({ real.resetVm(it, id) }, { demo.rebootVm(id) })
+
+        suspend fun startParityCheck(correct: Boolean) =
+            action({ real.startParityCheck(it, correct) }, { demo.startParityCheck() })
+        suspend fun pauseParityCheck() = action({ real.pauseParityCheck(it) }, { demo.pauseParityCheck() })
+        suspend fun resumeParityCheck() = action({ real.resumeParityCheck(it) }, { demo.resumeParityCheck() })
+        suspend fun cancelParityCheck() = action({ real.cancelParityCheck(it) }, { demo.cancelParityCheck() })
+
+        suspend fun archiveNotification(id: String) =
+            action({ real.archiveNotification(it, id) }, { demo.archiveNotification(id) })
+        suspend fun unreadNotification(id: String) =
+            action({ real.unreadNotification(it, id) }, { demo.unreadNotification(id) })
+        suspend fun deleteNotification(id: String, type: NotifType) =
+            action({ real.deleteNotification(it, id, type) }, { demo.deleteNotification(id, type) })
+        suspend fun archiveAllNotifications() =
+            action({ real.archiveAllNotifications(it) }, { demo.archiveAllNotifications() })
+        suspend fun deleteArchivedNotifications() =
+            action({ real.deleteArchivedNotifications(it) }, { demo.deleteArchivedNotifications() })
+    }
 
     // ── Real servers only (certificate trust belongs to a real connection) ──
 

@@ -38,7 +38,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Server
+import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.ui.components.Pill
 import io.github.nofuturekid.nova.ui.screens.demo.LocalDemoEntry
@@ -54,6 +56,7 @@ import javax.inject.Inject
 data class ServerListUi(
     val servers: List<Server>,
     val activeId: String?,
+    val mode: ConnectionMode = ConnectionMode.Local,
 )
 
 @HiltViewModel
@@ -61,8 +64,8 @@ class ServerListViewModel @Inject constructor(
     private val repo: ServerRepository,
 ) : ViewModel() {
 
-    val state: StateFlow<ServerListUi> = combine(repo.servers, repo.activeServer) { all, active ->
-        ServerListUi(all, active?.id)
+    val state: StateFlow<ServerListUi> = combine(repo.servers, repo.activeServer, repo.connectionMode) { all, active, mode ->
+        ServerListUi(all, active?.id, mode)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ServerListUi(emptyList(), null))
 
     fun pick(id: String) = viewModelScope.launch { repo.setActive(id) }
@@ -140,7 +143,7 @@ fun ServerListScreen(
                             }
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = if (s.isDemo) "Fictional data, no connection" else s.localUrl,
+                                text = if (s.isDemo) "Fictional data, no connection" else s.endpoint(ui.mode).url,
                                 color = t.muted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                             )
