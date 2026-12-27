@@ -1,14 +1,20 @@
 package io.github.nofuturekid.nova.ui.screens
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.local.LayoutMode
 import io.github.nofuturekid.nova.data.model.ArrayInfo
@@ -21,6 +27,7 @@ import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ErrorReason
 import io.github.nofuturekid.nova.ui.screens.array.ArrayTab
+import io.github.nofuturekid.nova.ui.screens.demo.LocalDemoEntry
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
 import io.github.nofuturekid.nova.ui.screens.vms.VmsTab
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
@@ -40,7 +47,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w432dp-h768dp-night-400dpi")
+@Config(sdk = [35], qualifiers = "en-rUS-w432dp-h768dp-night-400dpi")
 class TabFailureRenderingTest {
 
     @get:Rule
@@ -157,6 +164,30 @@ class TabFailureRenderingTest {
             )
         }
         rule.onNodeWithText("No VMs configured").assertIsDisplayed()
+    }
+
+    @Test fun firstLaunch_bothActionsAreReachableInAShortWindow() {
+        var added = false
+        var triedDemo = false
+        show {
+            CompositionLocalProvider(LocalDemoEntry provides { triedDemo = true }) {
+                NoServerState(onAdd = { added = true }, modifier = Modifier.height(160.dp))
+            }
+        }
+        rule.onNodeWithText("Add server").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Try the demo").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(added)
+        assertTrue(triedDemo)
+    }
+
+    @Test fun smallArray_showsDataDiskCapacityInGigabytes() {
+        val data = disk("disk1", DiskType.Data).copy(sizeTb = 0.256, usedTb = 0.128)
+        val array = ArrayInfo(
+            state = ArrayState.Started, totalTb = data.sizeTb, usedTb = data.usedTb, parity = null,
+            disks = listOf(disk("parity", DiskType.Parity), data),
+        )
+        arrayTab(DomainState.Content(array))
+        rule.onNodeWithText("2 disks · 128 / 256 GB").assertIsDisplayed()
     }
 
     // WHY: #217. A pools-only server has no array: offering "Start" or a parity check would send

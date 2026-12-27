@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
+import io.github.nofuturekid.nova.data.api.trustFor
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.local.ApiKeyResult
 import io.github.nofuturekid.nova.data.local.ApiKeyStore
@@ -12,6 +13,7 @@ import io.github.nofuturekid.nova.data.local.ServerSnapshot
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Server
+import io.github.nofuturekid.nova.data.model.endpoint
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,7 +30,11 @@ data class ActiveServer(
      */
     val keyState: ApiKeyResult,
     val localCertPin: String? = null,
-)
+) {
+    internal val endpoint = server.endpoint(mode)
+    // A remote-only server must never inherit local certificate trust from the saved preference.
+    internal val tlsTrust = trustFor(endpoint.mode, server.trustSelfSignedLocal, endpoint.url, localCertPin)
+}
 
 @Singleton
 class ServerRepository @Inject constructor(

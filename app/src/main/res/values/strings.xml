@@ -40,14 +40,15 @@
     <string name="archived">Archived (%1$d)</string>
     <string name="array">Array</string>
     <string name="array_error">ERROR</string>
+    <string name="array_free">%1$s free</string>
     <string name="array_offline">OFFLINE</string>
     <string name="array_parity">PARITY</string>
     <string name="array_started">STARTED</string>
     <string name="array_status">Array status</string>
     <string name="array_stopped">STOPPED</string>
     <string name="array_stopped_label">Stopped</string>
-    <string name="array_usage">%1$s · %2$.1f / %3$.0f TB</string>
-    <string name="array_used_total">/ %1$.0f TB used</string>
+    <string name="array_usage">%1$s · %2$s / %3$s</string>
+    <string name="array_used_total">/ %1$s used</string>
     <string name="attention_array_degraded">Array is degraded</string>
     <string name="attention_array_rebuilding">Array is rebuilding</string>
     <string name="attention_array_stopped">Array is not started</string>
@@ -75,6 +76,9 @@
     <string name="bytes_sec">%1$.0f B/s</string>
     <string name="cache">Cache</string>
     <string name="cancel">Cancel</string>
+    <string name="capacity_gb">%1$s GB</string>
+    <string name="capacity_mb">%1$s MB</string>
+    <string name="capacity_tb">%1$s TB</string>
     <string name="cert_untrusted">Certificate not trusted — confirm it to connect</string>
     <string name="certificate_changed">Certificate changed</string>
     <string name="changed_warning">The certificate changed. Only trust this if you changed it yourself.</string>
@@ -431,7 +435,6 @@
     <string name="switch_connection">Switch connection, currently %1$s</string>
     <string name="switch_server">Switch server</string>
     <string name="system">SYSTEM</string>
-    <string name="tb_free">%1$.1f TB free</string>
     <string name="tb_used">TB used</string>
     <string name="temperature">Temperature</string>
     <string name="temperature_cpu">CPU %1$.0f%2$s</string>

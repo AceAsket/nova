@@ -108,6 +108,7 @@ class UnraidGatewayTest {
     // WHY: every screen and every action of the demo is answered by DemoUnraid (checked through its state),
     // and no client is ever requested.
     @Test fun demoAnswersEveryScreenAndActionWithoutAClient() = runBlocking {
+        val actions = gateway.actionsFor(DemoFixtures.SERVER_ID)
         servers.enterDemo()
 
         val streams: List<Flow<DomainState<*>>> = listOf(
@@ -125,55 +126,55 @@ class UnraidGatewayTest {
         fun container(id: String) = demo.current.containers.first { it.id == id }
         fun vm(id: String) = demo.current.vms.first { it.id == id }
 
-        gateway.stopContainer("plex"); assertEquals(ContainerStatus.Exited, container("plex").status)
-        gateway.startContainer("plex", paused = false); assertEquals(ContainerStatus.Running, container("plex").status)
+        actions.stopContainer("plex"); assertEquals(ContainerStatus.Exited, container("plex").status)
+        actions.startContainer("plex", paused = false); assertEquals(ContainerStatus.Running, container("plex").status)
         // The demo restarts the container in its model whichever way the real server would be asked.
-        gateway.stopContainer("plex"); gateway.restartContainer("plex", atomic = true)
+        actions.stopContainer("plex"); actions.restartContainer("plex", atomic = true)
         assertEquals(ContainerStatus.Running, container("plex").status)
-        gateway.stopContainer("plex"); gateway.restartContainer("plex", atomic = false)
+        actions.stopContainer("plex"); actions.restartContainer("plex", atomic = false)
         assertEquals(ContainerStatus.Running, container("plex").status)
-        gateway.pauseContainer("plex"); assertEquals(ContainerStatus.Paused, container("plex").status)
+        actions.pauseContainer("plex"); assertEquals(ContainerStatus.Paused, container("plex").status)
         // Resume is `unpause`, and Docker refuses `start` for a paused container: the demo's model does the same (#345).
-        gateway.startContainer("plex", paused = false); assertEquals(ContainerStatus.Paused, container("plex").status)
-        gateway.startContainer("plex", paused = true); assertEquals(ContainerStatus.Running, container("plex").status)
-        gateway.startContainer("jellyfin", paused = false); assertEquals(ContainerStatus.Running, container("jellyfin").status)
-        gateway.updateContainer("grafana")
+        actions.startContainer("plex", paused = false); assertEquals(ContainerStatus.Paused, container("plex").status)
+        actions.startContainer("plex", paused = true); assertEquals(ContainerStatus.Running, container("plex").status)
+        actions.startContainer("jellyfin", paused = false); assertEquals(ContainerStatus.Running, container("jellyfin").status)
+        actions.updateContainer("grafana")
         assertEquals(ContainerUpdateStatus.UpToDate, container("grafana").updateStatus)
         assertEquals(ContainerUpdateStatus.UpdateAvailable, container("nextcloud").updateStatus)
-        gateway.updateAllContainers()
+        actions.updateAllContainers()
         assertEquals(ContainerUpdateStatus.UpToDate, container("nextcloud").updateStatus)
 
-        gateway.startVm("v5"); assertEquals(VmState.Running, vm("v5").state)
-        gateway.stopVm("v5", force = true); assertEquals(VmState.Stopped, vm("v5").state)
-        gateway.pauseVm("v1"); assertEquals(VmState.Paused, vm("v1").state)
-        gateway.resumeVm("v1"); assertEquals(VmState.Running, vm("v1").state)
+        actions.startVm("v5"); assertEquals(VmState.Running, vm("v5").state)
+        actions.stopVm("v5", force = true); assertEquals(VmState.Stopped, vm("v5").state)
+        actions.pauseVm("v1"); assertEquals(VmState.Paused, vm("v1").state)
+        actions.resumeVm("v1"); assertEquals(VmState.Running, vm("v1").state)
         assertEquals(VmState.Paused, vm("v4").state)
-        gateway.rebootVm("v4"); assertEquals(VmState.Running, vm("v4").state)
-        gateway.pauseVm("v4"); assertEquals(VmState.Paused, vm("v4").state)
-        gateway.resetVm("v4"); assertEquals(VmState.Running, vm("v4").state)
+        actions.rebootVm("v4"); assertEquals(VmState.Running, vm("v4").state)
+        actions.pauseVm("v4"); assertEquals(VmState.Paused, vm("v4").state)
+        actions.resetVm("v4"); assertEquals(VmState.Running, vm("v4").state)
 
-        gateway.startParityCheck(correct = false)
+        actions.startParityCheck(correct = false)
         assertNotNull(demo.current.parity); assertFalse(demo.current.parity!!.paused)
-        gateway.pauseParityCheck(); assertTrue(demo.current.parity!!.paused)
-        gateway.resumeParityCheck(); assertFalse(demo.current.parity!!.paused)
-        gateway.cancelParityCheck()
+        actions.pauseParityCheck(); assertTrue(demo.current.parity!!.paused)
+        actions.resumeParityCheck(); assertFalse(demo.current.parity!!.paused)
+        actions.cancelParityCheck()
         assertNull(demo.current.parity)
         assertEquals(ParityOutcome.Cancelled, demo.current.parityLastRun!!.outcome)
 
-        gateway.archiveNotification("n1")
+        actions.archiveNotification("n1")
         assertTrue(demo.current.unread.none { it.id == "n1" } && demo.current.archived.any { it.id == "n1" })
-        gateway.unreadNotification("n1")
+        actions.unreadNotification("n1")
         assertTrue(demo.current.unread.any { it.id == "n1" } && demo.current.archived.none { it.id == "n1" })
-        gateway.deleteNotification("n2", NotifType.Unread)
+        actions.deleteNotification("n2", NotifType.Unread)
         assertTrue(demo.current.unread.none { it.id == "n2" })
-        gateway.archiveAllNotifications()
+        actions.archiveAllNotifications()
         assertTrue(demo.current.unread.isEmpty() && demo.current.archived.any { it.id == "n1" })
-        gateway.deleteArchivedNotifications(); assertTrue(demo.current.archived.isEmpty())
+        actions.deleteArchivedNotifications(); assertTrue(demo.current.archived.isEmpty())
 
-        gateway.stopArray()
+        actions.stopArray()
         assertEquals(ArrayState.Stopped, demo.current.arrayState)
         assertEquals(ContainerStatus.Exited, container("plex").status)
-        gateway.startArray()
+        actions.startArray()
         assertEquals(ArrayState.Started, demo.current.arrayState)
         assertEquals(ContainerStatus.Running, container("plex").status)
         gateway.refreshAll()
@@ -188,11 +189,32 @@ class UnraidGatewayTest {
         assertEquals("a network client was requested", 0, factory.requests)
     }
 
+    // A queued click can arrive after the dialog is disposed. A stale action must not run on
+    // the new server, even if it has containers and VMs with the same ids as the old one.
+    @Test fun actionsBoundBeforeSwitchCannotMutateTheNextServer() = runBlocking {
+        servers.upsert(realServer, apiKey = "")
+        val stale = gateway.actionsFor(realServer.id)
+        servers.enterDemo()
+        val before = demo.current
+        stale.stopArray()
+        stale.stopContainer("plex")
+        stale.updateAllContainers()
+        stale.stopVm("v1", force = true)
+        stale.deleteArchivedNotifications()
+        gateway.actionsFor(null).stopArray()
+        assertEquals(before, demo.current)
+        assertEquals(0, factory.requests)
+
+        gateway.actionsFor(DemoFixtures.SERVER_ID).stopArray()
+        assertEquals(ArrayState.Stopped, demo.current.arrayState)
+    }
+
     // WHY: the actions really changed the demo's memory (not a silent no-op), seen through the gateway.
     @Test fun demoActionsReachTheDemoState() = runBlocking {
+        val actions = gateway.actionsFor(DemoFixtures.SERVER_ID)
         servers.enterDemo()
-        gateway.stopContainer("plex")
-        gateway.archiveAllNotifications()
+        actions.stopContainer("plex")
+        actions.archiveAllNotifications()
         assertEquals(ContainerStatus.Exited, demo.current.containers.first { it.id == "plex" }.status)
         assertTrue(demo.current.unread.isEmpty())
     }
@@ -200,6 +222,7 @@ class UnraidGatewayTest {
     // WHY: a real server next to the demo is unaffected. With the real server active, an action
     // goes down the real path (here: no key, so nothing happens) and must not move the demo's state.
     @Test fun aRealServerNextToTheDemoIsUnaffected() = runBlocking {
+        val actions = gateway.actionsFor(realServer.id)
         servers.enterDemo()
         servers.upsert(realServer, apiKey = "")
         servers.setActive("real")
@@ -208,8 +231,8 @@ class UnraidGatewayTest {
         assertTrue("the real path answers for a real server, got $info",
             info is DomainState.Error && info.message.startsWith("Missing API key"))
 
-        gateway.stopContainer("plex")
-        gateway.archiveAllNotifications()
+        actions.stopContainer("plex")
+        actions.archiveAllNotifications()
         assertEquals(DemoState(), demo.current)
         assertFalse(servers.activeWithKey.first()!!.server.isDemo)
         assertNull(gateway.capabilityTarget(servers.activeWithKey.first()))
@@ -249,9 +272,10 @@ class UnraidGatewayTest {
 
     // WHY: removing the demo like any server discards what was done in it, and the next server is picked.
     @Test fun removingTheDemoServerDiscardsItsState() = runBlocking {
+        val actions = gateway.actionsFor(DemoFixtures.SERVER_ID)
         servers.upsert(realServer, apiKey = "")
         servers.enterDemo()
-        gateway.stopContainer("plex")
+        actions.stopContainer("plex")
         assertFalse(demo.current == DemoState())
 
         servers.delete(DemoFixtures.SERVER_ID)

@@ -43,6 +43,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import io.github.nofuturekid.nova.data.local.ApiKeyStore
 import io.github.nofuturekid.nova.data.model.EndpointUrl
@@ -105,12 +107,23 @@ class AddEditServerViewModel @Inject constructor(
     val state: StateFlow<AddEditUiState> = _state.asStateFlow()
 
     private var existingId: String = ""
+    private var loadJob: Job? = null
+    private var localTestJob: Job? = null
+    private var remoteTestJob: Job? = null
 
     fun load(server: Server?) {
+        // The same ViewModel serves successive sheet openings, even Add → Add.
+        loadJob?.cancel()
+        localTestJob?.cancel()
+        remoteTestJob?.cancel()
         existingId = server?.id ?: ""
-        viewModelScope.launch {
+        _state.value = AddEditUiState()
+        loadJob = viewModelScope.launch {
             val local = EndpointUrl.parse(server?.localUrl.orEmpty(), defaultSsl = false)
             val remote = EndpointUrl.parse(server?.remoteUrl.orEmpty(), defaultSsl = true)
+            val pin = server?.id?.let { servers.pinFor(it) }
+            val key = server?.id?.let { servers.apiKeyFor(it) }.orEmpty()
+            ensureActive()
             _state.value = AddEditUiState(
                 name = server?.name.orEmpty(),
                 localHost = local.host,
@@ -118,22 +131,37 @@ class AddEditServerViewModel @Inject constructor(
                 remoteHost = remote.host,
                 remoteSsl = remote.ssl,
                 trustSelfSignedLocal = server?.trustSelfSignedLocal ?: false,
-                hasStoredPin = server?.id?.let { servers.pinFor(it) } != null,
-                pendingLocalCertSha256 = server?.id?.let { servers.pinFor(it) },
-                apiKey = server?.id?.let { servers.apiKeyFor(it) }.orEmpty(),
+                hasStoredPin = pin != null,
+                pendingLocalCertSha256 = pin,
+                apiKey = key,
             )
         }
     }
 
-    fun setName(v: String)      { _state.value = _state.value.copy(name = v) }
-    fun setLocalHost(v: String) { _state.value = _state.value.copy(localHost = v, localTest = TestState.Idle, localTestMsg = null, pendingLocalCertSha256 = null) }
-    fun setLocalSsl(v: Boolean) { _state.value = _state.value.copy(localSsl = v, localTest = TestState.Idle, localTestMsg = null, pendingLocalCertSha256 = null) }
-    fun setRemoteHost(v: String){ _state.value = _state.value.copy(remoteHost = v, remoteTest = TestState.Idle, remoteTestMsg = null) }
-    fun setRemoteSsl(v: Boolean){ _state.value = _state.value.copy(remoteSsl = v, remoteTest = TestState.Idle, remoteTestMsg = null) }
-    fun setTrustSelfSigned(v: Boolean) {
-        _state.value = _state.value.copy(trustSelfSignedLocal = v, localTest = TestState.Idle, localTestMsg = null, pendingLocalCertSha256 = null)
+    // Cancel the request itself so returning to the original URL after an
+    // edit cannot revive its result or certificate prompt.
+    private fun AddEditUiState.invalidateLocalTest(): AddEditUiState {
+        localTestJob?.cancel()
+        return copy(
+            localTest = TestState.Idle, localTestMsg = null, localTestTitle = null,
+            certDialogSha256 = null, certDialogPrevious = null,
+        )
     }
-    fun setApiKey(v: String)    { _state.value = _state.value.copy(apiKey = v, localTest = TestState.Idle, remoteTest = TestState.Idle, localTestMsg = null, remoteTestMsg = null) }
+
+    private fun AddEditUiState.invalidateRemoteTest(): AddEditUiState {
+        remoteTestJob?.cancel()
+        return copy(remoteTest = TestState.Idle, remoteTestMsg = null, remoteTestTitle = null)
+    }
+
+    fun setName(v: String)      { _state.value = _state.value.copy(name = v) }
+    fun setLocalHost(v: String) { _state.value = _state.value.invalidateLocalTest().copy(localHost = v, pendingLocalCertSha256 = null) }
+    fun setLocalSsl(v: Boolean) { _state.value = _state.value.invalidateLocalTest().copy(localSsl = v, pendingLocalCertSha256 = null) }
+    fun setRemoteHost(v: String){ _state.value = _state.value.invalidateRemoteTest().copy(remoteHost = v) }
+    fun setRemoteSsl(v: Boolean){ _state.value = _state.value.invalidateRemoteTest().copy(remoteSsl = v) }
+    fun setTrustSelfSigned(v: Boolean) {
+        _state.value = _state.value.invalidateLocalTest().copy(trustSelfSignedLocal = v, pendingLocalCertSha256 = null)
+    }
+    fun setApiKey(v: String)    { _state.value = _state.value.invalidateLocalTest().invalidateRemoteTest().copy(apiKey = v) }
     fun toggleKeyVisible()      { _state.value = _state.value.copy(showKey = !_state.value.showKey) }
 
     /** Forget the captured certificate for this server (deliberate rotation).
@@ -142,7 +170,7 @@ class AddEditServerViewModel @Inject constructor(
         val id = existingId
         if (id.isBlank()) return
         // State first: a Save tapped before the store write finishes must not re-pin.
-        _state.value = afterCertReset(_state.value)
+        _state.value = afterCertReset(_state.value.invalidateLocalTest())
         viewModelScope.launch { servers.clearLocalCertPin(id) }
     }
 
@@ -150,7 +178,7 @@ class AddEditServerViewModel @Inject constructor(
         s.apiKey.isBlank() || s.apiKey.all { it == '•' }
 
     fun testLocal() {
-        val s = _state.value
+        val s = _state.value.invalidateLocalTest()
         val url = EndpointUrl.compose(s.localHost, s.localSsl)
         if (url.isBlank()) return
         if (keyMissing(s)) {
@@ -158,9 +186,11 @@ class AddEditServerViewModel @Inject constructor(
             return
         }
         _state.value = s.copy(localTest = TestState.Testing, localTestMsg = null)
-        viewModelScope.launch {
+        localTestJob = viewModelScope.launch {
             val allowSelfSigned = s.localSsl && s.trustSelfSignedLocal
-            when (val out = unraid.testConnection(url, s.apiKey, allowSelfSigned, s.pendingLocalCertSha256)) {
+            val out = unraid.testConnection(url, s.apiKey, allowSelfSigned, s.pendingLocalCertSha256)
+            ensureActive()
+            when (out) {
                 is TestOutcome.Ok -> _state.value = _state.value.copy(
                     localTest = TestState.Ok, localTestTitle = out.title, localTestMsg = out.detail,
                 )
@@ -176,7 +206,7 @@ class AddEditServerViewModel @Inject constructor(
     }
 
     fun testRemote() {
-        val s = _state.value
+        val s = _state.value.invalidateRemoteTest()
         val url = EndpointUrl.compose(s.remoteHost, s.remoteSsl)
         if (url.isBlank()) return
         if (keyMissing(s)) {
@@ -184,10 +214,12 @@ class AddEditServerViewModel @Inject constructor(
             return
         }
         _state.value = s.copy(remoteTest = TestState.Testing, remoteTestMsg = null)
-        viewModelScope.launch {
+        remoteTestJob = viewModelScope.launch {
             // Remote always uses full CA validation (allowSelfSigned = false). A
             // self-signed remote cert therefore comes back as Failed, never a prompt.
-            when (val out = unraid.testConnection(url, s.apiKey, allowSelfSigned = false)) {
+            val out = unraid.testConnection(url, s.apiKey, allowSelfSigned = false)
+            ensureActive()
+            when (out) {
                 is TestOutcome.Ok -> _state.value = _state.value.copy(
                     remoteTest = TestState.Ok, remoteTestTitle = out.title, remoteTestMsg = out.detail,
                 )

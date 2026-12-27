@@ -39,14 +39,15 @@
     <string name="archived">Архив (%1$d)</string>
     <string name="array">Массив</string>
     <string name="array_error">ОШИБКА</string>
+    <string name="array_free">Свободно %1$s</string>
     <string name="array_offline">НЕ В СЕТИ</string>
     <string name="array_parity">ЧЁТНОСТЬ</string>
     <string name="array_started">ЗАПУЩЕН</string>
     <string name="array_status">Состояние массива</string>
     <string name="array_stopped">ОСТАНОВЛЕН</string>
     <string name="array_stopped_label">Остановлен</string>
-    <string name="array_usage">%1$s · %2$.1f из %3$.0f ТБ</string>
-    <string name="array_used_total">из %1$.0f ТБ</string>
+    <string name="array_usage">%1$s · %2$s из %3$s</string>
+    <string name="array_used_total">из %1$s</string>
     <string name="attention_array_degraded">Массив работает в неполном составе</string>
     <string name="attention_array_rebuilding">Идёт восстановление массива</string>
     <string name="attention_array_stopped">Массив не запущен</string>
@@ -74,6 +75,9 @@
     <string name="bytes_sec">%1$.0f Б/с</string>
     <string name="cache">Кэш</string>
     <string name="cancel">Отмена</string>
+    <string name="capacity_gb">%1$s ГБ</string>
+    <string name="capacity_mb">%1$s МБ</string>
+    <string name="capacity_tb">%1$s ТБ</string>
     <string name="cert_untrusted">Подтвердите доверие к сертификату для подключения</string>
     <string name="certificate_changed">Сертификат изменился</string>
     <string name="changed_warning">Сертификат изменился. Доверяйте ему, только если сами заменили сертификат.</string>
@@ -430,7 +434,6 @@
     <string name="switch_connection">Сменить подключение. Сейчас — %1$s</string>
     <string name="switch_server">Сменить сервер</string>
     <string name="system">СИСТЕМА</string>
-    <string name="tb_free">Свободно %1$.1f ТБ</string>
     <string name="tb_used">ТБ занято</string>
     <string name="temperature">Температура</string>
     <string name="temperature_cpu">ЦП %1$.0f%2$s</string>

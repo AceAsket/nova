@@ -55,6 +55,7 @@ import io.github.nofuturekid.nova.ui.theme.JetBrainsMono
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import io.github.nofuturekid.nova.ui.util.diskSubtitle
+import io.github.nofuturekid.nova.ui.util.formatArrayCapacity
 
 @Composable
 fun ArrayTab(
@@ -149,6 +150,7 @@ private fun ArrayContent(
         // Without an array there is nothing to control, so the note only belongs to a real array.
         if (hasArray && !canControl) item { ViewOnlyNote(ViewOnly.Array) }
         if (hasArray) item {
+            val capacity = formatArrayCapacity(totalUsedTb, totalSizeTb, res)
             UnraidCard(padding = UnraidTheme.tokens.padHero) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +175,7 @@ private fun ArrayContent(
                                 text = res.getString(
                                     R.string.array_usage,
                                     res.getQuantityString(R.plurals.disk_count, arr.disks.size, arr.disks.size),
-                                    totalUsedTb, totalSizeTb,
+                                    capacity.used, capacity.total,
                                 ),
                                 color = t.muted,
                                 style = MaterialTheme.typography.bodySmall,

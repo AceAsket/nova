@@ -1,5 +1,19 @@
 package io.github.nofuturekid.nova.data.model
 
+/** A saved mode is a preference across servers. A single address always selects its own mode. */
+internal data class ServerEndpoint(val mode: ConnectionMode, val url: String, val canSwitch: Boolean)
+
+internal fun Server.endpoint(preferred: ConnectionMode): ServerEndpoint {
+    val local = localUrl.isNotBlank()
+    val remote = remoteUrl.isNotBlank()
+    val mode = when {
+        local && !remote -> ConnectionMode.Local
+        remote && !local -> ConnectionMode.Remote
+        else -> preferred
+    }
+    return ServerEndpoint(mode, if (mode == ConnectionMode.Local) localUrl else remoteUrl, local && remote)
+}
+
 /** A connection endpoint expressed as host[:port] + an SSL (https) toggle. */
 data class EndpointUrl(val host: String, val ssl: Boolean) {
     companion object {
