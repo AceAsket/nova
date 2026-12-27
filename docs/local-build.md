@@ -44,7 +44,8 @@ are needed or added.
 A Docker **named volume** `unraidcontrol-gradle` is mounted as the
 container's Gradle user home (`/home/builder/.gradle`). It holds the
 Gradle wrapper distribution, resolved Maven dependencies, and the Gradle
-build cache.
+build cache. It also holds `~/.m2` (in `m2/`), where Robolectric keeps its
+Android runtime for the unit tests.
 
 - **First run** downloads the Gradle distribution and all dependencies
   into the volume (needs network).

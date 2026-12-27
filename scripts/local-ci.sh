@@ -56,6 +56,10 @@ if [[ "${IN_LOCAL_CI_CONTAINER:-}" == "1" ]]; then
     echo ">> test sources detected → adding :app:testDirectDebugUnitTest"
   fi
   echo ">> ./gradlew ${GRADLE_TASKS[*]} ${GRADLE_FLAGS[*]}"
+  # Robolectric keeps its Android runtime (200 MB) in ~/.m2, not in the Gradle
+  # home. Keep it in the volume too, or every run downloads it again.
+  mkdir -p "${GRADLE_USER_HOME}/m2"
+  ln -sfn "${GRADLE_USER_HOME}/m2" "${HOME}/.m2"
   exec ./gradlew "${GRADLE_TASKS[@]}" "${GRADLE_FLAGS[@]}"
 fi
 
