@@ -269,6 +269,8 @@
     <string name="mode_light">Светлая</string>
     <string name="mode_offline">%1$s · Не в сети</string>
     <string name="mode_rejected">%1$s · Ключ отклонён</string>
+    <string name="mode_offline_short">Не в сети</string>
+    <string name="mode_rejected_short">Ключ отклонён</string>
     <string name="mode_system">Авто</string>
     <string name="model">Модель</string>
     <string name="needs_attention">Требует внимания</string>

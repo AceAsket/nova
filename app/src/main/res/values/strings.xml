@@ -270,6 +270,8 @@
     <string name="mode_light">Light</string>
     <string name="mode_offline">%1$s · Offline</string>
     <string name="mode_rejected">%1$s · Key rejected</string>
+    <string name="mode_offline_short">Offline</string>
+    <string name="mode_rejected_short">Key rejected</string>
     <string name="mode_system">System</string>
     <string name="model">Model</string>
     <string name="needs_attention">Needs attention</string>

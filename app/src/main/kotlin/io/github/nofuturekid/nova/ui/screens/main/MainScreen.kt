@@ -1,5 +1,6 @@
 package io.github.nofuturekid.nova.ui.screens.main
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.appResources
@@ -8,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +41,8 @@ import androidx.compose.material3.ripple
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.launch
@@ -657,6 +663,14 @@ internal fun connectionLabel(state: DomainState<*>, connection: ConnectionMode):
     }
 }
 
+/** [connectionLabel] without the mode, for a top bar too narrow for both; null when there is nothing to leave out. */
+private fun shortConnectionLabel(state: DomainState<*>): String? =
+    when ((state as? DomainState.Error)?.reason) {
+        ErrorReason.Unreachable -> appResources.getString(R.string.mode_offline_short)
+        ErrorReason.KeyRejected -> appResources.getString(R.string.mode_rejected_short)
+        else -> null
+    }
+
 @Composable
 internal fun TopBar(
     server: Server?,
@@ -679,6 +693,24 @@ internal fun TopBar(
         else -> Tone.Accent
     }
     val connLabel = connectionLabel(state, mode)
+    val isDemo = server?.isDemo == true
+    val fullLabel = if (isDemo) res.getString(R.string.demo) else connLabel
+    val statusWidth = with(LocalDensity.current) {
+        rememberTextMeasurer().measure(fullLabel, MaterialTheme.typography.labelMedium, maxLines = 1).size.width.toDp()
+    } + STATUS_PILL_CHROME
+
+    BoxWithConstraints {
+        // The bell and the settings icon always keep their full size (#381): the status gets what they
+        // and the start of the server name leave. If that is too little, first the server symbol
+        // gives way, then the mode in the status, and last the status is cut off.
+        val statusRoom = maxWidth - TOP_BAR_FIXED
+        val showSymbol = statusWidth <= statusRoom - SERVER_SYMBOL
+        val shortLabel = if (isDemo || statusWidth <= statusRoom) null else shortConnectionLabel(state)
+        val pillModifier = Modifier
+            .widthIn(max = statusRoom.coerceAtLeast(0.dp))
+            // What is left out on screen is still read out.
+            .then(if (shortLabel != null) Modifier.semantics { contentDescription = connLabel } else Modifier)
+        val statusLabel = shortLabel ?: fullLabel
 
     Column {
         Row(
@@ -704,7 +736,7 @@ internal fun TopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
+                if (showSymbol) Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(12.dp))
@@ -715,6 +747,7 @@ internal fun TopBar(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = server?.name ?: res.getString(R.string.pick_server),
+                            modifier = Modifier.weight(1f, fill = false),
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             color = t.text,
@@ -733,10 +766,10 @@ internal fun TopBar(
                     }
                 }
             }
-            if (server?.isDemo == true) {
-                Pill(label = res.getString(R.string.demo), tone = Tone.Warn, dot = true)
+            if (isDemo) {
+                Pill(label = statusLabel, tone = Tone.Warn, dot = true, modifier = pillModifier, maxLines = 1)
             } else if (endpoint?.canSwitch != true) {
-                Pill(label = connLabel, tone = connTone, dot = true)
+                Pill(label = statusLabel, tone = connTone, dot = true, modifier = pillModifier, maxLines = 1)
             } else Box(
                 modifier = Modifier
                     .clip(CircleShape)
@@ -750,7 +783,7 @@ internal fun TopBar(
                     .sizeIn(minHeight = UnraidDims.touchMin),
                 contentAlignment = Alignment.Center,
             ) {
-                Pill(label = connLabel, tone = connTone, dot = true)
+                Pill(label = statusLabel, tone = connTone, dot = true, modifier = pillModifier, maxLines = 1)
             }
             Box {
                 UnraidIconButton(
@@ -786,7 +819,20 @@ internal fun TopBar(
         }
         HorizontalDivider(color = t.border, thickness = 1.dp)
     }
+    }
 }
+
+/** What the status pill needs besides its text: padding, dot and the gap between them (see [Pill]). */
+private val STATUS_PILL_CHROME = 33.dp
+
+/** The server symbol in the top bar and the gap after it. */
+private val SERVER_SYMBOL = 46.dp
+
+/**
+ * Width of the top bar that the status may never take: the outer padding (24), three gaps (24), the
+ * two icon buttons, and the padding (18) and first letters (44) of the server name.
+ */
+private val TOP_BAR_FIXED = 24.dp + 24.dp + UnraidDims.touchMin * 2 + 18.dp + 44.dp
 
 @Composable
 internal fun TabBar(active: MainTab, onChange: (MainTab) -> Unit) {

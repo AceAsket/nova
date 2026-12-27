@@ -40,6 +40,11 @@ release version + date and opens a fresh `[Unreleased]`.
   not match the Overview. Sizes and used percentages of single disks are correct
   now as well (#382).
 
+- **The settings icon stays in the top bar** — a long connection status such as
+  "Local · Key rejected" could squeeze it to a dot or push it out. The bell and
+  the settings icon now keep their size, also with larger text; the server name
+  and the status are shortened instead (#381).
+
 ## [0.1.49-beta2] - 2026-12-27
 
 Beta: the second beta of the 0.1.49 cycle. It fixes what is listed below, and everything from 0.1.49-beta1 still wants testing. Please look at these on a real phone. With two servers, open a confirmation on one (for example "Stop array"), then tap a real alert from the other: the confirmation must close. Try a server that has only one address. Edit the address in the Add server sheet while a connection test is still running. Look at the first launch screen in landscape.

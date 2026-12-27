@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 
@@ -21,6 +22,7 @@ fun Pill(
     tone: Tone = Tone.Neutral,
     dot: Boolean = false,
     modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     val c = tone.colors()
     Row(
@@ -41,6 +43,8 @@ fun Pill(
         }
         Text(
             text = label,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
             color = c.fg,
             style = MaterialTheme.typography.labelMedium,
         )
