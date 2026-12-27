@@ -31,6 +31,10 @@ release version + date and opens a fresh `[Unreleased]`.
   empty until the new server has sent its own, also when both entries use the
   same address (#380).
 
+- **Tapping an alert always opens the unread notifications** — if the
+  notifications were still open on "Archived", NOVA stayed there and showed
+  "Nothing archived." instead of the alert (#383).
+
 ## [0.1.49-beta2] - 2026-12-27
 
 Beta: the second beta of the 0.1.49 cycle. It fixes what is listed below, and everything from 0.1.49-beta1 still wants testing. Please look at these on a real phone. With two servers, open a confirmation on one (for example "Stop array"), then tap a real alert from the other: the confirmation must close. Try a server that has only one address. Edit the address in the Add server sheet while a connection test is still running. Look at the first launch screen in landscape.

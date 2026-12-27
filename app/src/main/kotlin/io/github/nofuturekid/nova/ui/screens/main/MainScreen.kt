@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -164,6 +165,7 @@ fun MainScreen(
     var dockerQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var openVm by remember(serverId) { mutableStateOf<Vm?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
+    var alertTaps by remember { mutableIntStateOf(0) }
     var confirm by remember(serverId) { mutableStateOf<ConfirmRequest?>(null) }
     val pullState = rememberPullToRefreshState()
     var refreshing by remember { mutableStateOf(false) }
@@ -191,7 +193,10 @@ fun MainScreen(
                     showNotifications = false
                     vm.setSelectedTab(MainTab.Array)
                 }
-                AttentionTarget.Notifications -> showNotifications = true
+                AttentionTarget.Notifications -> {
+                    alertTaps++
+                    showNotifications = true
+                }
             }
         }
     }
@@ -497,6 +502,7 @@ fun MainScreen(
     if (showNotifications) {
         NotificationsSheet(
             state = notificationsState,
+            alertTaps = alertTaps,
             onDismiss = { showNotifications = false },
             onArchive = { vm.archiveNotification(serverId, it) },
             onUnread = { vm.unreadNotification(serverId, it) },

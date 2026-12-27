@@ -82,6 +82,8 @@ fun NotificationsSheet(
     update: Access = Access.Unknown,
     /** May the key delete? Only [Access.Denied] hides the delete buttons (#315). */
     delete: Access = Access.Unknown,
+    /** Counts the taps on alert notifications: each one leads to Unread, also in a sheet that is already open (#383). */
+    alertTaps: Int = 0,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -89,7 +91,7 @@ fun NotificationsSheet(
     val canDelete = delete != Access.Denied
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val data = (state as? DomainState.Content)?.value
-    var tabIndex by remember { mutableIntStateOf(0) }
+    var tabIndex by remember(alertTaps) { mutableIntStateOf(0) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
