@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_server_array_unknown">Unbekannt</string>
+    <string name="ext_server_monitor">Servermonitor</string>
+    <string name="ext_server_monitor_description">Gespeicherte Server bei Bedarf auf Erreichbarkeit, Array-Status und ungelesene Meldungen prüfen.</string>
+    <string name="ext_server_profiles">Gespeicherte Profile · %1$d · Prüfung auf Anfrage</string>
+    <string name="ext_server_demo">Nur Beispielserver. Es werden keine Netzwerkanfragen gesendet.</string>
+    <string name="ext_server_https">Alle gespeicherten Server einmal per HTTPS mit ihren API-Schlüsseln prüfen. Reine HTTP-Profile werden übersprungen.</string>
+    <string name="ext_server_checking">%1$d von %2$d geprüft</string>
+    <string name="ext_server_reached">Erreichte Server · %1$d von %2$d</string>
+    <string name="ext_server_online">Online</string>
+    <string name="ext_server_skip_http">Übersprungen · HTTPS erforderlich</string>
+    <string name="ext_server_certificate">Zertifikat nicht vertrauenswürdig oder geändert</string>
+    <string name="ext_server_array">%1$s · Array %2$s</string>
+    <string name="ext_server_alerts">Ungelesene Warnungen und Alarme · %1$d</string>
+    <string name="ext_server_alerts_unknown">Warnungen und Alarme nicht verfügbar</string>
+</resources>

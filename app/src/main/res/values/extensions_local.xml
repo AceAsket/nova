@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_local_disks">Disk monitor</string>
+    <string name="ext_local_disks_description">See the three hottest disks, temperature alerts, standby and errors from the array.</string>
+    <string name="ext_local_no_disks">No disks reported</string>
+    <string name="ext_local_sleeping">Standby · %1$d</string>
+    <string name="ext_local_disk_errors">Disks with errors · %1$d</string>
+    <string name="ext_local_critical">Critical temperature · %1$d</string>
+    <string name="ext_local_warnings">Temperature warnings · %1$d</string>
+    <string name="ext_local_celsius">%1$d °C</string>
+    <string name="ext_local_history">System history</string>
+    <string name="ext_local_history_description">Track CPU, memory and network speeds for up to 15 minutes while Overview is open.</string>
+    <string name="ext_local_rx">RX %1$s</string>
+    <string name="ext_local_tx">TX %1$s</string>
+    <string name="ext_local_span">Recorded %1$d:%2$02d</string>
+    <string name="ext_local_peak">Peak %1$s</string>
+    <string name="ext_local_compose">Docker Compose</string>
+    <string name="ext_local_compose_description">Browse containers by project. Start or stop several containers after confirmation.</string>
+    <string name="ext_local_running">Running · %1$d of %2$d</string>
+    <string name="ext_local_start_count">Start (%1$d)</string>
+    <string name="ext_local_stop_count">Stop (%1$d)</string>
+    <string name="ext_local_confirm_start">Start or resume these containers (%1$d)? NOVA sends individual requests in the order shown. Compose dependencies are ignored.</string>
+    <string name="ext_local_confirm_stop">Stop these running containers (%1$d)? Services may be interrupted. NOVA sends individual requests in the order shown.</string>
+    <string name="ext_local_working">Processing containers (%1$d)…</string>
+    <string name="ext_local_cancel_remaining">Cancel remaining requests</string>
+    <string name="ext_local_finished">Batch finished. Check the container states after the next refresh.</string>
+    <string name="ext_local_changed">Data or access changed. Remaining requests were skipped. Check the container states.</string>
+    <string name="ext_local_failed">%1$s — %2$s\nEarlier changes may have taken effect. Remaining requests were skipped.</string>
+    <string name="ext_local_start_interrupted">Start interrupted · %1$s</string>
+    <string name="ext_local_stop_interrupted">Stop interrupted · %1$s</string>
+    <string name="ext_local_interrupted">Commands attempted · %1$d of %2$d. NOVA cancelled the rest. Some changes may already have taken effect. Check the containers before retrying.</string>
+</resources>

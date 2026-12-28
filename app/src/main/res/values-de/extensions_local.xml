@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_local_disks">Laufwerksübersicht</string>
+    <string name="ext_local_disks_description">Zeigt die drei wärmsten Laufwerke, Temperaturwarnungen, Standby und Fehler im Array.</string>
+    <string name="ext_local_no_disks">Keine Laufwerke gemeldet</string>
+    <string name="ext_local_sleeping">Standby · %1$d</string>
+    <string name="ext_local_disk_errors">Mit Fehlern · %1$d</string>
+    <string name="ext_local_critical">Kritische Temperatur · %1$d</string>
+    <string name="ext_local_warnings">Temperaturwarnungen · %1$d</string>
+    <string name="ext_local_celsius">%1$d °C</string>
+    <string name="ext_local_history">Systemverlauf</string>
+    <string name="ext_local_history_description">Verfolgt CPU, Arbeitsspeicher und Netzwerk bis zu 15 Minuten lang bei geöffneter Übersicht.</string>
+    <string name="ext_local_rx">Empfang %1$s</string>
+    <string name="ext_local_tx">Versand %1$s</string>
+    <string name="ext_local_span">Aufgezeichnet %1$d:%2$02d</string>
+    <string name="ext_local_peak">Spitze %1$s</string>
+    <string name="ext_local_compose">Docker Compose</string>
+    <string name="ext_local_compose_description">Zeigt Container nach Projekt. Starte oder stoppe mehrere Container nach Bestätigung.</string>
+    <string name="ext_local_running">Aktiv · %1$d von %2$d</string>
+    <string name="ext_local_start_count">Starten (%1$d)</string>
+    <string name="ext_local_stop_count">Stoppen (%1$d)</string>
+    <string name="ext_local_confirm_start">Diese Container starten oder fortsetzen (%1$d)? NOVA sendet einzelne Anfragen in der gezeigten Reihenfolge. Compose-Abhängigkeiten bleiben unberücksichtigt.</string>
+    <string name="ext_local_confirm_stop">Diese laufenden Container stoppen (%1$d)? Dienste können unterbrochen werden. NOVA sendet einzelne Anfragen in der gezeigten Reihenfolge.</string>
+    <string name="ext_local_working">Container werden bearbeitet (%1$d)…</string>
+    <string name="ext_local_cancel_remaining">Übrige Anfragen abbrechen</string>
+    <string name="ext_local_finished">Vorgang beendet. Prüfe den Status der Container nach der nächsten Aktualisierung.</string>
+    <string name="ext_local_changed">Daten oder Berechtigungen haben sich geändert. Übrige Anfragen wurden übersprungen. Prüfe den Status der Container.</string>
+    <string name="ext_local_failed">%1$s — %2$s\nFrühere Änderungen können bereits wirksam sein. Übrige Anfragen wurden übersprungen.</string>
+    <string name="ext_local_start_interrupted">Start unterbrochen · %1$s</string>
+    <string name="ext_local_stop_interrupted">Stopp unterbrochen · %1$s</string>
+    <string name="ext_local_interrupted">Begonnene Befehle · %1$d von %2$d. NOVA hat die übrigen Befehle abgebrochen. Einige Änderungen wurden möglicherweise bereits übernommen. Prüfe vor einem erneuten Versuch den Status der Container.</string>
+</resources>

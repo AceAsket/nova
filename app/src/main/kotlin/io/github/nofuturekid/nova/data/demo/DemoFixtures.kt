@@ -146,6 +146,11 @@ object DemoFixtures {
         updateStatus = update,
         webUiUrl = port?.let { "http://192.0.2.10:${it.substringBefore(':')}" },
         networkIp = null,
+        composeProject = when (name) {
+            "plex", "jellyfin", "sonarr", "radarr" -> "media"
+            "home-assistant", "mosquitto" -> "home"
+            else -> null
+        },
     )
 
     val containers = listOf(
