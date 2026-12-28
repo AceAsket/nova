@@ -19,6 +19,7 @@ class SettingsRepository @Inject constructor(
 ) {
     val settings: Flow<AppSettings> = store.settings
     val dockerView: Flow<LayoutMode> = store.dockerView
+    val dockerFavorites: Flow<Map<String, Set<String>>> = store.dockerFavorites
     val vmsView: Flow<LayoutMode> = store.vmsView
     val arrayView: Flow<LayoutMode> = store.arrayView
     val includePrereleases: Flow<Boolean> = store.includePrereleases
@@ -37,6 +38,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setThemeMode(mode: ThemeMode) = store.setThemeMode(mode)
     suspend fun setDensity(density: Density) = store.setDensity(density)
     suspend fun setDockerView(view: LayoutMode) = store.setDockerView(view)
+    suspend fun toggleDockerFavorite(serverId: String, name: String) = store.toggleDockerFavorite(serverId, name)
     suspend fun setVmsView(view: LayoutMode) = store.setVmsView(view)
     suspend fun setArrayView(view: LayoutMode) = store.setArrayView(view)
     suspend fun setIncludePrereleases(value: Boolean) = store.setIncludePrereleases(value)

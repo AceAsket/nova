@@ -82,6 +82,7 @@ data class MainUi(
     val arrayView: LayoutMode,
     /** Set when NOVA chose [connectionMode] (ADR-0053). */
     val auto: AutoStatus? = null,
+    val dockerFavorites: Set<String> = emptySet(),
 ) {
     private val displayedUrl = activeServer?.let {
         if (it.isDemo) DemoFixtures.BASE_URL else it.endpoint(connectionMode).url
@@ -177,7 +178,7 @@ class MainViewModel @Inject constructor(
 
     // kotlinx combine has typed overloads only up to 5 flows; fold the
     // three per-view layout flows into one Triple so the outer combine
-    // stays at 4 args.
+    // stays at 5 args.
     private val layoutModes: kotlinx.coroutines.flow.Flow<Triple<LayoutMode, LayoutMode, LayoutMode>> =
         combine(settings.dockerView, settings.vmsView, settings.arrayView) { d, v, a -> Triple(d, v, a) }
 
@@ -186,8 +187,12 @@ class MainViewModel @Inject constructor(
         servers.connection,
         settings.settings,
         layoutModes,
-    ) { active, connection, s, layouts ->
-        MainUi(active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto)
+        settings.dockerFavorites,
+    ) { active, connection, s, layouts, favorites ->
+        MainUi(
+            active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto,
+            dockerFavorites = active?.let { favorites[it.id] }.orEmpty(),
+        )
     }
         .stateIn(
             scope = viewModelScope,
@@ -508,6 +513,9 @@ class MainViewModel @Inject constructor(
     }
 
     fun setDockerView(view: LayoutMode) = viewModelScope.launch { settings.setDockerView(view) }
+    fun toggleDockerFavorite(serverId: String?, name: String) = viewModelScope.launch(actionExceptionHandler) {
+        if (serverId != null) settings.toggleDockerFavorite(serverId, name)
+    }
     fun setVmsView(view: LayoutMode)    = viewModelScope.launch { settings.setVmsView(view) }
     fun setArrayView(view: LayoutMode)  = viewModelScope.launch { settings.setArrayView(view) }
 

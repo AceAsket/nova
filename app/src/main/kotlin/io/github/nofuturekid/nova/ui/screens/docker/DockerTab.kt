@@ -1,6 +1,7 @@
 package io.github.nofuturekid.nova.ui.screens.docker
 
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import io.github.nofuturekid.nova.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -36,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -65,6 +69,7 @@ import io.github.nofuturekid.nova.ui.screens.LoadingState
 import io.github.nofuturekid.nova.ui.screens.NoServerState
 import io.github.nofuturekid.nova.ui.screens.main.MainViewModel
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
+import io.github.nofuturekid.nova.ui.theme.UnraidDims
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import io.github.nofuturekid.nova.ui.util.localizedDockerSizes
 import io.github.nofuturekid.nova.ui.util.memUsed
@@ -84,6 +89,10 @@ fun DockerTab(
     onUpdateAll: () -> Unit,
     /** May the key start, stop, restart and update containers? Only [Access.Denied] hides the controls (#315). */
     control: Access = Access.Unknown,
+    favorites: Set<String> = emptySet(),
+    favoritesOnly: Boolean = false,
+    onFavoritesOnlyChange: (Boolean) -> Unit = {},
+    onToggleFavorite: (String) -> Unit = {},
 ) {
     when (state) {
         DomainState.Loading    -> LoadingState()
@@ -104,6 +113,10 @@ fun DockerTab(
             onStop = onStop,
             onUpdateAll = onUpdateAll,
             control = control,
+            favorites = favorites,
+            favoritesOnly = favoritesOnly,
+            onFavoritesOnlyChange = onFavoritesOnlyChange,
+            onToggleFavorite = onToggleFavorite,
         )
     }
 }
@@ -147,14 +160,34 @@ private fun DockerContent(
     onStop: (Container) -> Unit,
     onUpdateAll: () -> Unit,
     control: Access = Access.Unknown,
+    favorites: Set<String>,
+    favoritesOnly: Boolean,
+    onFavoritesOnlyChange: (Boolean) -> Unit,
+    onToggleFavorite: (String) -> Unit,
 ) {
     val res = LocalResources.current
     val canControl = control != Access.Denied
-    val filtered = filterContainers(containers, query)
+    val starred = containers.filter { it.name in favorites }
+    val scope = if (favoritesOnly) starred else containers
+    val filtered = filterContainers(scope, query)
     val rows = MainViewModel.joinContainerStats(filtered, stats)
-    val noMatch = filtered.isEmpty() && containers.isNotEmpty()
     val updateCount = containers.count { it.updateStatus.hasUpdate() }
     val d = UnraidTheme.tokens
+    val search: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(d.gap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { SearchBox(query, onQueryChange) }
+                FavoritesFilter(starred.size, favoritesOnly, onFavoritesOnlyChange)
+            }
+            if (filtered.isEmpty()) NoMatches(query, scope.size)
+        }
+    }
+    val row: @Composable (Container, ContainerLiveStats?) -> Unit = { c, live ->
+        ContainerRow(
+            c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl,
+            favorite = c.name in favorites, onToggleFavorite = onToggleFavorite,
+        )
+    }
     when (view) {
         LayoutMode.List -> LazyColumn(
             modifier = Modifier.fillMaxWidth(),
@@ -165,11 +198,8 @@ private fun DockerContent(
         ) {
             if (!canControl) item { ViewOnlyNote(ViewOnly.Containers) }
             if (updateCount > 0) item { UpdateAllBanner(updateCount, onUpdateAll, canControl) }
-            item { SearchBox(query, onQueryChange) }
-            if (noMatch) item { NoMatches(query, containers.size) }
-            items(rows, key = { it.first.id }) { (c, live) ->
-                ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
-            }
+            item { search() }
+            items(rows, key = { it.first.id }) { (c, live) -> row(c, live) }
         }
         LayoutMode.Grid -> LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -184,10 +214,9 @@ private fun DockerContent(
             if (updateCount > 0) item(span = { GridItemSpan(maxLineSpan) }) {
                 UpdateAllBanner(updateCount, onUpdateAll, canControl)
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { SearchBox(query, onQueryChange) }
-            if (noMatch) item(span = { GridItemSpan(maxLineSpan) }) { NoMatches(query, containers.size) }
+            item(span = { GridItemSpan(maxLineSpan) }) { search() }
             gridItems(filtered, key = { it.id }) { c ->
-                ContainerGridTile(c, serverBaseUrl, onOpenContainer)
+                ContainerGridTile(c, serverBaseUrl, onOpenContainer, c.name in favorites, onToggleFavorite)
             }
         }
         LayoutMode.Grouped -> {
@@ -203,25 +232,18 @@ private fun DockerContent(
             ) {
                 if (!canControl) item { ViewOnlyNote(ViewOnly.Containers) }
                 if (updateCount > 0) item { UpdateAllBanner(updateCount, onUpdateAll, canControl) }
-                item { SearchBox(query, onQueryChange) }
-                if (noMatch) item { NoMatches(query, containers.size) }
+                item { search() }
                 if (running.isNotEmpty()) {
                     item { SectionLabel(res.getString(R.string.group_running, running.size)) }
-                    items(running, key = { "r-${it.first.id}" }) { (c, live) ->
-                        ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
-                    }
+                    items(running, key = { "r-${it.first.id}" }) { (c, live) -> row(c, live) }
                 }
                 if (paused.isNotEmpty()) {
                     item { SectionLabel(res.getString(R.string.group_paused, paused.size)) }
-                    items(paused, key = { "p-${it.first.id}" }) { (c, live) ->
-                        ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
-                    }
+                    items(paused, key = { "p-${it.first.id}" }) { (c, live) -> row(c, live) }
                 }
                 if (exited.isNotEmpty()) {
                     item { SectionLabel(res.getString(R.string.group_stopped, exited.size)) }
-                    items(exited, key = { "x-${it.first.id}" }) { (c, live) ->
-                        ContainerRow(c, serverBaseUrl, live, onOpenContainer, onStart, onRestart, onStop, canControl)
-                    }
+                    items(exited, key = { "x-${it.first.id}" }) { (c, live) -> row(c, live) }
                 }
             }
         }
@@ -237,14 +259,13 @@ private fun DockerContent(
             ) {
                 if (!canControl) item { ViewOnlyNote(ViewOnly.Containers) }
                 if (updateCount > 0) item { UpdateAllBanner(updateCount, onUpdateAll, canControl) }
-                item { SearchBox(query, onQueryChange) }
-                if (noMatch) item { NoMatches(query, containers.size) }
+                item { search() }
                 groups.forEach { group ->
                     item(key = if (group.project == null) "g-none" else "g-p-${group.project}") {
                         SectionLabel("${group.title} · ${group.containers.size}")
                     }
                     items(group.containers, key = { "c-${it.id}" }) { c ->
-                        ContainerRow(c, serverBaseUrl, liveById[c.id], onOpenContainer, onStart, onRestart, onStop, canControl)
+                        row(c, liveById[c.id])
                     }
                 }
             }
@@ -287,6 +308,40 @@ private fun UpdateAllBanner(count: Int, onTap: () -> Unit, canUpdate: Boolean = 
 }
 
 @Composable
+private fun FavoritesFilter(count: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val t = UnraidTheme.colors
+    val tint = if (checked) t.accent else t.muted
+    val label = LocalResources.current.getString(R.string.docker_favorites_only, count)
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(tint.copy(alpha = UnraidAlpha.softFill))
+            .border(1.dp, if (checked) tint else t.border, CircleShape)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .semantics { contentDescription = label }
+            .heightIn(min = UnraidDims.touchMin)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        UC.Star(checked, tint = tint)
+        Text(count.toString(), Modifier.clearAndSetSemantics {}, color = tint, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun FavoriteButton(name: String, favorite: Boolean, onToggle: (String) -> Unit) {
+    val t = UnraidTheme.colors
+    val action = if (favorite) R.string.docker_favorite_remove else R.string.docker_favorite_add
+    UnraidIconButton(
+        icon = { UC.Star(favorite, tint = if (favorite) t.accent else t.muted) },
+        onClick = { onToggle(name) },
+        contentDescription = LocalResources.current.getString(action, name),
+        size = 34.dp,
+    )
+}
+
+@Composable
 private fun SearchBox(value: String, onChange: (String) -> Unit) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -296,6 +351,7 @@ private fun SearchBox(value: String, onChange: (String) -> Unit) {
             .clip(CircleShape)
             .background(t.muted.copy(alpha = UnraidAlpha.softFill))
             .border(1.dp, t.border, CircleShape)
+            .heightIn(min = UnraidDims.touchMin)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -342,10 +398,12 @@ private fun NoMatches(query: String, total: Int) {
             .padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(res.getString(R.string.no_matches), color = t.text, style = MaterialTheme.typography.titleSmall)
+        val title = if (total == 0) R.string.docker_favorites_empty else R.string.no_matches
+        Text(res.getString(title), color = t.text, style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = res.getQuantityString(R.plurals.no_matches_hint, total, query.trim(), total),
+            text = if (total == 0) res.getString(R.string.docker_favorites_hint)
+                else res.getQuantityString(R.plurals.no_matches_hint, total, query.trim(), total),
             color = t.muted,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
@@ -362,7 +420,9 @@ private fun ContainerRow(
     onStart: (Container) -> Unit,
     onRestart: (Container) -> Unit,
     onStop: (Container) -> Unit,
-    canControl: Boolean = true,
+    canControl: Boolean,
+    favorite: Boolean,
+    onToggleFavorite: (String) -> Unit,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -376,15 +436,20 @@ private fun ContainerRow(
         ContainerStatus.Paused  -> res.getString(R.string.state_paused)
         ContainerStatus.Exited  -> res.getString(R.string.state_stopped)
     }
+    // Keep room for the name and live stats alongside the server controls on phones.
+    val starUnderIcon = canControl && LocalWindowInfo.current.containerDpSize.width < 400.dp
     UnraidCard(padding = UnraidTheme.tokens.padTight, onClick = { onOpen(c) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ContainerIcon(
-                name = c.name,
-                color = parseColor(c.iconColorHex) ?: t.accent,
-                size = 40.dp,
-                iconUrl = c.iconUrl,
-                serverBaseUrl = serverBaseUrl,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                ContainerIcon(
+                    name = c.name,
+                    color = parseColor(c.iconColorHex) ?: t.accent,
+                    size = 40.dp,
+                    iconUrl = c.iconUrl,
+                    serverBaseUrl = serverBaseUrl,
+                )
+                if (starUnderIcon) FavoriteButton(c.name, favorite, onToggleFavorite)
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = c.name,
@@ -411,8 +476,9 @@ private fun ContainerRow(
                     }
                 }
             }
-            if (canControl) Row {
-                when (c.status) {
+            Row {
+                if (!starUnderIcon) FavoriteButton(c.name, favorite, onToggleFavorite)
+                if (canControl) when (c.status) {
                     ContainerStatus.Running -> {
                         UnraidIconButton(icon = { UC.Restart(16.dp, t.text) }, onClick = { onRestart(c) }, size = 34.dp, contentDescription = res.getString(R.string.restart_named, c.name))
                         UnraidIconButton(icon = { UC.Stop(14.dp, t.danger) }, onClick = { onStop(c) }, size = 34.dp, tone = Tone.Danger, contentDescription = res.getString(R.string.stop_named, c.name))
@@ -425,13 +491,18 @@ private fun ContainerRow(
                     }
                 }
             }
-            UC.ChevR(tint = t.muted)
         }
     }
 }
 
 @Composable
-private fun ContainerGridTile(c: Container, serverBaseUrl: String, onOpen: (Container) -> Unit) {
+private fun ContainerGridTile(
+    c: Container,
+    serverBaseUrl: String,
+    onOpen: (Container) -> Unit,
+    favorite: Boolean,
+    onToggleFavorite: (String) -> Unit,
+) {
     val t = UnraidTheme.colors
     val dim = c.status != ContainerStatus.Running
     val statusColor = when (c.status) {
@@ -440,7 +511,7 @@ private fun ContainerGridTile(c: Container, serverBaseUrl: String, onOpen: (Cont
         ContainerStatus.Exited  -> t.muted
     }
     UnraidCard(padding = UnraidTheme.tokens.padTight, onClick = { onOpen(c) }) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -483,12 +554,7 @@ private fun ContainerGridTile(c: Container, serverBaseUrl: String, onOpen: (Cont
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // Subtle tap-affordance chevron — bottom-right corner so it
-            // doesn't compete with the centered icon + label. Status and
-            // update dots already occupy the top corners.
-            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                UC.ChevR(14.dp, t.muted)
-            }
+            FavoriteButton(c.name, favorite, onToggleFavorite)
         }
     }
 }
