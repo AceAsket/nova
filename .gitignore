@@ -15,3 +15,6 @@ captures/
 
 # Superpowers brainstorm artifacts
 .superpowers/
+
+# Worktrees of parallel work
+.claude/worktrees/

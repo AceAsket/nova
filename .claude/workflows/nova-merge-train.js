@@ -32,7 +32,7 @@ export const meta = {
 //                     prepare: { number, branch?, worktree?, dependabot?, renovate? }
 //                     cleanup: { number, head_sha, branch?, worktree? } (head_sha = the SHA that was pushed)
 //                     branch must never be main or start with refs/.
-//                     branch/worktree enable the rebase refresh and the cleanup; worktree must be <checkout>-<slug>.
+//                     branch/worktree enable the rebase refresh and the cleanup; worktree must be <checkout>/.claude/worktrees/<slug>.
 //                     dependabot/renovate are only consistency assertions: the PR author decides the path.
 // Scratch output belongs under ~/.cache or the scratch argument, never under /tmp (the machine's /tmp is a
 // small shared tmpfs).
@@ -142,8 +142,8 @@ function validate(raw) {
     }
     if (p.worktree !== undefined) {
       checkPath(p.worktree, `prs[${i}].worktree`);
-      if (!p.worktree.startsWith(a.checkout + "-"))
-        bad(`prs[${i}].worktree must be ${a.checkout}-<slug>`);
+      if (!p.worktree.startsWith(a.checkout + "/.claude/worktrees/"))
+        bad(`prs[${i}].worktree must be ${a.checkout}/.claude/worktrees/<slug>`);
       out.worktree = p.worktree;
     }
     return out;

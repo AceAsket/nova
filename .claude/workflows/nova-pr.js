@@ -36,7 +36,7 @@ export const meta = {
 //              the train stops at the first ready PR and returns its push command, which the coordinating
 //              session runs; nova-pr passes it through as `push`.
 //   tasks      [{ slug, branch, title, brief, issue?, closes?, corrections?, draft? }]
-//              slug [a-z0-9-]+, branch [a-z0-9/._-]+; the worktree is <checkout>-<slug>.
+//              slug [a-z0-9-]+, branch [a-z0-9/._-]+; the worktree is <checkout>/.claude/worktrees/<slug>.
 //              title: no quotes, backticks, $, backslashes or line breaks (it goes into a shell command).
 //              issue/closes: closes (boolean, default true) says whether the PR closes the issue. With closes false
 //              (an umbrella issue that has other open items) the builder writes "Refs #<issue>", a closing keyword
@@ -169,7 +169,7 @@ function validate(raw) {
       issue: t.issue,
       closes: t.closes !== false,
       draft: t.draft === true,
-      worktree: a.checkout + "-" + t.slug,
+      worktree: a.checkout + "/.claude/worktrees/" + t.slug,
     };
   });
   return a;
