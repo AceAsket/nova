@@ -45,16 +45,18 @@ class DockerFavoritesTest {
         rule.setContent {
             UnraidTheme {
                 DockerTab(
-                    state = DomainState.Content(listOf(plex), serverId = "tower"),
+                    state = DomainState.Content(listOf(plex.copy(updateStatus = ContainerUpdateStatus.RebuildReady)), serverId = "tower"),
                     view = LayoutMode.List, query = "", onQueryChange = {}, onAddServer = {},
                     onOpenContainer = { error("Opened container") }, onStart = { error("Started") },
                     onRestart = { error("Restarted") }, onStop = { error("Stopped") },
                     onUpdateAll = {}, control = Access.Allowed,
-                    favorites = favorites, onToggleFavorite = { favorites = setOf(it) },
+                    favorites = favorites, favoritesOnly = favorites.isNotEmpty(), onToggleFavorite = { favorites = setOf(it) },
                 )
             }
         }
+        rule.onNodeWithText("Tap to update all").assertIsDisplayed()
         rule.onNodeWithContentDescription("Add plex to favorites").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Tap to update all").assertDoesNotExist()
         rule.onNodeWithContentDescription("Remove plex from favorites").assertIsDisplayed()
         rule.onNodeWithContentDescription("Restart plex").assertIsDisplayed()
         rule.onNodeWithContentDescription("Stop plex").assertIsDisplayed()
