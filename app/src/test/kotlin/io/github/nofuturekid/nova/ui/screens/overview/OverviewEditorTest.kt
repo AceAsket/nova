@@ -3,6 +3,8 @@ package io.github.nofuturekid.nova.ui.screens.overview
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -83,8 +85,12 @@ class OverviewEditorTest {
         val network = rule.onNodeWithText("Сеть").getBoundsInRoot()
         assertTrue(array.right < cpu.left && cpu.top < memory.top)
         assertTrue(memory.top == network.top && memory.right < network.left)
-        rule.onNodeWithText("Операция с чётностью приостановлена").assertIsDisplayed()
-        rule.onNodeWithText("42% · 187 МБ/с").assertIsDisplayed()
+        // The same warning is also shown above the grid in Needs attention.
+        val paused = rule.onAllNodesWithText("Операция с чётностью приостановлена")
+            .onLast().assertIsDisplayed().getBoundsInRoot()
+        val progress = rule.onNodeWithText("42% · 187 МБ/с").assertIsDisplayed().getBoundsInRoot()
+        assertTrue(paused.top > array.bottom && paused.right < cpu.left)
+        assertTrue(progress.top >= paused.bottom && progress.bottom < memory.top)
     }
 
     @Test
