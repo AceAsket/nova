@@ -11,6 +11,10 @@ GitHub's auto "What's Changed" + compare link are appended below it
 Contributor rule: every PR that changes user-facing behaviour adds a
 bullet under `## [Unreleased]
 
+## [0.1.49-beta4] - 2026-12-28
+
+Beta: the fourth and last planned beta of the 0.1.49 cycle. It adds an app lock, an automatic choice between the local and the remote address, shares and parity history, and a German interface, and it fixes what the test of beta3 found. Please look at these on a real phone. Turn on the app lock, leave NOVA for more than a minute with a sheet or the server form open, and come back: nothing of the app may show before you unlock. If your server has both addresses, tap the status in the top bar, choose "Automatic", and switch between Wi-Fi and mobile data. Open "Shares" and "Parity history" below the disks. In the server form, drag up and down with the keyboard open: it must not close. If you read German, look for texts that are cut off or sound wrong.
+
 ### Added
 
 - **NOVA can choose the local or the remote address by itself** — tap the status
