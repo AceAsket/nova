@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_services_downloads">Менеджер загрузок</string>
+    <string name="ext_services_downloads_description">Очереди qBittorrent и SABnzbd с переходом в веб-интерфейс.</string>
+    <string name="ext_services_media">Медиацентр</string>
+    <string name="ext_services_media_description">Очереди Sonarr и Radarr, новинки в медиатеках Jellyfin и Plex.</string>
+    <string name="ext_services_connect">Подключить</string>
+    <string name="ext_services_disconnect">Отключить</string>
+    <string name="ext_services_confirm_disconnect">Удалить сохранённое подключение?</string>
+    <string name="ext_services_save">Проверить и сохранить</string>
+    <string name="ext_services_checking">Проверка подключения…</string>
+    <string name="ext_services_refresh">Обновить</string>
+    <string name="ext_services_new">Не подключено</string>
+    <string name="ext_services_empty">Очередь пуста</string>
+    <string name="ext_services_library_empty">Нет новых записей</string>
+    <string name="ext_services_queue">Очередь загрузок</string>
+    <string name="ext_services_library">Недавно добавлено</string>
+    <string name="ext_services_limit">Показано до восьми записей.</string>
+    <string name="ext_services_https">Укажите базовый HTTPS-адрес, включая путь прокси, если он есть. Нужен доверенный сертификат.</string>
+    <string name="ext_services_username">Имя пользователя (необязательно)</string>
+    <string name="ext_services_qb_auth">Для входа по паролю укажите имя пользователя. Для ключа API оставьте поле пустым.</string>
+    <string name="ext_services_password">Пароль</string>
+    <string name="ext_services_plex_token">Токен Plex</string>
+    <string name="ext_services_credentials">Введите данные для входа в %1$s. NOVA сохранит их на устройстве в зашифрованном виде.</string>
+    <string name="ext_services_invalid">Проверьте HTTPS-адрес и данные для входа. Уберите из адреса параметры и фрагмент после решётки.</string>
+    <string name="ext_services_denied">Доступ запрещён. Проверьте данные для входа и права доступа.</string>
+    <string name="ext_services_invalid_reply">Неожиданный ответ. Проверьте адрес и версию API.</string>
+    <string name="ext_services_tls">Не удалось установить доверенное HTTPS-соединение.</string>
+    <string name="ext_services_unreachable">API недоступен. Проверьте сеть и прямой HTTPS-адрес.</string>
+    <string name="ext_services_storage">Не удалось получить доступ к зашифрованным настройкам подключения.</string>
+    <string name="ext_services_downloading">Загрузка</string>
+    <string name="ext_services_queued">В очереди</string>
+    <string name="ext_services_stalled">Нет передачи данных</string>
+    <string name="ext_services_paused">Приостановлено</string>
+    <string name="ext_services_finished">Завершено</string>
+    <string name="ext_services_checking_files">Проверка файлов</string>
+    <string name="ext_services_failed">Ошибка</string>
+    <string name="ext_services_processing">Обработка</string>
+    <string name="ext_services_warning">Предупреждение</string>
+    <string name="ext_services_stopped">Остановлено</string>
+</resources>

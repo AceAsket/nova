@@ -76,7 +76,8 @@ class ServerListViewModel @Inject constructor(
         ServerListUi(all, active?.id, mode, addresses)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ServerListUi(emptyList(), null))
 
-    fun pick(id: String) = viewModelScope.launch { repo.setActive(id) }
+    suspend fun pick(id: String) = repo.setActive(id)
+    suspend fun enterDemo() = repo.enterDemo()
     internal suspend fun saveWakeAddress(id: String, mac: String?) = wake.save(id, mac)
     internal suspend fun sendWakePacket(id: String, mac: String) = wake.send(id, mac)
 }
@@ -129,8 +130,10 @@ fun ServerListScreen(
                 val active = s.id == ui.activeId
                 UnraidCard(
                     onClick = {
-                        scope.launch { vm.pick(s.id) }
-                        onBack()
+                        scope.launch {
+                            vm.pick(s.id)
+                            onBack()
+                        }
                     },
                     background = if (active) t.accent.copy(alpha = UnraidAlpha.selectedRowFill) else t.surface,
                     borderColor = if (active) t.accent else t.border,
@@ -204,7 +207,12 @@ fun ServerListScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(UnraidTheme.tokens.rad))
                             .border(1.dp, t.border, RoundedCornerShape(UnraidTheme.tokens.rad))
-                            .clickable(onClick = { tryDemo(); onBack() })
+                            .clickable {
+                                scope.launch {
+                                    vm.enterDemo()
+                                    onBack()
+                                }
+                            }
                             .padding(14.dp),
                         contentAlignment = Alignment.Center,
                     ) {

@@ -32,6 +32,7 @@ class SettingsRepository @Inject constructor(
     val serverSnapshot: Flow<ServerSnapshot> = store.serverSnapshot
 
     fun overviewLayout(serverId: String) = store.overviewLayout(serverId)
+    fun extensions(serverId: String) = store.extensions(serverId)
     suspend fun setOverviewLayout(serverId: String, layout: OverviewLayout) = store.setOverviewLayout(serverId, layout)
 
     suspend fun setAccent(hex: Long)         = store.setAccent(hex)

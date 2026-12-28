@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import io.github.nofuturekid.nova.data.model.OverviewCard
 import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.extensions.ExtensionHost
 import io.github.nofuturekid.nova.ui.components.BtnVariant
 import io.github.nofuturekid.nova.ui.components.UnraidButton
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,6 +102,7 @@ fun OverviewTab(
     onOpenAttention: (AttentionTarget) -> Unit = {},
     layout: OverviewLayout? = null,
     onSaveLayout: (OverviewLayout) -> Unit = {},
+    extensions: ExtensionHost? = null,
 ) {
     // Any single NoServer → no server picked.
     if (infoState is DomainState.NoServer || metricsState is DomainState.NoServer ||
@@ -135,7 +137,7 @@ fun OverviewTab(
 
     OverviewContent(
         info, metrics, array, containers, vms, server, networkThroughput, temperature, cpuWarnC, cpuCritC,
-        attention, onOpenAttention, layout, onSaveLayout,
+        attention, onOpenAttention, layout, onSaveLayout, extensions,
     )
 }
 
@@ -169,6 +171,7 @@ private fun OverviewContent(
     onOpenAttention: (AttentionTarget) -> Unit = {},
     layout: OverviewLayout? = null,
     onSaveLayout: (OverviewLayout) -> Unit = {},
+    extensions: ExtensionHost? = null,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -228,10 +231,12 @@ private fun OverviewContent(
         ArrayState.Offline -> res.getString(R.string.array_offline)
     }
 
+    extensions?.Observe()
     var editing by rememberSaveable(server?.id) { mutableStateOf(false) }
     if (editing && layout != null) {
         OverviewEditor(
             initial = layout,
+            extensions = extensions?.titles().orEmpty(),
             onDismiss = { editing = false },
             onSave = { updated ->
                 editing = false
@@ -246,6 +251,7 @@ private fun OverviewContent(
         attention = attention,
         onOpenAttention = onOpenAttention,
         onCustomize = if (layout != null) ({ editing = true }) else null,
+        onExtensions = extensions?.openCatalog,
     ) { card ->
         when (card) {
             OverviewCard.Array -> UnraidCard(padding = UnraidTheme.tokens.padHero) {
@@ -415,6 +421,7 @@ private fun OverviewContent(
                     InfoRow(icon = { UC.Terminal(15.dp, t.muted) }, label = res.getString(R.string.kernel), value = info?.kernel.orEmpty(), last = true)
                 }
             }
+            else -> extensions?.Card(card)
         }
     }
 }
@@ -437,6 +444,7 @@ private fun OverviewGrid(
     attention: List<AttentionItem>,
     onOpenAttention: (AttentionTarget) -> Unit,
     onCustomize: (() -> Unit)?,
+    onExtensions: (() -> Unit)?,
     content: @Composable (OverviewCard) -> Unit,
 ) {
     val d = UnraidTheme.tokens
@@ -474,12 +482,18 @@ private fun OverviewGrid(
             ) { _, card -> content(card) }
             if (onCustomize != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         UnraidButton(
                             onClick = onCustomize,
                             label = res.getString(R.string.overview_customize),
                             variant = BtnVariant.Text,
                             leadingIcon = { UC.Edit(18.dp, t.accent) },
+                        )
+                        if (onExtensions != null) UnraidButton(
+                            onClick = onExtensions,
+                            label = res.getString(R.string.extensions_title),
+                            variant = BtnVariant.Text,
+                            leadingIcon = { UC.Plus(18.dp, t.accent) },
                         )
                     }
                 }

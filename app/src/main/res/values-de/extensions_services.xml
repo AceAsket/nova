@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_services_downloads">Download-Manager</string>
+    <string name="ext_services_downloads_description">Warteschlangen von qBittorrent und SABnzbd prüfen und die Weboberflächen öffnen.</string>
+    <string name="ext_services_media">Mediencenter</string>
+    <string name="ext_services_media_description">Warteschlangen von Sonarr und Radarr sowie Neuzugänge in Jellyfin und Plex.</string>
+    <string name="ext_services_connect">Verbinden</string>
+    <string name="ext_services_disconnect">Verbindung trennen</string>
+    <string name="ext_services_confirm_disconnect">Gespeicherte Verbindung entfernen?</string>
+    <string name="ext_services_save">Testen und speichern</string>
+    <string name="ext_services_checking">Verbindung wird geprüft…</string>
+    <string name="ext_services_refresh">Aktualisieren</string>
+    <string name="ext_services_new">Nicht verbunden</string>
+    <string name="ext_services_empty">Warteschlange leer</string>
+    <string name="ext_services_library_empty">Keine Neuzugänge</string>
+    <string name="ext_services_queue">Warteschlange</string>
+    <string name="ext_services_library">Zuletzt hinzugefügt</string>
+    <string name="ext_services_limit">Bis zu acht Einträge werden angezeigt.</string>
+    <string name="ext_services_https">HTTPS-Basisadresse mit eventuellem Proxy-Pfad eingeben. Ein vertrauenswürdiges Zertifikat ist erforderlich.</string>
+    <string name="ext_services_username">Benutzername (optional)</string>
+    <string name="ext_services_qb_auth">Für die Anmeldung mit Passwort den Benutzernamen eingeben. Für einen API-Schlüssel das Feld leer lassen.</string>
+    <string name="ext_services_password">Passwort</string>
+    <string name="ext_services_plex_token">Plex-Token</string>
+    <string name="ext_services_credentials">Zugangsdaten für %1$s eingeben. NOVA speichert sie verschlüsselt auf diesem Gerät.</string>
+    <string name="ext_services_invalid">HTTPS-Adresse und Zugangsdaten prüfen. Abfrageparameter und Fragmente entfernen.</string>
+    <string name="ext_services_denied">Zugriff verweigert. Zugangsdaten und Berechtigungen prüfen.</string>
+    <string name="ext_services_invalid_reply">Unerwartete Antwort. Adresse und API-Version prüfen.</string>
+    <string name="ext_services_tls">Keine vertrauenswürdige HTTPS-Verbindung möglich.</string>
+    <string name="ext_services_unreachable">API nicht erreichbar. Netzwerk und direkte HTTPS-Adresse prüfen.</string>
+    <string name="ext_services_storage">Zugriff auf die verschlüsselten Verbindungseinstellungen fehlgeschlagen.</string>
+    <string name="ext_services_downloading">Wird heruntergeladen</string>
+    <string name="ext_services_queued">In der Warteschlange</string>
+    <string name="ext_services_stalled">Keine Datenübertragung</string>
+    <string name="ext_services_paused">Pausiert</string>
+    <string name="ext_services_finished">Abgeschlossen</string>
+    <string name="ext_services_checking_files">Dateiprüfung</string>
+    <string name="ext_services_failed">Fehlgeschlagen</string>
+    <string name="ext_services_processing">Wird verarbeitet</string>
+    <string name="ext_services_warning">Warnung</string>
+    <string name="ext_services_stopped">Angehalten</string>
+</resources>

@@ -157,7 +157,7 @@
     <string name="delete_notification">Удалить уведомление</string>
     <string name="delete_notification_body">Уведомление «%1$s» будет удалено без возможности восстановления.</string>
     <string name="delete_notification_title">Удалить уведомление?</string>
-    <string name="delete_server_body">Запись о сервере и его API-ключ будут удалены из NOVA. На самом сервере ничего не изменится.</string>
+    <string name="delete_server_body">NOVA удалит профиль, ключ API, расширения и подключения к сервисам для этого сервера. На самом сервере ничего не изменится.</string>
     <string name="delete_server_title">Удалить %1$s?</string>
     <string name="demo">Демо</string>
     <string name="demo_array_message">Дисков с ошибками чтения в массиве нет.</string>
@@ -437,7 +437,7 @@
     <string name="reset_keys_confirm">Сброс</string>
     <string name="reset_keys_failed">Не удалось сбросить хранилище ключей. Повторите попытку.</string>
     <string name="reset_keys_title">Сбросить хранилище ключей?</string>
-    <string name="reset_keys_warning">Устройство больше не может прочитать сохранённые API-ключи. При сбросе ключи всех серверов будут удалены. Их придётся ввести заново.</string>
+    <string name="reset_keys_warning">Устройство больше не может прочитать сохранённые ключи API. При сбросе ключи всех серверов и подключения расширений будут удалены. Их придётся ввести заново.</string>
     <string name="reset_title">Принудительно перезагрузить %1$s?</string>
     <string name="restart">Перезапустить</string>
     <string name="restart_body">Во время перезапуска контейнер ненадолго станет недоступен.</string>

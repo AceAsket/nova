@@ -158,7 +158,7 @@
     <string name="delete_notification">Delete notification</string>
     <string name="delete_notification_body">\"%1$s\" will be permanently deleted.</string>
     <string name="delete_notification_title">Delete notification?</string>
-    <string name="delete_server_body">The server entry and its API key are removed from NOVA. Nothing changes on the server itself.</string>
+    <string name="delete_server_body">NOVA will remove this profile, its API key, extensions and saved service connections. The server itself stays unchanged.</string>
     <string name="delete_server_title">Delete %1$s?</string>
     <string name="demo">Demo</string>
     <string name="demo_array_message">Array has 0 disks with read errors.</string>
@@ -438,7 +438,7 @@
     <string name="reset_keys_confirm">Reset</string>
     <string name="reset_keys_failed">Couldn\'t reset key storage. Please try again.</string>
     <string name="reset_keys_title">Reset key storage?</string>
-    <string name="reset_keys_warning">The saved API keys can\'t be read on this device any more. Resetting deletes the stored API keys of all servers; you will need to enter them again.</string>
+    <string name="reset_keys_warning">This device can no longer read the saved API keys. Resetting deletes all server keys and extension connections. You will need to enter them again.</string>
     <string name="reset_title">Reset %1$s?</string>
     <string name="restart">Restart</string>
     <string name="restart_body">The container will be restarted and briefly unavailable.</string>

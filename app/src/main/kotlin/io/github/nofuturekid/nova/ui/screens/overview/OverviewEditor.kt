@@ -51,13 +51,18 @@ import io.github.nofuturekid.nova.ui.components.UnraidButton
 import io.github.nofuturekid.nova.ui.components.UnraidIconButton
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 
-private val OverviewSaver = Saver<OverviewLayout, String>(
-    save = { it.encode() }, restore = { OverviewLayout.decode(it) },
-)
-
 @Composable
-internal fun OverviewEditor(initial: OverviewLayout, onDismiss: () -> Unit, onSave: (OverviewLayout) -> Unit) {
-    var draft by rememberSaveable(stateSaver = OverviewSaver) { mutableStateOf(initial) }
+internal fun OverviewEditor(
+    initial: OverviewLayout,
+    onDismiss: () -> Unit,
+    onSave: (OverviewLayout) -> Unit,
+    extensions: Map<OverviewCard, String> = emptyMap(),
+) {
+    val available = OverviewCard.entries + extensions.keys
+    val saver = Saver<OverviewLayout, String>(
+        save = { it.encode() }, restore = { OverviewLayout.decode(it, available) },
+    )
+    var draft by rememberSaveable(available, stateSaver = saver) { mutableStateOf(initial) }
     val heights = remember { mutableMapOf<OverviewCard, Int>() }
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -79,7 +84,7 @@ internal fun OverviewEditor(initial: OverviewLayout, onDismiss: () -> Unit, onSa
                     )
                     draft.order.forEachIndexed { index, card ->
                         key(card) {
-                            val label = res.getString(card.title())
+                            val label = extensions[card] ?: res.getString(card.title())
                             val checked = card !in draft.hidden
                             val enabled = !checked || draft.visible.size > 1
                             var offset by remember { mutableFloatStateOf(0f) }
@@ -141,7 +146,7 @@ internal fun OverviewEditor(initial: OverviewLayout, onDismiss: () -> Unit, onSa
                         }
                     }
                     UnraidButton(
-                        onClick = { draft = OverviewLayout() },
+                        onClick = { draft = OverviewLayout(available) },
                         label = res.getString(R.string.overview_reset),
                         variant = BtnVariant.Text,
                     )
@@ -167,4 +172,5 @@ private fun OverviewCard.title() = when (this) {
     OverviewCard.Docker -> R.string.containers
     OverviewCard.Vms -> R.string.virtual_machines
     OverviewCard.System -> R.string.system
+    else -> R.string.extensions_title
 }

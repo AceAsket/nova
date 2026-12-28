@@ -32,6 +32,7 @@ object Routes {
     const val Settings   = "settings"
     const val AboutLibraries = "about_libraries"
     const val Plugins    = "plugins"
+    const val Extensions = "extensions"
     const val Network    = "network"
 }
 
@@ -57,6 +58,7 @@ fun AppNavGraph() {
             MainScreen(
                 onOpenServerList = { navController.navigate(Routes.ServerList) },
                 onOpenSettings = { navController.navigate(Routes.Settings) },
+                onOpenExtensions = { navController.navigate(Routes.Extensions) },
                 onAddServer = { sheets.open(null) },
             )
         }
@@ -72,11 +74,15 @@ fun AppNavGraph() {
                 onBack = { navController.popBackStack() },
                 onOpenAboutLibraries = { navController.navigate(Routes.AboutLibraries) },
                 onOpenPlugins = { navController.navigate(Routes.Plugins) },
+                onOpenExtensions = { navController.navigate(Routes.Extensions) },
                 onOpenNetwork = { navController.navigate(Routes.Network) },
             )
         }
         composable(Routes.AboutLibraries) {
             AboutLibrariesScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.Extensions) {
+            io.github.nofuturekid.nova.extensions.ExtensionsScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.Plugins) {
             PluginsScreen(onBack = { navController.popBackStack() })

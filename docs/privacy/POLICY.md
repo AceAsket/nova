@@ -11,6 +11,7 @@ NOVA accesses the following on your device:
 - **Your Unraid server's API key.** You enter this when adding a server. It is stored locally on your device, encrypted at rest using the Android Keystore via Google's Tink library. It never leaves your device except in HTTP requests to your own Unraid server.
 - **Your server's network addresses** (local URL, remote URL, name). Stored locally in per-app DataStore. Used only to reach your server.
 - **Your theme preferences** (accent colour, density, layout choices). Stored locally in per-app DataStore.
+- **Extensions.** Enabled IDs, imported JSON definitions and card positions are saved in DataStore per server. Keep secrets out of definitions. Saved download and media service addresses, usernames and credentials are encrypted together in the API key store. Disconnecting a service, deleting its profile or resetting key storage removes its connection. Disabling a card retains the connection. Charts, system log snapshots and service responses stay in memory.
 - **Pinned certificate fingerprints** (only if you enable "Trust self-signed certificate" for a server's local connection): the SHA-256 fingerprint of that server's certificate, stored per server in per-app DataStore and excluded from cloud backup and device transfer.
 - **Alert state** (only while you use "Alerts from your servers"): per server, the ids of the Unraid notifications NOVA has already looked at, which array conditions held at the last check, and the time and result of the last check. Stored locally in per-app DataStore, excluded from cloud backup and device transfer, and deleted when you switch the alerts off.
 
@@ -18,7 +19,9 @@ NOVA accesses the following on your device:
 
 NOVA initiates network requests to:
 
-- **Your own Unraid server**, at the addresses you configured, using the Unraid API/Connect plugin's GraphQL endpoint. All app functionality runs through this.
+- **Your own Unraid server**, at the addresses you configured, using the Unraid API/Connect plugin's GraphQL endpoint. Optional extensions can read UPS or system log information and send confirmed container commands. A manual server check reads the array and notifications of eligible saved profiles.
+- **Optional download and media services.** When testing a connection, opening an enabled card or refreshing it, NOVA sends service credentials to the HTTPS address you provided for that service. The browser handles web links separately. See [connection details](../extensions-services.md).
+- **JSON imports and data.** You select a file through Android or enter a direct HTTPS link. NOVA contacts a supplied address only on request, without adding API keys, cookies or Unraid metrics. The host sees your address and HTTP headers. URLs are kept in memory only. JSON files cannot supply network destinations. See [the format and limits](../extensions.md).
 - **GitHub** (`api.github.com`), only when the app starts, when it returns from the background, when you come back to the main screen from another screen (such as Settings or the server list), when you open Settings, or when you press "Check now" (a check for app updates runs then).
 
   These requests appear in GitHub's standard server logs with no NOVA-specific identifier beyond the default `User-Agent` header. *(`direct` flavor only — see "Per-flavor differences" below.)*
@@ -48,7 +51,7 @@ Your API key material and server URLs are explicitly **excluded** from Android c
 
 NOVA declares these Android permissions (visible in the app's permission list under Android Settings):
 
-- **`INTERNET`** — required to reach your Unraid server, container icon hosts and (`direct` flavor) GitHub
+- **`INTERNET`** — required to reach your Unraid server, configured extension services, requested JSON links, container icon hosts and (`direct` flavor) GitHub
 - **`ACCESS_NETWORK_STATE`** — lets the app check whether a network is available and notice when it changes, to choose between the local and the remote address of your server. NOVA does not read the network's name or your location
 - **`POST_NOTIFICATIONS`** — shows the alerts of "Alerts from your servers". On Android 13 and later NOVA asks for it only when you switch the alerts on; if you refuse, the alerts stay off
 - **`USE_BIOMETRIC`** — lets the optional app lock (off by default) show Android's own fingerprint, face or PIN prompt. Android does the check and tells NOVA only whether it succeeded; NOVA never sees your fingerprint, face or PIN

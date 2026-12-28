@@ -150,6 +150,7 @@ fun SettingsScreen(
     onOpenPlugins: () -> Unit,
     onOpenNetwork: () -> Unit,
     vm: SettingsViewModel = hiltViewModel(),
+    onOpenExtensions: () -> Unit = {},
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -237,6 +238,17 @@ fun SettingsScreen(
             }
 
             SectionLabel(res.getString(R.string.layout))
+            UnraidCard(onClick = onOpenExtensions) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    UC.Dashboard(22.dp, t.accent)
+                    Column(Modifier.weight(1f)) {
+                        Text(res.getString(R.string.extensions_title), style = MaterialTheme.typography.titleSmall, color = t.text)
+                        Text(res.getString(R.string.ext_manage_hint), style = MaterialTheme.typography.bodySmall, color = t.muted)
+                    }
+                    UC.ChevR(20.dp, t.muted)
+                }
+            }
             UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingRow(label = res.getString(R.string.layout_docker), stacked = true) {

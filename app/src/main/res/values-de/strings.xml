@@ -157,7 +157,7 @@
     <string name="delete_notification">Benachrichtigung löschen</string>
     <string name="delete_notification_body">„%1$s“ wird endgültig gelöscht.</string>
     <string name="delete_notification_title">Benachrichtigung löschen?</string>
-    <string name="delete_server_body">Der Servereintrag und sein API-Key werden aus NOVA entfernt. Auf dem Server selbst ändert sich nichts.</string>
+    <string name="delete_server_body">NOVA entfernt dieses Profil, seinen API-Key, die Erweiterungen und gespeicherte Dienstverbindungen. Auf dem Server selbst ändert sich nichts.</string>
     <string name="delete_server_title">„%1$s“ löschen?</string>
     <string name="demo">Demo</string>
     <string name="demo_array_message">Im Array sind 0 Laufwerke mit Lesefehlern.</string>
@@ -437,7 +437,7 @@
     <string name="reset_keys_confirm">Zurücksetzen</string>
     <string name="reset_keys_failed">Der Schlüsselspeicher konnte nicht zurückgesetzt werden. Versuche es noch einmal.</string>
     <string name="reset_keys_title">Schlüsselspeicher zurücksetzen?</string>
-    <string name="reset_keys_warning">Die gespeicherten API-Keys sind auf diesem Gerät nicht mehr lesbar. Beim Zurücksetzen werden die API-Keys aller Server gelöscht. Du musst sie danach neu eingeben.</string>
+    <string name="reset_keys_warning">Die gespeicherten API-Keys sind auf diesem Gerät nicht mehr lesbar. Beim Zurücksetzen werden die API-Keys aller Server und die Dienstverbindungen der Erweiterungen gelöscht. Du musst sie danach neu eingeben.</string>
     <string name="reset_title">Harter Reset von „%1$s“?</string>
     <string name="restart">Neu starten</string>
     <string name="restart_body">Der Container wird neu gestartet und ist kurz nicht erreichbar.</string>

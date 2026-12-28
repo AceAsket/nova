@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extensions_title">Extensions</string>
+    <string name="ext_manage_hint">Manage extra cards for this server</string>
+    <string name="ext_nova_data">NOVA metrics</string>
+    <string name="ext_endpoint_data">Manual HTTPS requests</string>
+    <string name="ext_json_version">JSON v%1$d · %2$s</string>
+    <string name="ext_enabled">%1$s · Enabled %2$d of %3$d</string>
+    <string name="ext_hint">Enabled cards appear on Overview. Use Customize overview to move or hide them.</string>
+    <string name="ext_builtin">Built-in</string>
+    <string name="ext_installed">Imported cards</string>
+    <string name="ext_add">Add a JSON card</string>
+    <string name="ext_file">From file</string>
+    <string name="ext_link">From URL</string>
+    <string name="ext_sample">Try example</string>
+    <string name="ext_hidden">Hidden on Overview. Turn off and on to show again.</string>
+    <string name="ext_data_url">JSON data URL</string>
+    <string name="ext_manifest_url">Direct link to the JSON file</string>
+    <string name="ext_url_hint">HTTPS only. Omit credentials, tokens and URL parameters. No redirects.</string>
+    <string name="ext_fetch">Get data</string>
+    <string name="ext_fetch_error">Could not read the JSON response. Check the URL and connection.</string>
+    <string name="ext_offline">Network requests are off in demo mode.</string>
+    <string name="ext_preview">Preview</string>
+    <string name="ext_install">Install</string>
+    <string name="ext_upgrade">Update</string>
+    <string name="ext_permission">Read-only card. No scripts or access to API keys. Enable it after installation.</string>
+    <string name="ext_manual">You choose the data URL on Overview. Each request requires a tap.</string>
+    <string name="ext_invalid">Cannot import this card. Check the source, format and file size (up to 32 KiB).</string>
+    <string name="ext_stale">This version or a newer one is already installed.</string>
+    <string name="ext_limit">Up to 16 imported cards per server.</string>
+    <string name="ext_remove">Remove %1$s</string>
+    <string name="ext_remove_body">This removes the card and its position for this server.</string>
+    <string name="ext_write_error">Could not save changes for this server.</string>
+</resources>

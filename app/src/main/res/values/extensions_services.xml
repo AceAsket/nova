@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_services_downloads">Download manager</string>
+    <string name="ext_services_downloads_description">Check the qBittorrent and SABnzbd queues and open their web interfaces.</string>
+    <string name="ext_services_media">Media center</string>
+    <string name="ext_services_media_description">Watch the Sonarr and Radarr queues and see recent additions to Jellyfin and Plex.</string>
+    <string name="ext_services_connect">Connect</string>
+    <string name="ext_services_disconnect">Disconnect</string>
+    <string name="ext_services_confirm_disconnect">Remove saved connection?</string>
+    <string name="ext_services_save">Test and save</string>
+    <string name="ext_services_checking">Checking connection…</string>
+    <string name="ext_services_refresh">Refresh</string>
+    <string name="ext_services_new">Not connected</string>
+    <string name="ext_services_empty">Queue empty</string>
+    <string name="ext_services_library_empty">No recent additions</string>
+    <string name="ext_services_queue">Download queue</string>
+    <string name="ext_services_library">Recently added</string>
+    <string name="ext_services_limit">Showing up to eight items.</string>
+    <string name="ext_services_https">Enter the HTTPS base address, including any proxy path. Use a trusted certificate.</string>
+    <string name="ext_services_username">Username (optional)</string>
+    <string name="ext_services_qb_auth">For password login, enter your username. For an API key, leave the username blank.</string>
+    <string name="ext_services_password">Password</string>
+    <string name="ext_services_plex_token">Plex token</string>
+    <string name="ext_services_credentials">Enter the credentials for %1$s. NOVA stores them encrypted on this device.</string>
+    <string name="ext_services_invalid">Check the HTTPS address and credentials. Remove query parameters and fragments.</string>
+    <string name="ext_services_denied">Access denied. Check the credentials and permissions.</string>
+    <string name="ext_services_invalid_reply">Unexpected response. Check the address and API version.</string>
+    <string name="ext_services_tls">Could not establish a trusted HTTPS connection.</string>
+    <string name="ext_services_unreachable">Cannot reach the API. Check the network and the direct HTTPS address.</string>
+    <string name="ext_services_storage">Could not access the encrypted connection settings.</string>
+    <string name="ext_services_downloading">Downloading</string>
+    <string name="ext_services_queued">Queued</string>
+    <string name="ext_services_stalled">Stalled</string>
+    <string name="ext_services_paused">Paused</string>
+    <string name="ext_services_finished">Completed</string>
+    <string name="ext_services_checking_files">Checking files</string>
+    <string name="ext_services_failed">Failed</string>
+    <string name="ext_services_processing">Processing</string>
+    <string name="ext_services_warning">Warning</string>
+    <string name="ext_services_stopped">Stopped</string>
+</resources>

@@ -17,6 +17,7 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ### Added
 
+- **Extensions** — Choose extra Overview cards per server. Explore Docker favorites, Compose projects, disk and UPS readings, system history and logs, server checks, download queues and media libraries. Preview and install read-only JSON cards from a file or a direct HTTPS link.
 - Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top.
 - **Docker favorites** — Star containers and filter by favorites in any Docker view.
   Favorites stay on this device, separate for each server, and survive container updates.

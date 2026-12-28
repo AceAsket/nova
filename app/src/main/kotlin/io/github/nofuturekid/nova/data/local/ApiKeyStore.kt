@@ -165,8 +165,15 @@ class ApiKeyStore @Inject constructor(
     suspend fun get(serverId: String): String? =
         (getResult(serverId) as? ApiKeyResult.Present)?.key
 
-    suspend fun remove(serverId: String) = withContext(Dispatchers.IO) {
-        context.apiKeyDataStore.edit { it.remove(stringPreferencesKey(serverId)) }
+    suspend fun remove(serverId: String) = removeAll(listOf(serverId))
+
+    /** Delete a profile's server key and service credentials together, including unreadable ones. */
+    internal suspend fun removeAll(ids: List<String>) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            context.apiKeyDataStore.edit { prefs ->
+                ids.forEach { prefs.remove(stringPreferencesKey(it)) }
+            }
+        }
         Unit
     }
 

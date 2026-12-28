@@ -44,6 +44,7 @@ import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.AutoStatus
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.extensions.ExtensionRegistry
 import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
 import io.github.nofuturekid.nova.data.model.NotifType
@@ -108,6 +109,7 @@ class MainViewModel @Inject constructor(
     private val caps: CapabilityRepository,
     private val alertScheduler: AlertScheduler,
     private val pendingNavigation: PendingNavigation,
+    private val extensions: ExtensionRegistry = ExtensionRegistry(emptySet()),
 ) : ViewModel() {
 
     // ── Resilient action seam (triage #19, ADR-0037) ──────────────────
@@ -507,7 +509,7 @@ class MainViewModel @Inject constructor(
     fun resumeParityCheck(serverId: String?) = launchAction(serverId) { it.resumeParityCheck() }
     fun cancelParityCheck(serverId: String?) = launchAction(serverId) { it.cancelParityCheck() }
 
-    fun overviewLayout(serverId: String) = settings.overviewLayout(serverId)
+    fun extensionState(serverId: String) = settings.extensions(serverId).map(extensions::resolve)
     fun setOverviewLayout(serverId: String, layout: OverviewLayout) = viewModelScope.launch(actionExceptionHandler) {
         settings.setOverviewLayout(serverId, layout)
     }
