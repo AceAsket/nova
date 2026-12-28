@@ -61,8 +61,9 @@ release version + date and opens a fresh `[Unreleased]`.
   bell shows "9+" again instead of "9", and in the container details the image
   label and the "Volumes" tab are complete. In Russian, "Доступная версия" no
   longer breaks inside the word, and container sizes use Russian units and the
-  decimal comma. The last-check lines in Settings follow a language change at
-  once (#391).
+  decimal comma. The last-check lines and the test result in Settings follow a
+  language change at once. A long graphics card name no longer squeezes its label
+  in the VM details (#391).
 
 ## [0.1.49-beta3] - 2026-12-28
 

@@ -19,11 +19,14 @@ import io.github.nofuturekid.nova.data.model.Container
 import io.github.nofuturekid.nova.data.model.ContainerLiveStats
 import io.github.nofuturekid.nova.data.model.ContainerStatus
 import io.github.nofuturekid.nova.data.model.ContainerUpdateStatus
+import io.github.nofuturekid.nova.data.model.Vm
+import io.github.nofuturekid.nova.data.model.VmState
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.local.LayoutMode
 import io.github.nofuturekid.nova.ui.screens.container.ContainerDetailSheet
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
 import io.github.nofuturekid.nova.ui.screens.settings.SettingRow
+import io.github.nofuturekid.nova.ui.screens.vms.VmDetailSheet
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -106,6 +109,21 @@ class LargerTextTest {
 
     /** A number and its unit stay on one line. */
     private fun String.unbroken() = replace('_', '\u00A0')
+
+    // WHY: the name of a passed-through graphics card is as long as an image name and squeezed its label the same way.
+    @Test @Config(qualifiers = RUSSIAN) fun aLongGraphicsCardNameLeavesItsLabelReadable() {
+        val card = "NVIDIA GeForce RTX 4090 Founders Edition"
+        compose.setContent {
+            UnraidTheme {
+                VmDetailSheet(
+                    vm = Vm("v1", "Windows 11", VmState.Running, 4, 8, card), onDismiss = {}, onStart = {}, onResume = {},
+                    onPause = {}, onStop = {}, onForceStop = {}, onReboot = {}, onReset = {},
+                )
+            }
+        }
+        assertReadable(appResources.getString(R.string.gpu))
+        assertReadable(card)
+    }
 
     // WHY: Docker sends finished English text. The figures and GiB against GB must stay what it says.
     @Test @Config(qualifiers = RUSSIAN) fun containerSizesAreRussianInTheSheet() {

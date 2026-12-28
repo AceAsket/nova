@@ -387,6 +387,31 @@ class AlertsSectionTest {
         }
     }
 
+    // WHY (#391): the same for the result of a test. It also names the outcome, which must not stay English inside a Russian sentence.
+    @Test
+    @Config(qualifiers = "en-rUS-w432dp-h2400dp-night-400dpi")
+    fun the_test_result_follows_a_language_change_while_the_section_is_open() {
+        runBlocking {
+            settings.setServers(listOf(tower))
+            settings.setAlertSettings(AlertSettings(enabled = true))
+        }
+        probe.answer(tower.id, ProbeResult.Unreachable)
+        val vm = viewModel(scheduler())
+        show(vm)
+        waitForText("Send test notification")
+        rule.onNodeWithText("Send test notification").performClick()
+        waitForText("Test: Tower: could not be reached.")
+        try {
+            RuntimeEnvironment.setQualifiers("+ru-rRU")
+            rule.runOnUiThread {
+                rule.activity.setContent { UnraidTheme(themeMode = ThemeMode.Dark) { Column { AlertsSection(vm) } } }
+            }
+            waitForText("Проверка Tower — сервер недоступен.")
+        } finally {
+            RuntimeEnvironment.setQualifiers("+en-rUS")
+        }
+    }
+
     // WHY: the test action proves key, network, channel and tap target on a real server, so it must show
     // a real notification; and it must never write the remembered state, or a test could swallow a real
     // alert (marked as seen) or repeat one.

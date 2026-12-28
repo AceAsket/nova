@@ -178,7 +178,7 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
                         enabled = ui.canTest && !ui.testing && !ui.blocked,
                     )
                     ui.testMessage?.let {
-                        Text(it, color = t.text, style = MaterialTheme.typography.bodyMedium)
+                        Text(it(), color = t.text, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
 

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.nofuturekid.nova.data.model.Access
 import io.github.nofuturekid.nova.data.model.Vm
@@ -210,7 +211,11 @@ private fun InfoRow(key: String, value: String) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(key, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(value, color = t.text, style = MaterialTheme.typography.labelLarge)
+        Text(key, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
+        // The value takes what the label leaves: the name of a graphics card can fill the row.
+        Text(
+            value, color = t.text, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.weight(1f), textAlign = TextAlign.End,
+        )
     }
 }

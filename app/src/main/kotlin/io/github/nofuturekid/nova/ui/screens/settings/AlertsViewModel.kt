@@ -58,7 +58,8 @@ data class AlertsUi(
     /** At least one saved server can be checked, so the test action means something. */
     val canTest: Boolean = false,
     val testing: Boolean = false,
-    val testMessage: String? = null,
+    /** Words the result of the last test when it is shown, so the text follows the language. */
+    val testMessage: (() -> String)? = null,
 )
 
 /**
@@ -81,7 +82,7 @@ class AlertsViewModel @Inject constructor(
     /** The user said no to the permission request, or the switch could not be turned on. */
     private val denied = MutableStateFlow(false)
     private val testing = MutableStateFlow(false)
-    private val testMessage = MutableStateFlow<String?>(null)
+    private val testMessage = MutableStateFlow<(() -> String)?>(null)
 
     private val servers = combine(repo.serverSnapshot, repo.alertStates) { snapshot, states ->
         snapshot.servers to states
@@ -168,40 +169,40 @@ class AlertsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                appResources.getString(R.string.test_failed)
+                { appResources.getString(R.string.test_failed) }
             } finally {
                 testing.value = false
             }
         }
     }
 
-    private suspend fun runTest(): String {
+    private suspend fun runTest(): () -> String {
         val snapshot = repo.serverSnapshot.first()
         val server = snapshot.servers.firstOrNull { it.id == snapshot.activeId && it.isBackgroundCheckable() }
             ?: snapshot.servers.firstOrNull { it.isBackgroundCheckable() }
-            ?: return appResources.getString(R.string.test_no_server)
+            ?: return { appResources.getString(R.string.test_no_server) }
         if (!notifier.canPost()) {
             allowed.value = false
-            return appResources.getString(R.string.test_blocked)
+            return { appResources.getString(R.string.test_blocked) }
         }
         val result = withTimeoutOrNull(TEST_TIMEOUT_MS) { probe.probe(server, snapshot.pins[server.id]) }
             ?: ProbeResult.Unreachable
         if (result !is ProbeResult.Ok) {
-            return appResources.getString(R.string.test_result, server.name, outcomeText(result.toOutcome()).trimEnd('.'))
+            return { appResources.getString(R.string.test_result, server.name, outcomeText(result.toOutcome()).trimEnd('.')) }
         }
         val newest = result.notifications?.newestAlertOrWarning()
         if (newest == null) {
             return if (result.notifications == null) {
-                appResources.getString(R.string.test_alert_failure, server.name)
+                { appResources.getString(R.string.test_alert_failure, server.name) }
             } else {
-                appResources.getString(R.string.test_no_alerts, server.name)
+                { appResources.getString(R.string.test_no_alerts, server.name) }
             }
         }
-        if (!repo.alertSettings.first().enabled) return appResources.getString(R.string.test_cancelled)
-        val subject = newest.subject.ifBlank { newest.title }.ifBlank { appResources.getString(R.string.server_notification) }
+        if (!repo.alertSettings.first().enabled) return { appResources.getString(R.string.test_cancelled) }
+        val subject = { newest.subject.ifBlank { newest.title }.ifBlank { appResources.getString(R.string.server_notification) } }
         val ref = ServerRef(server.id, server.name)
-        val posted = notifier.post(ref, AlertEvaluation(ref, listOf(newest.toTestAlert(subject)), 0, ServerAlertState()))
-        return if (posted) appResources.getString(R.string.test_subject, subject) else appResources.getString(R.string.test_blocked_result)
+        val posted = notifier.post(ref, AlertEvaluation(ref, listOf(newest.toTestAlert(subject())), 0, ServerAlertState()))
+        return { if (posted) appResources.getString(R.string.test_subject, subject()) else appResources.getString(R.string.test_blocked_result) }
     }
 
     private data class NotificationState(
@@ -209,7 +210,7 @@ class AlertsViewModel @Inject constructor(
         val channelBlocked: Boolean,
         val denied: Boolean,
         val testing: Boolean,
-        val testMessage: String?,
+        val testMessage: (() -> String)?,
     )
 
     private companion object {
