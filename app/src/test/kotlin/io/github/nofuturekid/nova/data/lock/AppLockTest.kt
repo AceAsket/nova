@@ -1,6 +1,7 @@
 package io.github.nofuturekid.nova.data.lock
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -17,8 +18,14 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** WHY: these rules decide whether somebody holding the unlocked phone sees the servers (ADR-0052). */
+// Exercise the Android DataStore file replacement path. JVM renameTo can fail on
+// Windows when the second write replaces an existing preferences file.
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
 class AppLockTest {
     @get:Rule val stallWatch = StallWatch()
     @get:Rule val folder = TemporaryFolder()
