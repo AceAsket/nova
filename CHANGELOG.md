@@ -44,7 +44,8 @@ release version + date and opens a fresh `[Unreleased]`.
 - **A certificate that Android does not trust is explained** — testing a remote
   address with such a certificate showed a technical message in English. NOVA now
   says what is wrong, in the tabs as well, and the alert check reports a
-  certificate problem instead of "could not be reached" (#391).
+  certificate problem instead of "could not be reached" (#391). A button such as
+  Stop or Restart says it too, instead of "can't reach the server" (#393).
 ### Added
 
 - **Shares and parity history in the Array tab** — two sections below the disks.

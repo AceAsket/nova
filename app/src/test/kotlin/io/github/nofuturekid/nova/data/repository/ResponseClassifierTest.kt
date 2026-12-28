@@ -280,9 +280,22 @@ class ResponseClassifierTest {
         )
     }
 
-    // WHY (#393): the snackbar of a failed action showed the raw certificate exception.
-    @Test fun aCertificateProblem_failsAnAction_withoutTechnicalText() {
-        val e = ApolloNetworkException("TLS", platformCause = CertificateChangedException("OLD", "NEW"))
-        assertEquals("can't reach the server", actionFailure(e))
+    // WHY (#393): the snackbar of a failed action showed the raw certificate exception, later "can't reach the
+    // server". Neither says what to do; the tabs and the connection test do, so the action uses their text.
+    @Test fun aCertificateProblem_failsAnAction_withTheTextOfTheTabs() {
+        for (own in listOf(CertificateChangedException("OLD", "NEW"), CertificateUntrustedException("NEW"))) {
+            assertEquals(
+                "certificate not trusted — confirm it to connect",
+                actionFailure(ApolloNetworkException("TLS", platformCause = own)),
+            )
+        }
+        val android = javax.net.ssl.SSLHandshakeException("handshake").apply {
+            initCause(java.security.cert.CertPathValidatorException("Trust anchor for certification path not found."))
+        }
+        assertEquals(
+            "this device does not trust the server's certificate, or it was issued for another address. " +
+                "A self-signed certificate works only for the local address.",
+            actionFailure(ApolloNetworkException("TLS", platformCause = android)),
+        )
     }
 }

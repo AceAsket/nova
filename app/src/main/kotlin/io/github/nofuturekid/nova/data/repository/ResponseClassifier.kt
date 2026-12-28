@@ -286,7 +286,9 @@ fun checkActionResponse(
     operationName: String? = null,
 ) {
     when (val c = classifyResponse(exception, hasErrors, errorMessage, dataIsNull = false)) {
-        is RespClass.Cert -> throw ActionFailedException(appResources.getString(R.string.action_unreachable), exception)
+        is RespClass.Cert -> throw ActionFailedException(
+            appResources.getString(R.string.cert_untrusted).replaceFirstChar { it.lowercase() }, exception,
+        )
         is RespClass.Failed -> {
             val refusal = if (exception == null) actionRefusalMessage(errors, operationName) else null
             throw ActionFailedException(
@@ -297,7 +299,9 @@ fun checkActionResponse(
                             exception.plainMessage()!!.replaceFirstChar { it.lowercase() }
                         else -> appResources.getString(R.string.action_http, exception.statusCode)
                     }
-                    is ApolloNetworkException -> appResources.getString(R.string.action_unreachable)
+                    is ApolloNetworkException ->
+                        if (exception.isCertificateRefused()) exception.plainMessage()!!.replaceFirstChar { it.lowercase() }
+                        else appResources.getString(R.string.action_unreachable)
                     else -> exception?.plainMessage()?.replaceFirstChar { it.lowercase() } ?: c.message
                 },
                 exception,
