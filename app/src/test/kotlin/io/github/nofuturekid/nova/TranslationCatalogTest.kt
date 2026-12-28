@@ -17,7 +17,9 @@ class TranslationCatalogTest {
         (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
 
     private fun catalog(folder: String): Map<String, Element> {
-        val entries = parser.parse(res.resolve("$folder/strings.xml")).documentElement.children()
+        val entries = res.resolve(folder).listFiles().orEmpty()
+            .filter { it.name == "strings.xml" || it.name.startsWith("extensions") && it.extension == "xml" }
+            .flatMap { parser.parse(it).documentElement.children() }
             .filterNot { it.getAttribute("translatable") == "false" }
         val index = entries.associateBy { it.tagName + "/" + it.getAttribute("name") }
         assertEquals("Duplicate keys in $folder", entries.size, index.size)

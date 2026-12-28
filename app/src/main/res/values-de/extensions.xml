@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extensions_title">Erweiterungen</string>
+    <string name="ext_manage_hint">Zusätzliche Karten für diesen Server verwalten</string>
+    <string name="ext_enabled">%1$s · %2$d von %3$d aktiv</string>
+    <string name="ext_hint">Aktive Karten erscheinen in der Übersicht. Dort kannst du sie verschieben oder ausblenden.</string>
+    <string name="ext_hidden">In der Übersicht ausgeblendet. Zum Anzeigen aus- und wieder einschalten.</string>
+    <string name="ext_write_error">Änderungen für diesen Server konnten nicht gespeichert werden.</string>
+</resources>

@@ -366,6 +366,11 @@
     <string name="operation_running">LÄUFT</string>
     <string name="operation_success">ERFOLGREICH</string>
     <string name="overview">Übersicht</string>
+    <string name="overview_customize">Übersicht anpassen</string>
+    <string name="overview_down">%1$s nach unten verschieben</string>
+    <string name="overview_hint">Ziehe die Karten oder nutze die Pfeile. Mindestens eine Karte muss sichtbar bleiben. Die Änderungen gelten nur für diesen Server.</string>
+    <string name="overview_reset">Standard wiederherstellen</string>
+    <string name="overview_up">%1$s nach oben verschieben</string>
     <string name="parity">Parität</string>
     <string name="parity_cancelled">Abgebrochen</string>
     <string name="parity_completed">Abgeschlossen</string>

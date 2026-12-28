@@ -11,6 +11,14 @@ import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ErrorReason
+import io.github.nofuturekid.nova.data.model.OverviewCard
+import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.extensions.ExtensionActions
+import io.github.nofuturekid.nova.extensions.ExtensionData
+import io.github.nofuturekid.nova.extensions.ExtensionEntry
+import io.github.nofuturekid.nova.extensions.ExtensionHost
+import io.github.nofuturekid.nova.extensions.ExtensionState
+import io.github.nofuturekid.nova.extensions.NovaExtension
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import org.junit.Assert.assertEquals
@@ -41,6 +49,29 @@ class OverviewFailureTest {
 
     private fun show(content: @Composable () -> Unit) =
         rule.setContent { UnraidTheme(themeMode = ThemeMode.Dark) { content() } }
+
+    @Test fun anExtensionCanReportAnInterruptionOnTheErrorPage() {
+        val card = object : NovaExtension {
+            override val id = "test"
+            override val titleRes = android.R.string.ok
+            override val descriptionRes = android.R.string.ok
+            @Composable override fun Card(data: ExtensionData, actions: ExtensionActions) = Unit
+            @Composable override fun Observe(data: ExtensionData) {
+                androidx.compose.material3.Text("Batch interrupted")
+            }
+        }
+        val entry = ExtensionEntry.Native(card)
+        val active = mapOf(OverviewCard.extension(card.id) to entry)
+        val host = ExtensionHost(
+            ExtensionState(listOf(entry), active, OverviewLayout()),
+            ExtensionData("server", false), ExtensionActions(), {},
+        )
+        val failure = error(ErrorReason.KeyRejected)
+        show {
+            OverviewTab(failure, failure, failure, failure, failure, null, {}, extensions = host)
+        }
+        rule.onNodeWithText("Batch interrupted").assertIsDisplayed()
+    }
 
     private fun overview(
         info: DomainState<io.github.nofuturekid.nova.data.model.ServerInfo>,

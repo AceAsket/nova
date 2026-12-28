@@ -15,6 +15,10 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+### Added
+
+- Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top.
+
 ## [0.1.49] - 2026-12-28
 
 NOVA can now tell you about problems while it is closed, protect itself with your fingerprint or PIN, and choose between the local and the remote address of your server. It speaks German and Russian, shows your shares and the parity history, says why something could not be loaded, and has a demo mode to try it without a server. Alerts, the app lock and, if you already use NOVA, the automatic address are off until you switch them on.

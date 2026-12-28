@@ -43,6 +43,8 @@ import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.AutoStatus
 import io.github.nofuturekid.nova.data.model.ConnectionMode
+import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.extensions.ExtensionRegistry
 import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
 import io.github.nofuturekid.nova.data.model.NotifType
@@ -106,6 +108,7 @@ class MainViewModel @Inject constructor(
     private val caps: CapabilityRepository,
     private val alertScheduler: AlertScheduler,
     private val pendingNavigation: PendingNavigation,
+    private val extensions: ExtensionRegistry = ExtensionRegistry(emptySet()),
 ) : ViewModel() {
 
     // ── Resilient action seam (triage #19, ADR-0037) ──────────────────
@@ -176,7 +179,7 @@ class MainViewModel @Inject constructor(
 
     // kotlinx combine has typed overloads only up to 5 flows; fold the
     // three per-view layout flows into one Triple so the outer combine
-    // stays at 4 args.
+    // stays at 5 args.
     private val layoutModes: kotlinx.coroutines.flow.Flow<Triple<LayoutMode, LayoutMode, LayoutMode>> =
         combine(settings.dockerView, settings.vmsView, settings.arrayView) { d, v, a -> Triple(d, v, a) }
 
@@ -186,7 +189,9 @@ class MainViewModel @Inject constructor(
         settings.settings,
         layoutModes,
     ) { active, connection, s, layouts ->
-        MainUi(active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto)
+        MainUi(
+            active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto,
+        )
     }
         .stateIn(
             scope = viewModelScope,
@@ -500,6 +505,12 @@ class MainViewModel @Inject constructor(
     fun pauseParityCheck(serverId: String?)  = launchAction(serverId) { it.pauseParityCheck() }
     fun resumeParityCheck(serverId: String?) = launchAction(serverId) { it.resumeParityCheck() }
     fun cancelParityCheck(serverId: String?) = launchAction(serverId) { it.cancelParityCheck() }
+
+    val hasExtensions get() = extensions.hasCatalog
+    fun extensionState(serverId: String) = settings.extensions(serverId).map(extensions::resolve)
+    fun setOverviewLayout(serverId: String, layout: OverviewLayout) = viewModelScope.launch(actionExceptionHandler) {
+        settings.setOverviewLayout(serverId, layout)
+    }
 
     fun setDockerView(view: LayoutMode) = viewModelScope.launch { settings.setDockerView(view) }
     fun setVmsView(view: LayoutMode)    = viewModelScope.launch { settings.setVmsView(view) }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extensions_title">Extensions</string>
+    <string name="ext_manage_hint">Manage extra cards for this server</string>
+    <string name="ext_enabled">%1$s · Enabled %2$d of %3$d</string>
+    <string name="ext_hint">Enabled cards appear on Overview. Use Customize overview to move or hide them.</string>
+    <string name="ext_hidden">Hidden on Overview. Turn off and on to show again.</string>
+    <string name="ext_write_error">Could not save changes for this server.</string>
+</resources>

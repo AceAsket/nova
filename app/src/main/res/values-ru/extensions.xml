@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extensions_title">Расширения</string>
+    <string name="ext_manage_hint">Дополнительные карточки для этого сервера</string>
+    <string name="ext_enabled">%1$s · Включено %2$d из %3$d</string>
+    <string name="ext_hint">Карточки появятся в обзоре. Нажмите «Настроить обзор», чтобы переместить или скрыть их.</string>
+    <string name="ext_hidden">Скрыто в обзоре. Чтобы показать, выключите и снова включите.</string>
+    <string name="ext_write_error">Не удалось сохранить изменения для этого сервера.</string>
+</resources>
