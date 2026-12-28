@@ -27,6 +27,7 @@ import io.github.nofuturekid.nova.data.alerts.AlertNotifier
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.alerts.PendingNavigation
 import io.github.nofuturekid.nova.data.alerts.SettingsAlertStateStore
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.api.ApolloClientFactory
 import io.github.nofuturekid.nova.data.api.TlsTrust
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
@@ -84,6 +85,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "en-rUS-w432dp-h1600dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ServerSwitchFiguresTest {
+    @get:Rule val stallWatch = StallWatch()
     @get:Rule val compose = createComposeRule()
 
     // Both keys are needed: a server entry without one never gets as far as a request.

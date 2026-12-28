@@ -15,6 +15,7 @@ import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.alerts.NavigationRequest
 import io.github.nofuturekid.nova.data.alerts.PendingNavigation
 import io.github.nofuturekid.nova.data.alerts.SettingsAlertStateStore
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.api.ApolloClientFactory
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.demo.DemoUnraid
@@ -43,6 +44,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class AlertTapOpensUnreadTest {
+    @get:Rule val stallWatch = StallWatch()
     @get:Rule val compose = createComposeRule()
 
     /**

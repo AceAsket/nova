@@ -11,6 +11,7 @@ import com.apollographql.apollo.network.http.HttpEngine
 import io.github.nofuturekid.nova.data.alerts.AlertNotifier
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.alerts.SettingsAlertStateStore
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.api.ApolloClientFactory
 import io.github.nofuturekid.nova.data.api.CertificateUntrustedException
 import io.github.nofuturekid.nova.data.api.TlsTrust
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -41,6 +43,8 @@ import java.io.IOException
 @Config(sdk = [35])
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectionCheckTest {
+    @get:Rule val stallWatch = StallWatch()
+
     private var started = 0
 
     private fun withForm(check: TestScope.(AddEditServerViewModel) -> Unit) = runTest {

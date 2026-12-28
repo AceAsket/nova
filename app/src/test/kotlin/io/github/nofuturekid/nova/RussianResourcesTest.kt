@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.AlertNotifier
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.alerts.SettingsAlertStateStore
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.alerts.foldedSummaryText
 import io.github.nofuturekid.nova.data.api.ApolloClientFactory
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
@@ -40,6 +41,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "ru-rRU-w360dp-h720dp")
 class RussianResourcesTest {
+    @get:Rule val stallWatch = StallWatch()
     @get:Rule val compose = createComposeRule()
 
     @Test fun firstLaunchUsesRussian() {
