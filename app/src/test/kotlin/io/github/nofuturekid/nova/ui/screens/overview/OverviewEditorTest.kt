@@ -16,7 +16,9 @@ import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.model.OverviewCard
 import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.data.model.ParityCheck
 import io.github.nofuturekid.nova.data.repository.DomainState
+import io.github.nofuturekid.nova.ui.theme.Density
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,6 +60,31 @@ class OverviewEditorTest {
         rule.onNodeWithText("Restore defaults").performScrollTo().performClick()
         rule.onNodeWithText("Save").performClick()
         rule.runOnIdle { assertEquals(OverviewLayout(), saved) }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-w640dp-h1024dp-port-400dpi")
+    fun portraitTabletFitsTwoColumnsAndShowsParityProgressInRussian() {
+        rule.setContent {
+            UnraidTheme(density = Density.Spacious) {
+                OverviewTab(
+                    infoState = DomainState.Content(DemoFixtures.info),
+                    arrayState = DomainState.Content(DemoFixtures.array.copy(
+                        state = ArrayState.Parity, parity = ParityCheck(0.42f, 187.0, paused = true),
+                    )),
+                    metricsState = DomainState.Loading, dockerState = DomainState.Loading, vmsState = DomainState.Loading,
+                    server = null, onAddServer = {}, layout = OverviewLayout(),
+                )
+            }
+        }
+        val array = rule.onNodeWithText("Массив").getBoundsInRoot()
+        val cpu = rule.onNodeWithText("ЦП").getBoundsInRoot()
+        val memory = rule.onNodeWithText("Память").getBoundsInRoot()
+        val network = rule.onNodeWithText("Сеть").getBoundsInRoot()
+        assertTrue(array.right < cpu.left && cpu.top < memory.top)
+        assertTrue(memory.top == network.top && memory.right < network.left)
+        rule.onNodeWithText("Операция с чётностью приостановлена").assertIsDisplayed()
+        rule.onNodeWithText("42% · 187 МБ/с").assertIsDisplayed()
     }
 
     @Test
