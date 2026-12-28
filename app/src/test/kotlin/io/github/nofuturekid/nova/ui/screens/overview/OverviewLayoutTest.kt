@@ -46,11 +46,23 @@ class OverviewLayoutTest {
 
     @Test fun narrowWindowsAndLargerFontsReduceTheColumnCount() {
         assertEquals(1, overviewColumns(390f, 1f, 12f))
-        assertEquals(1, overviewColumns(640f, 1f, 12f))
+        assertEquals(1, overviewColumns(587f, 1f, 12f))
+        assertEquals(2, overviewColumns(588f, 1f, 12f))
+        assertEquals(2, overviewColumns(640f, 1f, 12f))
         assertEquals(2, overviewColumns(800f, 1f, 12f))
         assertEquals(1, overviewColumns(800f, 1.4f, 12f))
+        assertEquals(2, overviewColumns(983f, 1f, 12f))
+        assertEquals(3, overviewColumns(984f, 1f, 12f))
         assertEquals(3, overviewColumns(1200f, 1f, 12f))
         assertEquals(3, overviewColumns(1920f, 1f, 12f))
+    }
+
+    @Test fun tabletPortraitFitsTwoColumnsAtEveryDensityAndHonoursLargerText() {
+        assertEquals(2, overviewColumns(640f - 2 * 12f, 1f, 8f))
+        assertEquals(2, overviewColumns(640f - 2 * 16f, 1f, 11f))
+        assertEquals(2, overviewColumns(640f - 2 * 22f, 1f, 15f))
+        assertEquals(1, overviewColumns(640f - 2 * 16f, 1.3f, 11f))
+        assertEquals(3, overviewColumns(1024f - 2 * 16f, 1f, 11f))
     }
 
     @Test fun restartResetAndDeleteAreIsolatedByServerId() = runBlocking {

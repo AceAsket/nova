@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.nofuturekid.nova.data.model.ArrayInfo
@@ -296,9 +298,17 @@ private fun OverviewContent(
                                 .border(1.dp, t.info.copy(alpha = UnraidAlpha.softBorder), RoundedCornerShape(10.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
-                            Row {
-                                Text(if (p.paused) res.getString(R.string.parity_paused_label) else res.getString(R.string.parity_running_label), color = t.info, style = MaterialTheme.typography.labelMedium)
-                                Spacer(Modifier.weight(1f))
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    res.getString(if (p.paused) R.string.parity_paused_label else R.string.parity_running_label),
+                                    modifier = Modifier.padding(end = 8.dp),
+                                    color = t.info,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
                                 Text(
                                     res.getString(R.string.parity_progress, (p.progress * 100).toInt(), p.speedMbps),
                                     color = t.info,
@@ -409,10 +419,16 @@ private fun OverviewContent(
     }
 }
 
-/** Keep the phone's two compact counts together when adjacent. All other cards
- * get at least 320 dp, scaled up for readers using larger text. */
-internal fun overviewColumns(widthDp: Float, fontScale: Float, gapDp: Float): Int =
-    ((widthDp + gapDp) / (320f * fontScale.coerceAtLeast(1f) + gapDp)).toInt().coerceIn(1, 3)
+/** Width excludes screen padding. Two cards fit a 640 dp portrait tablet even
+ * with spacious padding. Keep the wider minimum for a third column. */
+internal fun overviewColumns(widthDp: Float, fontScale: Float, gapDp: Float): Int {
+    val scale = fontScale.coerceAtLeast(1f)
+    return when {
+        widthDp >= 3 * 320f * scale + 2 * gapDp -> 3
+        widthDp >= 2 * 288f * scale + gapDp -> 2
+        else -> 1
+    }
+}
 
 @Composable
 private fun OverviewGrid(
@@ -557,8 +573,11 @@ private fun InfoRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             icon()
-            Text(label, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text(value, color = t.text, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMono))
+            Text(label, color = t.muted, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                value, color = t.text, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMono),
+                modifier = Modifier.weight(1f), textAlign = TextAlign.End,
+            )
         }
         if (!last) HorizontalDivider(color = t.border)
     }
