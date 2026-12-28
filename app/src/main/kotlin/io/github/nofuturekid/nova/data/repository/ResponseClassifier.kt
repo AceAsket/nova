@@ -228,7 +228,7 @@ internal fun Throwable.plainMessage(): String? = when (this) {
     is ApolloHttpException -> redirectMessage() ?: statusMessage()
     is ApolloNetworkException -> connectionMessage()
     // What is left are answers Apollo could not parse, for example a login page with status 200.
-    is ApolloException -> appResources.getString(R.string.connection_broken)
+    is ApolloException -> appResources.getString(R.string.answer_unreadable)
     else -> null
 }
 

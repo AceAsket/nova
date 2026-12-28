@@ -275,7 +275,7 @@ class ResponseClassifierTest {
     // WHY (#393): a web page instead of an answer is Apollo's "Malformed JSON at path []".
     @Test fun anUnreadableAnswer_failsAnAction_withoutTechnicalText() {
         assertEquals(
-            "the connection broke off, or the server's answer could not be read. Try again.",
+            "something answered at this address, but not with data NOVA can read. A login page in front of the server can be the cause.",
             actionFailure(com.apollographql.apollo.exception.JsonEncodingException("Malformed JSON at path []")),
         )
     }

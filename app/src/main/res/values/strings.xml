@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="answer_unreadable">Something answered at this address, but not with data NOVA can read. A login page in front of the server can be the cause.</string>
     <string name="app_name" translatable="false">NOVA</string>
     <string name="about">About</string>
     <string name="accent">Accent</string>

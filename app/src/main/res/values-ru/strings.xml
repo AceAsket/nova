@@ -30,6 +30,7 @@
     <string name="all_healthy">Всё в норме</string>
     <string name="all_normal">Всё в норме</string>
     <string name="allow_notifications">Сначала разрешите уведомления NOVA в настройках Android, затем включите оповещения здесь.</string>
+    <string name="answer_unreadable">По этому адресу пришёл ответ, но NOVA не может его прочитать. Причиной может быть страница входа перед сервером.</string>
     <string name="api">API</string>
     <string name="api_key">API-ключ</string>
     <string name="api_modules">Модули Unraid API</string>
