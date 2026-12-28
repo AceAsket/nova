@@ -144,8 +144,22 @@ class ServerSheetScrollTest {
         assertEquals("Renamed", storedName())
     }
 
-    @Test fun deleteIsReachableAndDeletes() {
+    private fun inDialog(title: String, label: String) =
+        compose.onNode(hasText(label) and hasAnyAncestor(isDialog() and hasAnyDescendant(hasText(title))))
+
+    // WHY (#392): Delete sits where a scrolling finger lands, and it takes the API key with it. The question
+    // names the stored server, not what was typed into the name field meanwhile.
+    @Test fun deleteIsReachableAndDeletesOnlyAfterAConfirmation() {
+        compose.runOnIdle { form.setName("Renamed") }
         button("Delete").performScrollTo().assertIsDisplayed().performClick()
+        button("Delete Tower?").assertIsDisplayed()
+        inDialog("Delete Tower?", "Cancel").performClick()
+        button("Delete Tower?").assertDoesNotExist()
+        assertFalse(deleted)
+        assertEquals("Tower", storedName())
+
+        button("Delete").performScrollTo().performClick()
+        inDialog("Delete Tower?", "Delete").performClick()
         until { deleted }
         assertNull(storedName())
     }
@@ -221,7 +235,7 @@ class ServerSheetScrollTest {
         waysToClose.getValue(way)()
         button("Discard changes?").assertIsDisplayed()
         assertFalse("$way closed the form without asking", dismissed)
-        compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog() and hasAnyDescendant(hasText("Discard changes?")))).performClick()
+        inDialog("Discard changes?", "Cancel").performClick()
         button("Discard changes?").assertDoesNotExist()
         assertStillEditing()
         waysToClose.getValue(way)()

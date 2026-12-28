@@ -136,6 +136,8 @@
     <string name="delete_notification">Удалить уведомление</string>
     <string name="delete_notification_body">Уведомление «%1$s» будет удалено без возможности восстановления.</string>
     <string name="delete_notification_title">Удалить уведомление?</string>
+    <string name="delete_server_body">Запись о сервере и его API-ключ будут удалены из NOVA. На самом сервере ничего не изменится.</string>
+    <string name="delete_server_title">Удалить %1$s?</string>
     <string name="demo">Демо</string>
     <string name="demo_array_message">Дисков с ошибками чтения в массиве нет.</string>
     <string name="demo_array_subject">Уведомление [TOWER] — массив снова в норме</string>

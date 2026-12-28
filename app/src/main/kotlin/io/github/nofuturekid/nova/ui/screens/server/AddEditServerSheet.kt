@@ -364,6 +364,7 @@ fun AddEditServerSheet(
     // re-runs exactly once per open with the freshly-passed server.
     LaunchedEffect(Unit) { vm.load(server) }
     val state by vm.state.collectAsState()
+    var askDelete by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }
     val requestClose = { if (vm.hasUnsavedChanges()) askDiscard = true else onDismiss() }
     // A tap beside the sheet asks here before it hides the sheet.
@@ -554,7 +555,7 @@ fun AddEditServerSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (server != null) {
                     UnraidButton(
-                        onClick = { vm.delete(onDeleted) },
+                        onClick = { askDelete = true },
                         label = res.getString(R.string.delete),
                         variant = BtnVariant.Tonal,
                         tone = Tone.Danger,
@@ -580,6 +581,18 @@ fun AddEditServerSheet(
                 )
             }
             Spacer(Modifier.height(24.dp))
+
+            ConfirmDialog(
+                request = if (askDelete && server != null) ConfirmRequest(
+                    title = res.getString(R.string.delete_server_title, server.name),
+                    body = res.getString(R.string.delete_server_body),
+                    confirmLabel = res.getString(R.string.delete),
+                    tone = Tone.Danger,
+                    icon = { UC.Trash(22.dp, t.danger) },
+                    onConfirm = { askDelete = false; vm.delete(onDeleted) },
+                ) else null,
+                onDismiss = { askDelete = false },
+            )
 
             ConfirmDialog(
                 request = if (askDiscard) ConfirmRequest(

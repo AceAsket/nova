@@ -137,6 +137,8 @@
     <string name="delete_notification">Delete notification</string>
     <string name="delete_notification_body">\"%1$s\" will be permanently deleted.</string>
     <string name="delete_notification_title">Delete notification?</string>
+    <string name="delete_server_body">The server entry and its API key are removed from NOVA. Nothing changes on the server itself.</string>
+    <string name="delete_server_title">Delete %1$s?</string>
     <string name="demo">Demo</string>
     <string name="demo_array_message">Array has 0 disks with read errors.</string>
     <string name="demo_array_subject">Notice [TOWER] - Array turned good</string>

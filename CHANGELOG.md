@@ -54,6 +54,9 @@ release version + date and opens a fresh `[Unreleased]`.
   The field is now a password field, also while the key is visible. Pasting still
   works (#389).
 
+- **Deleting a server asks first** — "Delete" in the server form removed the
+  entry and its API key at once. It now asks, and names the server (#392).
+
 ## [0.1.49-beta3] - 2026-12-28
 
 Beta: the third beta of the 0.1.49 cycle. It adds a Russian interface and fixes what the device test of beta2 found. Please look at these on a real phone. Edit a server with both addresses filled in and scroll to Save and Delete, also with the keyboard open. Switch to a server that is offline: the Overview must not show figures of the one before. Tap an alert while the notifications are open on "Archived". With a rejected API key, the settings icon must stay in the top bar. If you read Russian, set the phone to Russian and look for texts that are cut off.
