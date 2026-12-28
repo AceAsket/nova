@@ -468,7 +468,7 @@
     <string name="standby">В ожидании</string>
     <string name="start">Запустить</string>
     <string name="start_array">Запустить массив</string>
-    <string name="start_array_body">Все назначенные диски раскрутятся, и данные чётности будут считаться действительными.</string>
+    <string name="start_array_body">Все назначенные диски раскрутятся. Общие папки, контейнеры и ВМ снова станут доступны.</string>
     <string name="start_array_title">Запустить массив?</string>
     <string name="start_named">Запустить %1$s</string>
     <string name="started">Запущен</string>

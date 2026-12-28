@@ -469,7 +469,7 @@
     <string name="standby">Standby</string>
     <string name="start">Start</string>
     <string name="start_array">Start array</string>
-    <string name="start_array_body">All assigned disks will spin up and parity will become valid.</string>
+    <string name="start_array_body">All assigned disks will spin up, and shares, containers and VMs become available again.</string>
     <string name="start_array_title">Start the array?</string>
     <string name="start_named">Start %1$s</string>
     <string name="started">Started</string>

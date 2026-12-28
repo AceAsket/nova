@@ -468,7 +468,7 @@
     <string name="standby">Standby</string>
     <string name="start">Starten</string>
     <string name="start_array">Array starten</string>
-    <string name="start_array_body">Alle zugewiesenen Laufwerke laufen an, und die Parität wird gültig.</string>
+    <string name="start_array_body">Alle zugewiesenen Laufwerke laufen an. Freigaben, Container und VMs sind danach wieder verfügbar.</string>
     <string name="start_array_title">Array starten?</string>
     <string name="start_named">%1$s starten</string>
     <string name="started">Gestartet</string>
