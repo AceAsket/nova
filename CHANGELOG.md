@@ -20,6 +20,7 @@ release version + date and opens a fresh `[Unreleased]`.
 - Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top.
 - **Docker favorites** — Star containers and filter by favorites in any Docker view.
   Favorites stay on this device, separate for each server, and survive container updates.
+- **Wake-on-LAN** — In the server list, save a server’s Ethernet MAC address and send a wake packet when you are on the same local network. Saving the address alone sends nothing.
 
 ## [0.1.49] - 2026-12-28
 
