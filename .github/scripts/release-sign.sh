@@ -25,7 +25,7 @@
 # release-verify-apk.sh does that, unchanged, right after this script.
 #
 # Optional env: BUILD_TOOLS_DIR (overrides the lookup of the highest
-# $ANDROID_HOME/build-tools/*/, local testing).
+# $ANDROID_HOME/build-tools/*/; release-build-tools.sh sets it).
 set -euo pipefail
 
 # stderr, not stdout: fail() also runs inside $(...) (build_tools, entry_list),

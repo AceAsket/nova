@@ -18,7 +18,7 @@
 #   EXPECTED_CERT_SHA256_OVERRIDE
 #                          optional, rehearsal only: replaces the pinned signer
 #                          digest below (ci.yml signs with a throwaway key);
-#                          never set in release.yml
+#                          refused outside ci.yml
 set -euo pipefail
 
 fail() { echo "::error::Bundle verify: $*" >&2; exit 1; }
@@ -32,8 +32,14 @@ EXPECTED_CERT_SHA256="0fdeb5f5c4cf74828b1f33795d3fd75ed49ed16a197afe2ae74d782d2f
 
 # Rehearsal only (ci.yml): the PR run signs the bundle with a throwaway key and
 # sets EXPECTED_CERT_SHA256_OVERRIDE to that key's certificate digest, so every
-# other check runs against the real script. release.yml never sets it.
+# other check runs against the real script. release.yml never sets it, and it is
+# refused in any other workflow.
 if [ -n "${EXPECTED_CERT_SHA256_OVERRIDE:-}" ]; then
+  # Fail closed: only a run of ci.yml may replace the pinned digest. GitHub sets
+  # GITHUB_WORKFLOW_REF itself (<owner>/<repo>/<workflow file>@<ref>), so a run of
+  # release.yml, or any caller without it, stops here instead of being weakened.
+  [[ "${GITHUB_WORKFLOW_REF:-}" =~ ^[^/@]+/[^/@]+/\.github/workflows/ci\.yml@ ]] \
+    || fail "EXPECTED_CERT_SHA256_OVERRIDE is accepted only in a run of ci.yml, not in '${GITHUB_WORKFLOW_REF:-no workflow}'."
   EXPECTED_CERT_SHA256=$(printf '%s' "$EXPECTED_CERT_SHA256_OVERRIDE" | tr 'A-F' 'a-f')
   [[ "$EXPECTED_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "EXPECTED_CERT_SHA256_OVERRIDE is not a 64-digit hexadecimal SHA-256."
   echo "::warning::REHEARSAL ONLY: EXPECTED_CERT_SHA256_OVERRIDE is set; the signer is compared with $EXPECTED_CERT_SHA256, NOT with the pinned upload key. A release run must never see this."

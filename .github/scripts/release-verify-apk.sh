@@ -13,10 +13,10 @@
 #   EXPECTED_PACKAGE      optional, default io.github.nofuturekid.nova (the `direct` flavor
 #                         sets no applicationIdSuffix; verified on the v0.1.41 APK)
 #   ANDROID_HOME / ANDROID_SDK_ROOT  SDK root; highest build-tools/*/ is used
-#   BUILD_TOOLS_DIR       optional, overrides the build-tools lookup (local testing)
+#   BUILD_TOOLS_DIR       optional, overrides the build-tools lookup (release-build-tools.sh sets it)
 #   EXPECTED_CERT_SHA256_OVERRIDE
 #                         optional, rehearsal only: replaces the pinned signer digest below
-#                         (ci.yml signs with a throwaway key); never set in release.yml
+#                         (ci.yml signs with a throwaway key); refused outside ci.yml
 set -euo pipefail
 
 fail() { echo "::error::APK verify: $*"; exit 1; }
@@ -30,9 +30,15 @@ EXPECTED_CERT_SHA256="9f86baa17c1208004d9284e99597f77276c77301b06340b10075c79315
 # Rehearsal only (ci.yml, job build-release): the pull request run signs the APK
 # with a throwaway key and sets EXPECTED_CERT_SHA256_OVERRIDE to that key's
 # certificate digest, so every other check runs against the real script.
-# release.yml never sets it, so the production path keeps the pinned digest
-# above. The override is announced loudly whenever it is in effect.
+# release.yml never sets it, and it is refused in any other workflow, so the
+# production path keeps the pinned digest above. The override is announced
+# loudly whenever it is in effect.
 if [ -n "${EXPECTED_CERT_SHA256_OVERRIDE:-}" ]; then
+  # Fail closed: only a run of ci.yml may replace the pinned digest. GitHub sets
+  # GITHUB_WORKFLOW_REF itself (<owner>/<repo>/<workflow file>@<ref>), so a run of
+  # release.yml, or any caller without it, stops here instead of being weakened.
+  [[ "${GITHUB_WORKFLOW_REF:-}" =~ ^[^/@]+/[^/@]+/\.github/workflows/ci\.yml@ ]] \
+    || fail "EXPECTED_CERT_SHA256_OVERRIDE is accepted only in a run of ci.yml, not in '${GITHUB_WORKFLOW_REF:-no workflow}'."
   EXPECTED_CERT_SHA256=$(printf '%s' "$EXPECTED_CERT_SHA256_OVERRIDE" | tr 'A-F' 'a-f')
   [[ "$EXPECTED_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "EXPECTED_CERT_SHA256_OVERRIDE is not a 64-digit hexadecimal SHA-256."
   echo "::warning::REHEARSAL ONLY: EXPECTED_CERT_SHA256_OVERRIDE is set; the signer is compared with $EXPECTED_CERT_SHA256, NOT with the pinned release key. A release run must never see this."

@@ -361,6 +361,10 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+      # The same pinned build-tools as release.yml, for the two rehearsals below.
+      - name: Select the pinned Android build-tools
+        run: .github/scripts/release-build-tools.sh >> "$GITHUB_ENV"
+
       # Rehearsal of the sign job of release.yml (issue #253), on this run's own
       # `direct` release APK. release-sign.sh and release-verify-apk.sh are called
       # exactly as release.yml calls them (same env inputs), but with a keystore
@@ -369,8 +373,11 @@ jobs:
       # the end of the step. Every check of both scripts runs, except that the
       # signer is compared with the throwaway certificate instead of the pinned
       # release certificate, through the one override
-      # EXPECTED_CERT_SHA256_OVERRIDE (release.yml never sets it; the script
-      # prints a warning whenever it is in effect). The result is not uploaded.
+      # EXPECTED_CERT_SHA256_OVERRIDE (the script refuses it in any workflow but
+      # this one and prints a warning whenever it is in effect). A script that
+      # accepts everything would pass that, so the same file must also be refused:
+      # without the override (it does not carry the release key), for another tag,
+      # and with the override in a run of release.yml. The result is not uploaded.
       # The variables are exported only inside this step, so the "no signing
       # variable in this job" check of the first step is unaffected.
       - name: Rehearse release signing and verification (throwaway key)
@@ -408,17 +415,34 @@ jobs:
 
           .github/scripts/release-sign.sh sign "$IN" "$REH/signed/$(basename "$IN")"
 
-          APK=$(find "$REH/signed" -maxdepth 1 -name '*.apk') \
-            TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" \
-            EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
-            .github/scripts/release-verify-apk.sh
+          SIGNED=$(find "$REH/signed" -maxdepth 1 -name '*.apk')
+          verify() { # $@ = more environment for the script
+            env APK="$SIGNED" TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" "$@" \
+              .github/scripts/release-verify-apk.sh
+          }
+          refuses() { # $1 = text the refusal must contain, rest = environment
+            local want="$1" out
+            shift
+            if out=$(verify "$@" 2>&1) || ! grep -qF -- "$want" <<<"$out"; then
+              printf '%s\n' "$out"
+              echo "::error::release-verify-apk.sh did not refuse with \"$want\"."
+              exit 1
+            fi
+            echo "ok: refused as it must be ($want)"
+          }
+          verify EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256"
+          refuses "expected the pinned release key"
+          refuses "but the tag is v0.0.0" EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" TAG=v0.0.0
+          refuses "accepted only in a run of ci.yml" EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
+            GITHUB_WORKFLOW_REF="$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$VNAME"
 
       # Rehearsal of the sign-bundle job of release.yml, on this run's own
       # store bundle. release-sign-bundle.sh and release-verify-bundle.sh run
       # exactly as release.yml runs them, but with a throwaway key generated
       # here with keytool: no repository or environment secret is read. The
       # signer is compared with the throwaway certificate through
-      # EXPECTED_CERT_SHA256_OVERRIDE. bundletool is fetched here (it is not
+      # EXPECTED_CERT_SHA256_OVERRIDE, and the same refusals are required as for
+      # the APK. bundletool is fetched here (it is not
       # part of the Android SDK); the result is not uploaded.
       - name: Rehearse bundle signing and verification (throwaway key)
         run: |
@@ -458,11 +482,26 @@ jobs:
 
           .github/scripts/release-sign-bundle.sh sign "$IN" "$REH/signed/$(basename "$IN")"
 
-          BUNDLE=$(find "$REH/signed" -maxdepth 1 -name '*.aab') \
-            BUNDLETOOL="$REH/bundletool.jar" \
-            TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" \
-            EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
-            .github/scripts/release-verify-bundle.sh
+          SIGNED=$(find "$REH/signed" -maxdepth 1 -name '*.aab')
+          verify() { # $@ = more environment for the script
+            env BUNDLE="$SIGNED" BUNDLETOOL="$REH/bundletool.jar" TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" "$@" \
+              .github/scripts/release-verify-bundle.sh
+          }
+          refuses() { # $1 = text the refusal must contain, rest = environment
+            local want="$1" out
+            shift
+            if out=$(verify "$@" 2>&1) || ! grep -qF -- "$want" <<<"$out"; then
+              printf '%s\n' "$out"
+              echo "::error::release-verify-bundle.sh did not refuse with \"$want\"."
+              exit 1
+            fi
+            echo "ok: refused as it must be ($want)"
+          }
+          verify EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256"
+          refuses "expected the pinned upload key"
+          refuses "but the tag is v0.0.0" EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" TAG=v0.0.0
+          refuses "accepted only in a run of ci.yml" EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
+            GITHUB_WORKFLOW_REF="$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$VNAME"
 
   # Unit tests (ADR-0036). The repo carries real JVM unit tests
   # (app/src/test/...: UpdateControllerTest, StaleCrossServerTest) plus

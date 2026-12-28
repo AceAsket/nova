@@ -251,6 +251,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # The toolchain the pull request rehearsed (ci.yml, issue #253), not whatever
+      # the runner image has: same JDK, same build-tools (version pinned in
+      # release-build-tools.sh). Set up before the key exists in this job.
+      - name: Set up JDK 21
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Select the pinned Android build-tools
+        run: .github/scripts/release-build-tools.sh >> "$GITHUB_ENV"
+
       # The debug-signed `direct` APK that CI built for this commit.
       - name: Download release APK from CI run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -337,6 +349,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # jarsigner, keytool and bundletool from the JDK the pull request rehearsed
+      # with (ci.yml, issue #253), not the runner image's default.
+      - name: Set up JDK 21
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
       # The debug-signed `store` bundle that CI built for this commit.
       - name: Download release bundle from CI run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -421,6 +441,16 @@ jobs:
         with:
           # contents: write job; git only reads here, gh uses GH_TOKEN.
           persist-credentials: false
+
+      # The same toolchain as in `sign`.
+      - name: Set up JDK 21
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Select the pinned Android build-tools
+        run: .github/scripts/release-build-tools.sh >> "$GITHUB_ENV"
 
       # The signed `direct`-flavor APK from the sign job of THIS run (ADR-0040:
       # CI builds both flavors at release type but promotes only `direct`;
