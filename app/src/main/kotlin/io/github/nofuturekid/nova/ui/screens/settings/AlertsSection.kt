@@ -185,7 +185,8 @@ fun AlertsSection(vm: AlertsViewModel = hiltViewModel()) {
                 if (ui.servers.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(res.getString(R.string.last_check), color = t.muted, style = MaterialTheme.typography.labelLarge)
-                        ui.servers.forEach { line ->
+                        ui.servers.forEach { (server, lastCheck) ->
+                            val line = serverCheckLine(server, lastCheck)
                             Column {
                                 Text(line.name, color = t.text, style = MaterialTheme.typography.labelLarge)
                                 Text(

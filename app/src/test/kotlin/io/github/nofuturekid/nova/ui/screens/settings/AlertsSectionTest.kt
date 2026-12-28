@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -59,6 +60,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -358,6 +360,31 @@ class AlertsSectionTest {
         rule.onNodeWithText("Send test notification").assertIsNotEnabled()
         rule.onNodeWithText("Demo server, never checked", substring = true).assertExists()
         assertEquals("the demo server is not a server to schedule for", 0, probe.probed.size)
+    }
+
+    // WHY (#391): the check lines were worded once and kept, so after a language change with Settings open
+    // they stayed in the old language. Android recreates the screen then, but the view model lives on.
+    @Test
+    @Config(qualifiers = "en-rUS-w432dp-h2400dp-night-400dpi")
+    fun the_check_lines_follow_a_language_change_while_the_section_is_open() {
+        runBlocking {
+            settings.setServers(listOf(tower, DemoFixtures.server))
+            settings.setAlertSettings(AlertSettings(enabled = true))
+        }
+        val vm = viewModel(scheduler())
+        show(vm)
+        waitForText("Not run yet")
+        rule.onNodeWithText("Demo server, never checked").assertExists()
+        try {
+            RuntimeEnvironment.setQualifiers("+ru-rRU")
+            rule.runOnUiThread {
+                rule.activity.setContent { UnraidTheme(themeMode = ThemeMode.Dark) { Column { AlertsSection(vm) } } }
+            }
+            waitForText("Проверки ещё не было")
+            rule.onNodeWithText("Демосервер не проверяется").assertExists()
+        } finally {
+            RuntimeEnvironment.setQualifiers("+en-rUS")
+        }
     }
 
     // WHY: the test action proves key, network, channel and tap target on a real server, so it must show

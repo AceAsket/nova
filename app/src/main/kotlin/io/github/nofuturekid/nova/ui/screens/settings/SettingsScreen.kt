@@ -42,7 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -293,7 +296,7 @@ fun SettingsScreen(
                                 is UpdateState.Checking ->
                                     Text(res.getString(R.string.checking), color = t.muted, style = MaterialTheme.typography.bodyMedium)
                                 is UpdateState.UpToDate ->
-                                    Text(res.getString(R.string.up_to_date), color = t.accent, style = MaterialTheme.typography.labelLarge)
+                                    Text(res.getString(R.string.up_to_date), color = t.accent, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End)
                                 is UpdateState.Available ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("v${cs.info.version}", color = t.text, style = MaterialTheme.typography.labelLarge)
@@ -512,9 +515,24 @@ internal fun SettingRow(label: String, stacked: Boolean = false, content: @Compo
         }
         return
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = t.muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        content()
+    Layout(
+        content = {
+            Text(label, color = t.muted, style = MaterialTheme.typography.labelLarge)
+            Box { content() }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { (labelItem, contentItem), constraints ->
+        // A long value wraps before it squeezes the label below its longest word.
+        val room = constraints.maxWidth - labelItem.minIntrinsicWidth(constraints.maxHeight) - 8.dp.roundToPx()
+        val value = contentItem.measure(
+            Constraints(maxWidth = room.coerceIn(0, constraints.maxWidth).coerceAtLeast(contentItem.minIntrinsicWidth(constraints.maxHeight))),
+        )
+        val text = labelItem.measure(Constraints(maxWidth = (constraints.maxWidth - value.width).coerceAtLeast(0)))
+        val height = maxOf(text.height, value.height)
+        layout(constraints.maxWidth, height) {
+            text.placeRelative(0, (height - text.height) / 2)
+            value.placeRelative(constraints.maxWidth - value.width, (height - value.height) / 2)
+        }
     }
 }
 

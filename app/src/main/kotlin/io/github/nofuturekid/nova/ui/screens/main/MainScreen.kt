@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -805,19 +808,19 @@ internal fun TopBar(
                     else res.getString(R.string.notifications),
                 )
                 if (notificationBadge > 0) {
-                    Box(
+                    Badge(
+                        // Grows with the text, into the gap before the settings icon and without moving it.
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(2.dp)
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(t.danger),
-                        contentAlignment = Alignment.Center,
+                            .matchParentSize()
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset(x = 30.dp, y = 2.dp),
+                        containerColor = t.danger,
+                        contentColor = Color.White,
                     ) {
                         Text(
                             text = if (notificationBadge > 9) "9+" else "$notificationBadge",
-                            color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
                         )
                     }
                 }

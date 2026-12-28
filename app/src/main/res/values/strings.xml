@@ -76,9 +76,15 @@
     <string name="bytes_sec">%1$.0f B/s</string>
     <string name="cache">Cache</string>
     <string name="cancel">Cancel</string>
+    <string name="capacity_b">%1$s B</string>
     <string name="capacity_gb">%1$s GB</string>
+    <string name="capacity_gib">%1$s GiB</string>
+    <string name="capacity_kb">%1$s kB</string>
+    <string name="capacity_kib">%1$s KiB</string>
     <string name="capacity_mb">%1$s MB</string>
+    <string name="capacity_mib">%1$s MiB</string>
     <string name="capacity_tb">%1$s TB</string>
+    <string name="capacity_tib">%1$s TiB</string>
     <string name="cert_untrusted">Certificate not trusted — confirm it to connect</string>
     <string name="certificate_changed">Certificate changed</string>
     <string name="certificate_refused">This device does not trust the server\'s certificate, or it was issued for another address. A self-signed certificate works only for the local address.</string>

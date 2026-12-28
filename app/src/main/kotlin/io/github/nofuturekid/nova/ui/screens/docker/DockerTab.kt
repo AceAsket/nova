@@ -66,6 +66,7 @@ import io.github.nofuturekid.nova.ui.screens.NoServerState
 import io.github.nofuturekid.nova.ui.screens.main.MainViewModel
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import io.github.nofuturekid.nova.ui.util.localizedDockerSizes
 import io.github.nofuturekid.nova.ui.util.memUsed
 
 @Composable
@@ -407,7 +408,7 @@ private fun ContainerRow(
                     ) {
                         Text(res.getString(R.string.cpu_percent, liveStats.cpuPercent),
                             color = t.muted, style = MaterialTheme.typography.labelSmall)
-                        Text(memUsed(liveStats.memUsage),
+                        Text(localizedDockerSizes(memUsed(liveStats.memUsage), res),
                             color = t.muted, style = MaterialTheme.typography.labelSmall,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

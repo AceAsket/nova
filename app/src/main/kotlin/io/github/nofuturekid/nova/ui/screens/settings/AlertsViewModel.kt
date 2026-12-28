@@ -44,13 +44,16 @@ import javax.inject.Inject
 /** One saved server in the "last check" list: its name, what to say about it and when it was checked. */
 data class ServerCheckLine(val name: String, val text: String, val atEpochMs: Long?)
 
+/** A saved server and its last check. The screen words it with [serverCheckLine], so the text follows the language. */
+data class CheckedServer(val server: Server, val lastCheck: CheckRecord?)
+
 data class AlertsUi(
     val settings: AlertSettings = AlertSettings(),
     /** Android blocks NOVA's notifications and the user needs to know (switch on, or a request was denied). */
     val blocked: Boolean = false,
     /** Alerts are on and Android allows NOVA, but the user switched off one of its two channels. */
     val channelBlocked: Boolean = false,
-    val servers: List<ServerCheckLine> = emptyList(),
+    val servers: List<CheckedServer> = emptyList(),
     val hasDemoServer: Boolean = false,
     /** At least one saved server can be checked, so the test action means something. */
     val canTest: Boolean = false,
@@ -93,7 +96,7 @@ class AlertsViewModel @Inject constructor(
             settings = settings,
             blocked = !n.allowed && (settings.enabled || n.denied),
             channelBlocked = settings.enabled && n.allowed && n.channelBlocked,
-            servers = list.map { serverCheckLine(it, states[it.id]?.lastCheck) },
+            servers = list.map { CheckedServer(it, states[it.id]?.lastCheck) },
             hasDemoServer = list.any { it.isDemo },
             canTest = list.any { it.isBackgroundCheckable() },
             testing = n.testing,

@@ -86,12 +86,12 @@ class ApiKeyKeyboardTest {
         assertTrue("the keyboard may learn the key", !info.learns())
     }
 
-    @Test fun theKeyboardTreatsTheKeyAsAPassword() = assertSecret(openKeyboardOn("API key"))
+    @Test fun theKeyboardTreatsTheKeyAsAPassword() = assertSecret(openKeyboardOn("API Key"))
 
     // WHY: with the key made visible it is still a key.
     @Test fun alsoWhileTheKeyIsShown() {
         compose.runOnIdle { form.setApiKey("example"); form.toggleKeyVisible() }
-        assertSecret(openKeyboardOn("API key"))
+        assertSecret(openKeyboardOn("API Key"))
     }
 
     // WHY: a server name is ordinary text; suggestions help there.
@@ -105,10 +105,10 @@ class ApiKeyKeyboardTest {
     @Test fun theKeyCanBePastedOrFilledIn() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "pasted-key"))
-        openKeyboardOn("API key")
-        field("API key").performSemanticsAction(SemanticsActions.PasteText)
+        openKeyboardOn("API Key")
+        field("API Key").performSemanticsAction(SemanticsActions.PasteText)
         compose.waitUntil(5_000) { form.state.value.apiKey == "pasted-key" }
-        field("API key").performTextReplacement("filled-key")
+        field("API Key").performTextReplacement("filled-key")
         compose.runOnIdle { assertEquals("filled-key", form.state.value.apiKey) }
     }
 }

@@ -3,6 +3,7 @@ package io.github.nofuturekid.nova.ui.util
 import android.content.res.Resources
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.appResources
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 
 /** Used shares the unit printed after total, as in "128 / 256 GB". */
@@ -38,3 +39,28 @@ fun formatBytesPerSec(bytesPerSec: Double): String {
         else -> appResources.getString(R.string.gigabytes_sec, b / 1_000_000_000.0)
     }
 }
+
+private val DOCKER_SIZE = Regex("""(\d+(?:\.\d+)?) ?([kKMGT]?i?B)\b""")
+
+/**
+ * Docker sends container sizes as finished text ("2.17GiB / 12.7MB"). Shows them with the decimal separator
+ * and the units of the app's language. The figures and the kind of unit (GiB or GB) stay what Docker says.
+ */
+internal fun localizedDockerSizes(text: String, res: Resources = appResources): String =
+    DOCKER_SIZE.replace(text) { match ->
+        val (number, unit) = match.destructured
+        val id = when (unit) {
+            "B" -> R.string.capacity_b
+            "kB", "KB" -> R.string.capacity_kb
+            "MB" -> R.string.capacity_mb
+            "GB" -> R.string.capacity_gb
+            "TB" -> R.string.capacity_tb
+            "KiB", "kiB" -> R.string.capacity_kib
+            "MiB" -> R.string.capacity_mib
+            "GiB" -> R.string.capacity_gib
+            "TiB" -> R.string.capacity_tib
+            else -> return@replace match.value
+        }
+        val separator = DecimalFormatSymbols.getInstance(res.configuration.locales[0]).decimalSeparator
+        res.getString(id, number.replace('.', separator)).replace(' ', '\u00A0') // Docker's "0B" never wraps either.
+    }

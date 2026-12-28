@@ -1,0 +1,151 @@
+package io.github.nofuturekid.nova.ui.screens
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.appResources
+import io.github.nofuturekid.nova.data.model.Container
+import io.github.nofuturekid.nova.data.model.ContainerLiveStats
+import io.github.nofuturekid.nova.data.model.ContainerStatus
+import io.github.nofuturekid.nova.data.model.ContainerUpdateStatus
+import io.github.nofuturekid.nova.data.repository.DomainState
+import io.github.nofuturekid.nova.data.local.LayoutMode
+import io.github.nofuturekid.nova.ui.screens.container.ContainerDetailSheet
+import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
+import io.github.nofuturekid.nova.ui.screens.settings.SettingRow
+import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val ENGLISH = "en-rUS-w360dp-h720dp-xxhdpi"
+private const val RUSSIAN = "ru-rRU-w360dp-h720dp-xxhdpi"
+
+/** WHY (#391): at font scale 1.3, a common setting, these texts were broken inside words or cut off on a 1080 px phone. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35], qualifiers = ENGLISH)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LargerTextTest {
+    // Before the activity starts: a sheet is a window of its own and takes the scale from the system.
+    @get:Rule(order = 0) val largerText = object : ExternalResource() {
+        override fun before() = RuntimeEnvironment.setFontScale(1.3f)
+        override fun after() = RuntimeEnvironment.setFontScale(1f)
+    }
+    @get:Rule(order = 1) val compose = createComposeRule()
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onAllNodesWithText(text, useUnmergedTree = true).onLast().fetchSemanticsNode() // The image is in the header too.
+            .config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        return layouts.single().also { assertEquals("this test needs larger text", 1.3f, it.layoutInput.density.fontScale, 0.01f) }
+    }
+
+    private fun assertReadable(text: String, breaksAnywhere: Boolean = false) {
+        val layout = layoutOf(text)
+        val last = layout.lineCount - 1
+        assertFalse("'$text' is cut off", layout.didOverflowHeight || layout.isLineEllipsized(last) || layout.getLineRight(last) > layout.size.width + 1)
+        if (!breaksAnywhere) for (line in 0 until layout.lineCount - 1) {
+            assertTrue("'$text' breaks inside a word", text[layout.getLineEnd(line) - 1].isWhitespace())
+        }
+    }
+
+    private val plex = Container(
+        id = "plex", name = "plex", image = "lscr.io/linuxserver/plex:latest", status = ContainerStatus.Running, autoStart = true,
+        iconColorHex = null, iconUrl = null, cpu = 0.0, memMb = 0, ports = emptyList(), volumes = emptyList(),
+        updateStatus = ContainerUpdateStatus.UpToDate, webUiUrl = null, networkIp = null,
+    )
+    private val stats = ContainerLiveStats(4.5, 3.6, "1.15GiB / 31.3GiB", "2.17GB / 912kB", "206.5MB / 0B")
+
+    private fun showSheet() {
+        compose.setContent {
+            UnraidTheme {
+                ContainerDetailSheet(
+                    container = plex, serverBaseUrl = "", liveStats = stats, isUpdating = false, onFetchLogs = { null },
+                    onRefresh = {}, onDismiss = {}, onStart = {}, onRestart = {}, onStop = {}, onUpdate = {},
+                )
+            }
+        }
+    }
+
+    private fun assertImageRowIsReadable() {
+        showSheet()
+        assertReadable(appResources.getString(R.string.image))
+        assertReadable(plex.image, breaksAnywhere = true)
+    }
+
+    @Test fun theEnglishImageRowIsReadable() = assertImageRowIsReadable()
+    @Test @Config(qualifiers = RUSSIAN) fun theRussianImageRowIsReadable() = assertImageRowIsReadable()
+
+    private fun assertTabsAreReadable() {
+        showSheet()
+        for (tab in listOf(R.string.container_info, R.string.container_logs, R.string.container_ports, R.string.container_volumes)) {
+            assertReadable(appResources.getString(tab))
+        }
+    }
+
+    @Test fun theEnglishTabsAreReadable() = assertTabsAreReadable()
+    @Test @Config(qualifiers = RUSSIAN) fun theRussianTabsAreReadable() = assertTabsAreReadable()
+
+    /** A number and its unit stay on one line. */
+    private fun String.unbroken() = replace('_', '\u00A0')
+
+    // WHY: Docker sends finished English text. The figures and GiB against GB must stay what it says.
+    @Test @Config(qualifiers = RUSSIAN) fun containerSizesAreRussianInTheSheet() {
+        showSheet()
+        for (text in listOf("1,15_ГиБ", "из 31,3_ГиБ", "2,17_ГБ / 912_КБ", "206,5_МБ / 0_Б")) {
+            compose.onNodeWithText(text.unbroken(), useUnmergedTree = true).assertExists()
+        }
+    }
+
+    @Test fun containerSizesStayEnglishInTheEnglishSheet() {
+        showSheet()
+        for (text in listOf("1.15_GiB", "of 31.3_GiB", "2.17_GB / 912_kB", "206.5_MB / 0_B")) {
+            compose.onNodeWithText(text.unbroken(), useUnmergedTree = true).assertExists()
+        }
+    }
+
+    @Test @Config(qualifiers = RUSSIAN) fun containerSizesAreRussianInTheList() {
+        compose.setContent {
+            UnraidTheme {
+                DockerTab(
+                    state = DomainState.Content(listOf(plex)), view = LayoutMode.List, query = "", onQueryChange = {},
+                    onAddServer = {}, onOpenContainer = {}, onStart = {}, onRestart = {}, onStop = {}, onUpdateAll = {},
+                    stats = mapOf(plex.id to stats),
+                )
+            }
+        }
+        compose.onNodeWithText("1,15_ГиБ".unbroken(), useUnmergedTree = true).assertExists()
+    }
+
+    @Test @Config(qualifiers = RUSSIAN) fun theVersionRowDoesNotBreakInsideAWord() {
+        val label = appResources.getString(R.string.latest_version)
+        val value = appResources.getString(R.string.up_to_date)
+        compose.setContent {
+            UnraidTheme {
+                Box(Modifier.width(312.dp)) { // The width inside a settings card on this phone.
+                    SettingRow(label) { Text(value, style = MaterialTheme.typography.labelLarge) }
+                }
+            }
+        }
+        assertReadable(label)
+        assertReadable(value)
+    }
+}

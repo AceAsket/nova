@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -70,6 +72,7 @@ import io.github.nofuturekid.nova.ui.components.onTone
 import io.github.nofuturekid.nova.ui.theme.JetBrainsMono
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import io.github.nofuturekid.nova.ui.util.localizedDockerSizes
 import io.github.nofuturekid.nova.ui.util.memLimit
 import io.github.nofuturekid.nova.ui.util.memUsed
 import kotlinx.coroutines.delay
@@ -331,8 +334,15 @@ fun ContainerDetailSheet(
                     Tab(
                         selected = tk == tab,
                         onClick = { tab = tk },
-                        text = { Text(res.getString(tk.label), style = MaterialTheme.typography.labelMedium, maxLines = 1) },
-                    )
+                    ) {
+                        // The slot for ready-made labels keeps 16 dp free on both sides, too much for four tabs with larger text.
+                        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                res.getString(tk.label), style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -387,9 +397,9 @@ private fun InfoTabContent(c: Container, liveStats: ContainerLiveStats?) {
                     )
                     StatBlock(
                         label = res.getString(R.string.memory),
-                        value = live?.let { memUsed(it.memUsage) } ?: "—",
+                        value = live?.let { localizedDockerSizes(memUsed(it.memUsage), res) } ?: "—",
                         modifier = Modifier.weight(1f),
-                        caption = live?.let { memLimit(it.memUsage) }?.let { res.getString(R.string.memory_of, it) },
+                        caption = live?.let { memLimit(it.memUsage) }?.let { res.getString(R.string.memory_of, localizedDockerSizes(it, res)) },
                     )
                 }
                 // netIO / blockIO are cumulative Docker counters since container
@@ -397,12 +407,12 @@ private fun InfoTabContent(c: Container, liveStats: ContainerLiveStats?) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     StatBlock(
                         label = res.getString(R.string.network_total),
-                        value = live?.netIO ?: "—",
+                        value = live?.let { localizedDockerSizes(it.netIO, res) } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
                     StatBlock(
                         label = res.getString(R.string.disk_io),
-                        value = live?.blockIO ?: "—",
+                        value = live?.let { localizedDockerSizes(it.blockIO, res) } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -453,14 +463,17 @@ private fun Kv(key: String, value: String, mono: Boolean = false, last: Boolean 
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(key, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(key, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
+            // The value takes what the label leaves, not the other way round: an image name can fill the row.
             Text(
                 text = value,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
                 color = t.text,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = if (mono) JetBrainsMono else null,
                 ),
-                maxLines = 1,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
         }

@@ -75,9 +75,15 @@
     <string name="bytes_sec">%1$.0f Б/с</string>
     <string name="cache">Кэш</string>
     <string name="cancel">Отмена</string>
+    <string name="capacity_b">%1$s Б</string>
     <string name="capacity_gb">%1$s ГБ</string>
+    <string name="capacity_gib">%1$s ГиБ</string>
+    <string name="capacity_kb">%1$s КБ</string>
+    <string name="capacity_kib">%1$s КиБ</string>
     <string name="capacity_mb">%1$s МБ</string>
+    <string name="capacity_mib">%1$s МиБ</string>
     <string name="capacity_tb">%1$s ТБ</string>
+    <string name="capacity_tib">%1$s ТиБ</string>
     <string name="cert_untrusted">Подтвердите доверие к сертификату для подключения</string>
     <string name="certificate_changed">Сертификат изменился</string>
     <string name="certificate_refused">Устройство не доверяет сертификату сервера, или сертификат выдан для другого адреса. Самоподписанный сертификат подходит только для локального подключения.</string>

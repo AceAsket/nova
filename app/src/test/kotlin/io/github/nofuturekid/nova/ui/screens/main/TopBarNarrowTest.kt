@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -55,6 +56,7 @@ class TopBarNarrowTest {
 
     private var case by mutableStateOf(Case(DomainState.Loading, ConnectionMode.Local, 360.dp, 1f, true))
     private var settingsOpened = 0
+    private var unread by mutableStateOf(0)
 
     private val offline = DomainState.Error("x", reason = ErrorReason.Unreachable)
     private val rejected = DomainState.Error("x", reason = ErrorReason.KeyRejected)
@@ -68,7 +70,7 @@ class TopBarNarrowTest {
                     TopBar(
                         server = Server("id", "Basement server", "basement.example.internal", "https://a", if (c.switch) "https://b" else ""),
                         connection = c.mode, state = c.state, onOpenServerList = {}, onMenu = { settingsOpened++ },
-                        onToggleConnection = {}, notificationBadge = 0, onOpenNotifications = {},
+                        onToggleConnection = {}, notificationBadge = unread, onOpenNotifications = {},
                     )
                 }
             }
@@ -124,6 +126,25 @@ class TopBarNarrowTest {
         val status = rule.onNodeWithText(text, useUnmergedTree = true)
         status.assertIsDisplayed()
         assertFalse("'$text' is cut off at $width, font scale $scale", status.isCutOff())
+    }
+
+    // WHY (#391): the badge had a fixed size, so with larger text "9+" lost its plus and read as nine.
+    // It may grow, but not into the settings icon (its picture starts 14 dp inside the touch area).
+    @Test fun theBadgeShowsNinePlusWithLargerText() {
+        show()
+        for (width in listOf(320.dp, 360.dp)) for (scale in listOf(1f, 1.3f, 2f)) {
+            rule.runOnIdle { unread = 12 }
+            set(Case(offline, ConnectionMode.Local, width, scale, switch = true))
+            val badge = rule.onNodeWithText("9+", useUnmergedTree = true)
+            val layouts = mutableListOf<TextLayoutResult>()
+            badge.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+            assertEquals("lines at $scale", 1, layouts.single().lineCount)
+            assertTrue("cut off at $scale", layouts.single().run { getLineRight(0) <= size.width + 1 })
+            val clipped = badge.getBoundsInRoot()
+            assertEquals("clipped at $scale", badge.getUnclippedBoundsInRoot(), clipped)
+            val settings = rule.onNodeWithContentDescription(appResources.getString(R.string.settings)).getUnclippedBoundsInRoot()
+            assertTrue("covers the settings icon at $scale: $clipped $settings", clipped.right <= settings.left + 10.dp)
+        }
     }
 
     // WHY: "Offline" alone hides which address failed (#217), so the mode only goes where it does not
