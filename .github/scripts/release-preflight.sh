@@ -73,11 +73,14 @@ fi
 
 # 4. A non-empty CHANGELOG section for this version. The heading match is a
 # literal prefix test (no regex), so the dots in the version cannot match
-# anything else and 0.1.45 does not match 0.1.45-beta1.
+# anything else and 0.1.45 does not match 0.1.45-beta1. awk reads to the end
+# instead of exiting at the next heading: an early exit breaks the pipe under
+# `printf` once the CHANGELOG exceeds the pipe buffer (64 KB), and pipefail
+# turns that into a failed check.
 CHANGELOG=$(git show "$COMMIT:CHANGELOG.md") || fail "CHANGELOG.md does not exist at $COMMIT."
 SECTION=$(printf '%s\n' "$CHANGELOG" | awk -v ver="$VNAME" '
   index($0, "## [" ver "]") == 1 {found = 1; next}
-  found && /^## \[/ {exit}
+  /^## \[/ {found = 0}
   found {print}
 ')
 [ -n "$(printf '%s' "$SECTION" | tr -d '[:space:]')" ] ||
