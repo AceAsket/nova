@@ -182,10 +182,14 @@ internal object ServiceApi {
         val authenticated = if (connection.username.isNotBlank()) {
             beforeRequest()
             val session = calls.request(connection.loginRequest()) { response ->
-                // qBittorrent can report failure with HTTP 200, even behind a proxy setting cookies.
-                when (response.boundedBody(64).trim()) {
-                    "Ok." -> Unit
-                    "Fails." -> throw ServiceDenied()
+                // 5.2+ returns 204. Older versions can report failure with HTTP 200 and a proxy cookie.
+                when (response.code) {
+                    204 -> if (response.body.source().request(1)) throw ServiceReplyInvalid()
+                    200 -> when (response.boundedBody(64).trim()) {
+                        "Ok." -> Unit
+                        "Fails." -> throw ServiceDenied()
+                        else -> throw ServiceReplyInvalid()
+                    }
                     else -> throw ServiceReplyInvalid()
                 }
                 val url = response.request.url

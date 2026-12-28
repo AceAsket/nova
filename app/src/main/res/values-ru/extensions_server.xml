@@ -5,6 +5,8 @@
     <string name="ext_server_ups">Мониторинг ИБП</string>
     <string name="ext_server_ups_description">Состояние ИБП, заряд батареи, нагрузка и прогноз автономной работы.</string>
     <string name="ext_server_ups_none">Сервер не обнаружил ИБП.</string>
+    <string name="ext_server_ups_communication_lost">Связь с ИБП потеряна</string>
+    <string name="ext_server_ups_defaults">Показания совпадают со значениями API по умолчанию. Подтвердить их точность нельзя.</string>
     <string name="ext_server_ups_online">От сети</string>
     <string name="ext_server_ups_battery">От батареи</string>
     <string name="ext_server_ups_low">Низкий заряд</string>
@@ -23,17 +25,4 @@
     <string name="ext_server_log_empty">Журнал пуст.</string>
     <string name="ext_server_log_count">Показано %1$d из %2$d · Сначала новые</string>
     <string name="ext_server_refresh">Обновить</string>
-    <string name="ext_server_monitor">Мониторинг серверов</string>
-    <string name="ext_server_monitor_description">Проверка сохранённых серверов по запросу. Доступность, состояние массива и непрочитанные оповещения.</string>
-    <string name="ext_server_profiles">Сохранено профилей · %1$d · Проверка по запросу</string>
-    <string name="ext_server_demo">Только примеры серверов. Сетевые запросы не отправляются.</string>
-    <string name="ext_server_https">Разовая проверка всех сохранённых серверов по HTTPS с их ключами API. Профили только с HTTP будут пропущены.</string>
-    <string name="ext_server_checking">Проверено %1$d из %2$d</string>
-    <string name="ext_server_reached">Серверов ответило · %1$d из %2$d</string>
-    <string name="ext_server_online">В сети</string>
-    <string name="ext_server_skip_http">Пропущен · Нужен HTTPS</string>
-    <string name="ext_server_certificate">Сертификат изменился или не прошёл проверку</string>
-    <string name="ext_server_array">%1$s · Массив %2$s</string>
-    <string name="ext_server_alerts">Непрочитанные предупреждения и тревоги · %1$d</string>
-    <string name="ext_server_alerts_unknown">Нет данных о предупреждениях и тревогах</string>
 </resources>

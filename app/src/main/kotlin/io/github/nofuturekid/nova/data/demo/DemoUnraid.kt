@@ -100,8 +100,14 @@ class DemoUnraid internal constructor(
     // ── Streams ──────────────────────────────────────────────────────
 
     fun infoStream(): Flow<DomainState<ServerInfo>> = flowOf(content(DemoFixtures.info))
-    internal fun upsStream(): Flow<DomainState<List<UpsReading>>> =
-        flowOf(content(listOf(UpsReading.from("APC Back-UPS 1500", "ONLINE", 98, 26, 2490))))
+    internal fun upsStream(): Flow<DomainState<List<UpsReading>>> = flowOf(
+        content(
+            listOf(
+                UpsReading.from("APC Back-UPS 1500", "ONLINE", 98, 26, 2490),
+                UpsReading.from("APC Smart-UPS 750", "COMMLOST", 100, 25, 3600),
+            ),
+        ),
+    )
 
     internal fun syslogOnce(): Flow<DomainState<List<SystemLogLine>>> = flowOf(
         content(

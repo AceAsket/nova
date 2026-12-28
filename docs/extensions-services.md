@@ -25,4 +25,4 @@ Leaving the foreground cancels outstanding requests and clears the credential fo
 
 **Settings** lets you replace a connection or choose **Disconnect** and confirm deletion. NOVA encrypts each complete connection independently through its API key store. Changes to an address require fresh credentials. Disabling the card retains settings. Deleting the Unraid profile or resetting key storage clears them.
 
-The service client has no Unraid authentication, logging interceptor or shared cookie jar. API keys travel in request headers or, for SABnzbd, a form body. For qBittorrent password login, NOVA uses the server's cookie for the single queue request and then discards it. No snapshot is saved to disk.
+The service client has no Unraid authentication, logging interceptor or shared cookie jar. API keys travel in request headers or, for SABnzbd, a form body. For qBittorrent password login, NOVA accepts both the older `200 Ok.` response and an empty `204` response on 5.2+. Both require a usable session cookie. NOVA uses it for the single queue request and then discards it. No snapshot is saved to disk.

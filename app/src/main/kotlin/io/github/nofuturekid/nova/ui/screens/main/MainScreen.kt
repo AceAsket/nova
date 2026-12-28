@@ -310,7 +310,7 @@ fun MainScreen(
                                 notifications = (notificationsState as? DomainState.Content)?.value,
                                 displayThresholds = displayThresholds,
                                 layout = extensionState?.layout,
-                                extensions = if (extensionState != null && serverId != null) ExtensionHost(
+                                extensions = if (vm.hasExtensions && extensionState != null && serverId != null) ExtensionHost(
                                     extensionState,
                                     ExtensionData(
                                         serverId = serverId, isDemo = ui.activeServer?.isDemo == true,

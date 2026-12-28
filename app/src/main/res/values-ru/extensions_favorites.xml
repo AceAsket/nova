@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_local_favorites">Избранное Docker</string>
+    <string name="ext_local_favorites_description">Состояние, нагрузка и обновления избранных контейнеров. Нажмите на контейнер для управления.</string>
+    <string name="ext_local_star_hint">Отметьте контейнеры звёздочкой в Docker, чтобы видеть их здесь.</string>
+    <string name="ext_local_missing_favorites">На сервере нет контейнеров с именами из избранного.</string>
+</resources>

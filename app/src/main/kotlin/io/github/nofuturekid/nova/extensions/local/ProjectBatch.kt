@@ -47,9 +47,12 @@ internal suspend fun ProjectBatch.execute(
         }
         try {
             dispatch(target)
+            currentCoroutineContext().ensureActive()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            // Some transports report cancellation as an I/O failure.
+            currentCoroutineContext().ensureActive()
             return BatchResult.Failed
         }
     }

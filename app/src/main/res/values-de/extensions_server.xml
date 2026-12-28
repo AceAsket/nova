@@ -5,6 +5,8 @@
     <string name="ext_server_ups">USV-Monitor</string>
     <string name="ext_server_ups_description">USV-Status, Akkuladung, Last und geschätzte Laufzeit anzeigen.</string>
     <string name="ext_server_ups_none">Der Server meldet keine USV.</string>
+    <string name="ext_server_ups_communication_lost">Verbindung zur USV verloren</string>
+    <string name="ext_server_ups_defaults">Die Messwerte entsprechen den API-Standardwerten. Aktuelle Werte lassen sich nicht bestätigen.</string>
     <string name="ext_server_ups_online">Netzbetrieb</string>
     <string name="ext_server_ups_battery">Akkubetrieb</string>
     <string name="ext_server_ups_low">Akku fast leer</string>
@@ -23,17 +25,4 @@
     <string name="ext_server_log_empty">Das Protokoll ist leer.</string>
     <string name="ext_server_log_count">%1$d von %2$d angezeigt · Neueste zuerst</string>
     <string name="ext_server_refresh">Aktualisieren</string>
-    <string name="ext_server_monitor">Servermonitor</string>
-    <string name="ext_server_monitor_description">Gespeicherte Server bei Bedarf auf Erreichbarkeit, Array-Status und ungelesene Meldungen prüfen.</string>
-    <string name="ext_server_profiles">Gespeicherte Profile · %1$d · Prüfung auf Anfrage</string>
-    <string name="ext_server_demo">Nur Beispielserver. Es werden keine Netzwerkanfragen gesendet.</string>
-    <string name="ext_server_https">Alle gespeicherten Server einmal per HTTPS mit ihren API-Schlüsseln prüfen. Reine HTTP-Profile werden übersprungen.</string>
-    <string name="ext_server_checking">%1$d von %2$d geprüft</string>
-    <string name="ext_server_reached">Erreichte Server · %1$d von %2$d</string>
-    <string name="ext_server_online">Online</string>
-    <string name="ext_server_skip_http">Übersprungen · HTTPS erforderlich</string>
-    <string name="ext_server_certificate">Zertifikat nicht vertrauenswürdig oder geändert</string>
-    <string name="ext_server_array">%1$s · Array %2$s</string>
-    <string name="ext_server_alerts">Ungelesene Warnungen und Alarme · %1$d</string>
-    <string name="ext_server_alerts_unknown">Warnungen und Alarme nicht verfügbar</string>
 </resources>

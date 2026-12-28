@@ -509,6 +509,7 @@ class MainViewModel @Inject constructor(
     fun resumeParityCheck(serverId: String?) = launchAction(serverId) { it.resumeParityCheck() }
     fun cancelParityCheck(serverId: String?) = launchAction(serverId) { it.cancelParityCheck() }
 
+    val hasExtensions get() = extensions.hasCatalog
     fun extensionState(serverId: String) = settings.extensions(serverId).map(extensions::resolve)
     fun setOverviewLayout(serverId: String, layout: OverviewLayout) = viewModelScope.launch(actionExceptionHandler) {
         settings.setOverviewLayout(serverId, layout)

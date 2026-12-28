@@ -15,6 +15,9 @@
     <string name="ext_sample">Пример</string>
     <string name="ext_hidden">Скрыто в обзоре. Чтобы показать, выключите и снова включите.</string>
     <string name="ext_data_url">Адрес данных JSON</string>
+    <string name="ext_data_hint">Сохраните адрес HTTPS на устройстве. Не указывайте токены и пароли. Для каждого запроса нажимайте «Получить данные». Чтобы удалить адрес, очистите поле.</string>
+    <string name="ext_save_url">Сохранить адрес</string>
+    <string name="ext_forget_url">Удалить адрес</string>
     <string name="ext_manifest_url">Прямая ссылка на JSON-файл</string>
     <string name="ext_url_hint">Только HTTPS. Без паролей, токенов, параметров и перенаправлений.</string>
     <string name="ext_fetch">Получить данные</string>

@@ -38,9 +38,17 @@ data class ExtensionState(
     val layout: OverviewLayout,
 )
 
+@dagger.Module
+@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+internal abstract class ExtensionBindings {
+    @dagger.multibindings.Multibinds abstract fun cards(): Set<NovaExtension>
+}
+
 @Singleton
 class ExtensionRegistry @Inject constructor(extensions: Set<@JvmSuppressWildcards NovaExtension>) {
     private val native = extensions.sortedBy { it.id }.map { ExtensionEntry.Native(it) }
+    val hasCatalog: Boolean get() = true
+
     init {
         require(native.all { it.id.matches(Regex("[a-z][a-z0-9_-]{1,39}")) })
         require(native.distinctBy { it.id }.size == native.size)

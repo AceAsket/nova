@@ -14,8 +14,10 @@ The catalog and the Overview editor serve different purposes. A switch enables a
 
 | Extensions | Guide |
 | --- | --- |
-| Docker favorites, Disk monitor, System history, Docker Compose | [Local cards and confirmed container operations](extensions-local.md) |
-| UPS monitor, System log, Server monitor | [API permissions and data availability](extensions-server.md) |
+| Docker favorites | [Per-server stars and filters](extensions-favorites.md) |
+| Disk monitor, System history, Docker Compose | [Local cards and confirmed container operations](extensions-local.md) |
+| Server monitor | [Manual checks of saved servers](extensions-monitor.md) |
+| UPS monitor, System log | [API permissions and data availability](extensions-server.md) |
 | Download manager, Media center | [Connecting qBittorrent, SABnzbd, Sonarr, Radarr, Jellyfin and Plex](extensions-services.md) |
 
 Use the demo profile to try all nine without contacting live services. A Compose batch sends individual commands in order after confirmation. It can stop partway through and cannot undo completed commands. Download and media cards display snapshots and offer links to the services. They do not change queues or libraries.
@@ -65,7 +67,7 @@ Use the demo profile to try all nine without contacting live services. A Compose
 
 Set `source` to `https` and use paths like `room.temperature` or `sensors.0.value` in `metric`. Paths have up to six segments, using letters, digits, underscores and hyphens. The example room sensor reads a response like `{"room":{"temperature":21.5,"humidity":45}}`. Only finite numeric values are displayed.
 
-The user enters the data address on the card and taps **Get data** for each request. URLs stay in memory while the card is open. Use trusted public or local services with a certificate trusted by Android. Choose a direct, read-only endpoint. The JSON client accepts HTTPS without embedded credentials, URL parameters, fragments or redirects. It sends no service credentials, Unraid metrics or cookies. A data response is limited to 128 KiB after decompression. No network imports or external readings are available in demo mode.
+Enter an HTTPS data URL without credentials or tokens and tap **Save address**. NOVA stores it on this device for the current server and card revision. Tap **Get data** to request readings. To remove the address, clear the field and tap **Forget address**. See [JSON card limits and storage](json-cards.md#external-readings).
 
 ## Add a built-in module
 

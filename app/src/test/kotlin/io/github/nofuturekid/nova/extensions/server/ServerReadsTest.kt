@@ -99,6 +99,12 @@ class ServerReadsTest {
         assertTrue(requests.last().contains(LOG_LIMIT.toString()))
     }
 
+    @Test fun lostUpsContactDoesNotSurfaceApiDefaults() {
+        reply = """{"data":{"upsDevices":[{"name":"Rack UPS","status":"COMMLOST","battery":{"chargeLevel":100,"estimatedRuntime":3600},"power":{"loadPercentage":25}}]}}"""
+        val result = read(gateway.upsStream(id)) as DomainState.Content
+        assertEquals(UpsReading("Rack UPS", "COMMLOST", null, null, null), result.value.single())
+    }
+
     @Test fun staleProfilesAndDemoDoNotReadTheRealServer() {
         assertEquals(DomainState.NoServer, read(gateway.upsStream("another")))
         assertEquals(DomainState.NoServer, read(gateway.syslogOnce("another")))
@@ -107,6 +113,8 @@ class ServerReadsTest {
         val demoUps = read(gateway.upsStream(DemoFixtures.SERVER_ID)) as DomainState.Content
         val demoLog = read(gateway.syslogOnce(DemoFixtures.SERVER_ID)) as DomainState.Content
         assertEquals(DemoFixtures.SERVER_ID, demoUps.serverId)
+        assertEquals(98, demoUps.value.first().charge)
+        assertEquals(UpsReading("APC Smart-UPS 750", "COMMLOST", null, null, null), demoUps.value.last())
         assertTrue(demoLog.value.matching("", true).isNotEmpty())
         assertTrue(requests.isEmpty())
     }

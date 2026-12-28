@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ext_local_favorites">Docker favorites</string>
-    <string name="ext_local_favorites_description">See starred containers, live usage and updates. Tap a container to open its controls.</string>
-    <string name="ext_local_star_hint">Mark containers with a star in Docker to see them here.</string>
-    <string name="ext_local_missing_favorites">No starred containers found on this server.</string>
-    <string name="ext_local_show_all">Show all (%1$d)</string>
     <string name="ext_local_disks">Disk monitor</string>
     <string name="ext_local_disks_description">See the three hottest disks, temperature alerts, standby and errors from the array.</string>
     <string name="ext_local_no_disks">No disks reported</string>
@@ -31,4 +26,7 @@
     <string name="ext_local_finished">Batch finished. Check the container states after the next refresh.</string>
     <string name="ext_local_changed">Data or access changed. Remaining requests were skipped. Check the container states.</string>
     <string name="ext_local_failed">A request failed. Earlier changes may have taken effect. Remaining requests were skipped.</string>
+    <string name="ext_local_start_interrupted">Start interrupted · %1$s</string>
+    <string name="ext_local_stop_interrupted">Stop interrupted · %1$s</string>
+    <string name="ext_local_interrupted">Commands attempted · %1$d of %2$d. NOVA cancelled the rest. Some changes may already have taken effect. Check the containers before retrying.</string>
 </resources>

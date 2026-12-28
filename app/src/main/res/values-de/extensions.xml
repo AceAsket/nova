@@ -15,6 +15,9 @@
     <string name="ext_sample">Beispiel testen</string>
     <string name="ext_hidden">In der Übersicht ausgeblendet. Zum Anzeigen aus- und wieder einschalten.</string>
     <string name="ext_data_url">URL der JSON-Daten</string>
+    <string name="ext_data_hint">Speichere eine HTTPS-Adresse auf diesem Gerät. Lass Tokens und Passwörter weg. Tippe für jede Anfrage auf „Daten abrufen“. Leere das Feld zum Entfernen der Adresse.</string>
+    <string name="ext_save_url">Adresse speichern</string>
+    <string name="ext_forget_url">Adresse entfernen</string>
     <string name="ext_manifest_url">Direktlink zur JSON-Datei</string>
     <string name="ext_url_hint">Nur HTTPS. Keine Zugangsdaten, Tokens, URL-Parameter oder Weiterleitungen.</string>
     <string name="ext_fetch">Daten abrufen</string>

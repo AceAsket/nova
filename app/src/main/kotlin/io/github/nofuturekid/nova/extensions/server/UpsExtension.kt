@@ -54,6 +54,7 @@ internal fun upsStatusLabel(status: String): Int? = when (status.uppercase()) {
     "LOWBATT", "LOW BATTERY" -> R.string.ext_server_ups_low
     "REPLACEBATT", "REPLACE BATTERY" -> R.string.ext_server_ups_replace
     "OVERLOAD" -> R.string.ext_server_ups_overload
+    "COMMLOST" -> R.string.ext_server_ups_communication_lost
     "OFFLINE" -> R.string.mode_offline_short
     "UNKNOWN", "" -> R.string.ext_server_unknown
     else -> null // Preserve combined flags from apcupsd.
@@ -69,10 +70,16 @@ private fun UpsDetails(ups: UpsReading) {
         style = MaterialTheme.typography.bodyMedium,
         color = when (status) {
             R.string.ext_server_ups_online -> t.text
-            R.string.ext_server_ups_low, R.string.ext_server_ups_replace, R.string.ext_server_ups_overload -> t.danger
+            R.string.ext_server_ups_low, R.string.ext_server_ups_replace,
+            R.string.ext_server_ups_overload, R.string.ext_server_ups_communication_lost -> t.danger
             else -> t.warn
         },
     )
+    if (status == R.string.ext_server_ups_communication_lost) return
+    if (ups.matchesDefaults) {
+        PanelMessage(stringResource(R.string.ext_server_ups_defaults))
+        return
+    }
     val charge = ups.charge?.let { stringResource(R.string.ext_server_percent, it) } ?: "—"
     val load = ups.load?.let { stringResource(R.string.ext_server_percent, it) } ?: "—"
     PanelMessage(stringResource(R.string.ext_server_ups_levels, charge, load))

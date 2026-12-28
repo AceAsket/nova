@@ -1,5 +1,6 @@
 package io.github.nofuturekid.nova.extensions.local
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,12 +8,17 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.model.LiveMetrics
 import io.github.nofuturekid.nova.extensions.ExtensionActions
 import io.github.nofuturekid.nova.extensions.ExtensionData
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,17 +37,6 @@ class LocalCardsTest {
         serverId = DemoFixtures.SERVER_ID, isDemo = true, containers = DemoFixtures.containers,
         stats = DemoFixtures.stats, array = DemoFixtures.array, thresholds = DemoFixtures.thresholds,
     )
-
-    @Test fun tappingAStarredRowOpensTheContainerInsteadOfTheDockerTab() {
-        var opened: String? = null
-        val actions = ExtensionActions(openDocker = { error("Opened Docker") }, openContainer = { opened = it.id })
-        rule.setContent {
-            UnraidTheme { FavoritesExtension().Card(data.copy(favorites = setOf("plex")), actions) }
-        }
-        rule.onNodeWithText("plex").assertIsDisplayed().performClick()
-        rule.onNodeWithText("sonarr").assertDoesNotExist()
-        rule.runOnIdle { assertEquals("plex", opened) }
-    }
 
     @Test fun diskOverviewHidesTheSleepingTemperatureAndNavigatesToTheArray() {
         var opened = false
@@ -78,11 +73,10 @@ class LocalCardsTest {
 
     @Test fun viewOnlyProjectsStillOpenContainerDetails() {
         var opened: String? = null
+        val compose = ComposeExtension { _, _ -> error("Read-only profile") }
         rule.setContent {
             UnraidTheme {
-                ProjectsPanel(data, ExtensionActions(openContainer = { opened = it.name })) { _, _ ->
-                    error("Read-only profile")
-                }
+                compose.Card(data, ExtensionActions(openContainer = { opened = it.name }))
             }
         }
         rule.onNodeWithText("media").performClick()
@@ -95,9 +89,10 @@ class LocalCardsTest {
     @Test fun onlyConfirmedTargetsAreSentAndSwitchingServerDismissesAConfirmation() {
         var current by mutableStateOf(data.copy(canControlDocker = true))
         val dispatched = mutableListOf<String>()
+        val compose = ComposeExtension { _, target -> dispatched += target.name }
         rule.setContent {
             UnraidTheme {
-                ProjectsPanel(current, ExtensionActions()) { _, target -> dispatched += target.name }
+                compose.Card(current, ExtensionActions())
             }
         }
         rule.onNodeWithText("media").performClick()
@@ -111,5 +106,72 @@ class LocalCardsTest {
         rule.runOnIdle { current = current.copy(serverId = "other") }
         rule.onNodeWithText("Stop").assertDoesNotExist()
         rule.runOnIdle { assertEquals(listOf("jellyfin"), dispatched) }
+    }
+
+    @Test fun interruptionSurvivesRecreationAndOnlyAppearsOnTheOriginalProfile() {
+        val dispatched = mutableListOf<String>()
+        val compose = ComposeExtension { _, target ->
+            dispatched += target.name
+            if (target.name == "sonarr") awaitCancellation()
+        }
+        val original = data.copy(canControlDocker = true)
+        var current by mutableStateOf(original)
+        var showCard by mutableStateOf(true)
+        var owner by mutableStateOf(Owner())
+        rule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                UnraidTheme {
+                    compose.Observe(current)
+                    if (showCard) compose.Card(current, ExtensionActions())
+                }
+            }
+        }
+        rule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        rule.onNodeWithText("media").performClick()
+        rule.onNodeWithText("Stop (3)").performClick()
+        rule.onNodeWithText("Stop").performClick()
+        rule.runOnIdle {
+            assertEquals(listOf("plex", "sonarr"), dispatched)
+            owner.lifecycle.currentState = Lifecycle.State.CREATED
+        }
+        val title = "Stop interrupted · media"
+        rule.onNodeWithText(title).assertDoesNotExist()
+        rule.runOnIdle {
+            showCard = false
+            current = original.copy(serverId = "other")
+            owner.lifecycle.currentState = Lifecycle.State.DESTROYED
+            owner = Owner().apply { lifecycle.currentState = Lifecycle.State.RESUMED }
+        }
+        rule.onNodeWithText(title).assertDoesNotExist()
+        rule.runOnIdle { current = original }
+        rule.onNodeWithText(title).assertIsDisplayed()
+        rule.onNodeWithText("Commands attempted · 2 of 3", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Close").performClick()
+        rule.runOnIdle { showCard = true }
+        rule.onNodeWithText(title).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf("plex", "sonarr"), dispatched) }
+    }
+
+    @Test fun explicitCancellationAlsoWarnsAboutAnInFlightCommand() {
+        val compose = ComposeExtension { _, _ -> awaitCancellation() }
+        val current = data.copy(canControlDocker = true)
+        rule.setContent {
+            UnraidTheme {
+                compose.Observe(current)
+                compose.Card(current, ExtensionActions())
+            }
+        }
+        rule.onNodeWithText("media").performClick()
+        rule.onNodeWithText("Start (1)").performClick()
+        rule.onNodeWithText("Start").performClick()
+        rule.onNodeWithText("Cancel remaining requests").performClick()
+        rule.onNodeWithText("Start interrupted · media").assertIsDisplayed()
+        rule.onNodeWithText("Commands attempted · 1 of 1", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Close").performClick()
+        rule.onNodeWithText("media").assertIsDisplayed()
+    }
+
+    private class Owner : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry(this)
     }
 }

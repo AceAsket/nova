@@ -1,5 +1,12 @@
 # Changelog
 
+### Fixed
+
+- UPS cards hide unreliable readings when communication is lost and flag the default set of measurements.
+- JSON cards remember explicitly saved HTTPS addresses after scrolling, rotating or restarting NOVA.
+- Returning to Overview after interrupting a Compose batch shows which action stopped and how many commands were attempted.
+- qBittorrent password login accepts both the original success response and the empty HTTP 204 response used by 5.2+.
+
 All notable user-facing changes are documented here in plain language.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project versions per [ADR-0005](docs/adr/0005-prerelease-tag-convention.md)

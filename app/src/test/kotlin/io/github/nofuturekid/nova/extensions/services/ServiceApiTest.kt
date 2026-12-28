@@ -100,12 +100,18 @@ class ServiceApiTest {
     }
 
     // Application interceptor always returns a synthetic response, never opens a socket.
-    private fun responses(code: Int = 200, reply: (Request) -> String) =
+    private fun responses(
+        code: Int = 200,
+        loginCode: Int = code,
+        includeSession: Boolean = true,
+        reply: (Request) -> String,
+    ) =
         ServiceApi.http.newBuilder().addInterceptor { chain ->
             val request = chain.request()
-            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("mock")
+            val status = if (request.url.encodedPath.endsWith("/auth/login")) loginCode else code
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("mock")
                 .addHeader("Location", "https://another.example/")
-                .addHeader("Set-Cookie", "QBT_SID_8080=session; Path=/home/; Secure")
+                .apply { if (includeSession) addHeader("Set-Cookie", "QBT_SID_8080=session; Path=/home/; Secure") }
                 .addHeader("Set-Cookie", "private=other; Path=/home/api/v2/auth; Secure")
                 .addHeader("Set-Cookie", "expired=old; Max-Age=0; Path=/; Secure")
                 .body(reply(request).toResponseBody()).build()
@@ -130,6 +136,23 @@ class ServiceApiTest {
     }
 
     @Test
+    fun qbtNoContentLoginRequiresAnEmptyBodyAndAMatchingCookie() {
+        val password = ServiceConnection(address, "pass", "user")
+        val seen = mutableListOf<Request>()
+        fun login(body: String, includeSession: Boolean = true) = runBlocking {
+            ServiceApi.fetch(Service.QB, password, responses(loginCode = 204, includeSession = includeSession) { request ->
+                seen.add(request)
+                if (request.method == "POST") body else "[]"
+            })
+        }
+        assertTrue(login("").isEmpty())
+        assertEquals("QBT_SID_8080=session", seen[1].header("Cookie"))
+        assertThrows(ServiceDenied::class.java) { login("", includeSession = false) }
+        assertThrows(ServiceReplyInvalid::class.java) { login("Ok.") }
+        assertEquals(listOf("POST", "GET", "POST", "POST"), seen.map { it.method })
+    }
+
+    @Test
     fun refusesFailedOrUnexpectedLoginBodyEvenWhenHttp200SetsACookie() {
         val password = ServiceConnection(address, "pass", "user")
         val seen = mutableListOf<String>()
@@ -140,9 +163,10 @@ class ServiceApiTest {
             })
         }
         assertThrows(ServiceDenied::class.java) { login("Fails.\r\n") }
+        assertThrows(ServiceReplyInvalid::class.java) { login("") }
         assertThrows(ServiceReplyInvalid::class.java) { login("<html>sign in</html>") }
         assertThrows(ServiceReplyInvalid::class.java) { login("Ok." + " ".repeat(128)) }
-        assertEquals(listOf("POST", "POST", "POST"), seen)
+        assertEquals(listOf("POST", "POST", "POST", "POST"), seen)
     }
 
     private val profiles = listOf(

@@ -88,3 +88,4 @@ ADRs live under `docs/` so the CI docs-only bypass applies — pure-ADR PRs comp
 | [0051](./0051-no-redirects-for-keyed-requests.md) | Never follow a redirect with the API key | Accepted |
 | [0052](./0052-optional-app-lock.md) | Offer an optional app lock that covers the screens, with platform APIs only | Accepted |
 | [0053](./0053-automatic-local-or-remote-address.md) | Choose the local or the remote address automatically | Accepted |
+| [0054](./0054-register-overview-cards.md) | Register optional Overview cards by stable ID | Proposed |

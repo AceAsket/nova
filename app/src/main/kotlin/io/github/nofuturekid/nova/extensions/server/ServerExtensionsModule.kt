@@ -12,5 +12,4 @@ import io.github.nofuturekid.nova.extensions.NovaExtension
 internal abstract class ServerExtensionsModule {
     @Binds @IntoSet abstract fun ups(extension: UpsExtension): NovaExtension
     @Binds @IntoSet abstract fun logs(extension: SystemLogsExtension): NovaExtension
-    @Binds @IntoSet abstract fun servers(extension: ServerMonitorExtension): NovaExtension
 }

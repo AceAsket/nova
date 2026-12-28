@@ -1,6 +1,12 @@
 package io.github.nofuturekid.nova.extensions.server
 
-/** The API reports runtime in seconds. Missing or out-of-range values are unknown, not zero. */
+// apcaccess can return several flags in one STATUS, including e.g. ONLINE COMMLOST.
+private val lostCommunication = Regex(
+    """\b(?:COMM(?:UNICATION)?S?[\s_-]*LOST|LOST[\s_-]+COMM(?:UNICATION)?S?)\b""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** Unraid substitutes 100%, 25% and 3600 seconds when apcupsd has no measurements. */
 internal data class UpsReading(
     val name: String,
     val status: String,
@@ -8,14 +14,25 @@ internal data class UpsReading(
     val load: Int?,
     val seconds: Int?,
 ) {
+    val matchesDefaults get() = charge == 100 && load == 25 && seconds == 3600
+
     companion object {
-        fun from(name: String, status: String, charge: Int, load: Int, seconds: Int) = UpsReading(
-            name = name.trim().take(120),
-            status = status.trim().take(80),
-            charge = charge.takeIf { it in 0..100 },
-            load = load.takeIf { it in 0..100 },
-            seconds = seconds.takeIf { it >= 0 },
-        )
+        fun from(name: String, status: String, charge: Int, load: Int, seconds: Int): UpsReading {
+            val label = name.trim().take(120)
+            val raw = status.trim()
+            // Drop all readings at the mapping boundary, even when a stale reading looks plausible.
+            if (lostCommunication.containsMatchIn(raw)) return UpsReading(label, "COMMLOST", null, null, null)
+            if (raw.isEmpty() || raw.equals("UNKNOWN", true) || raw.equals("OFFLINE", true)) {
+                return UpsReading(label, raw, null, null, null)
+            }
+            return UpsReading(
+                name = label,
+                status = raw.take(80),
+                charge = charge.takeIf { it in 0..100 },
+                load = load.takeIf { it in 0..100 },
+                seconds = seconds.takeIf { it >= 0 },
+            )
+        }
     }
 }
 

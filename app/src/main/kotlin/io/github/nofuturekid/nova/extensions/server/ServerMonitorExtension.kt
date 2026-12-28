@@ -143,7 +143,7 @@ private fun HealthRow(health: ServerHealth) {
                 ArrayState.Parity -> R.string.array_parity
                 ArrayState.Error -> R.string.array_error
                 ArrayState.Offline -> R.string.array_offline
-                null -> R.string.ext_server_unknown
+                null -> R.string.ext_server_array_unknown
             }
             PanelMessage(stringResource(R.string.ext_server_array, stringResource(status), stringResource(array)))
             val attention = health.attention

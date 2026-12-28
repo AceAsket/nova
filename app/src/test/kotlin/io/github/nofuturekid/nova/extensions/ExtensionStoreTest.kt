@@ -31,6 +31,8 @@ class ExtensionStoreTest {
     private val b = a.copy(id = "b", name = "Vault")
     private val title = mapOf("en" to "Status")
     private val card = CardManifest(1, "status", title, listOf(MetricRow(title, "cpu.percent")))
+    private val external = card.copy(source = "https")
+    private val address = "https://sensor.example.org/readings"
 
     private suspend fun withStore(block: suspend (SettingsStore) -> Unit) {
         val job = Job()
@@ -83,6 +85,73 @@ class ExtensionStoreTest {
             store.setServers(listOf(a, b))
             assertEquals(ExtensionPreferences(), store.extensions(a.id).first())
             assertEquals(setOf("history"), store.extensions(b.id).first().enabled)
+        }
+    }
+
+    @Test fun dataAddressesSurviveRestartAndStayLocalToTheCardAndServer() = runBlocking {
+        val other = external.copy(id = "other")
+        withStore { store ->
+            store.setServers(listOf(a, b))
+            store.installExtension(a.id, external)
+            store.installExtension(a.id, other)
+            store.installExtension(b.id, external)
+            store.setCardAddress(a.id, external, "  $address  ")
+            store.setCardAddress(a.id, other, "$address/other")
+            store.setCardAddress(b.id, external, "$address/b")
+        }
+        withStore { store ->
+            assertEquals(address, store.cardAddress(a.id, external).first())
+            assertEquals("$address/other", store.cardAddress(a.id, other).first())
+            assertEquals("$address/b", store.cardAddress(b.id, external).first())
+            assertEquals(listOf(other, external), store.extensions(a.id).first().imported)
+            store.setCardAddress(a.id, external, null)
+            assertEquals("", store.cardAddress(a.id, external).first())
+            assertEquals("$address/other", store.cardAddress(a.id, other).first())
+            assertEquals("$address/b", store.cardAddress(b.id, external).first())
+        }
+    }
+
+    @Test fun updatesRemovalsAndLateEditsCannotResurrectAnOldDestination() = runBlocking {
+        val newer = external.copy(revision = 2)
+        withStore { store ->
+            store.setServers(listOf(a))
+            store.installExtension(a.id, external)
+            store.setCardAddress(a.id, external, address)
+            store.installExtension(a.id, newer)
+            assertEquals("", store.cardAddress(a.id, external).first())
+            assertEquals("", store.cardAddress(a.id, newer).first())
+            assertTrue(runCatching { store.setCardAddress(a.id, external, address) }.isFailure)
+            store.setCardAddress(a.id, newer, address)
+            store.uninstallExtension(a.id, newer.key)
+            assertTrue(runCatching { store.setCardAddress(a.id, newer, address) }.isFailure)
+            store.installExtension(a.id, newer)
+            assertEquals("", store.cardAddress(a.id, newer).first())
+            store.setCardAddress(a.id, newer, address)
+            store.setServers(emptyList())
+            assertTrue(runCatching { store.setCardAddress(a.id, newer, address) }.isFailure)
+            store.setServers(listOf(a))
+            store.installExtension(a.id, newer)
+            assertEquals("", store.cardAddress(a.id, newer).first())
+        }
+    }
+
+    @Test fun invalidDestinationsLeaveTheLastSavedAddressAlone() = runBlocking {
+        val demo = b.copy(isDemo = true)
+        withStore { store ->
+            store.setServers(listOf(a, demo))
+            store.installExtension(a.id, external)
+            store.installExtension(demo.id, external)
+            store.setCardAddress(a.id, external, address)
+            for (url in listOf(
+                "http://host", "https://user:pass@host", "$address?token=hidden", "$address#fragment",
+                address + "a".repeat(2048), "", "file:///readings",
+            )) {
+                assertTrue(runCatching { store.setCardAddress(a.id, external, url) }.isFailure)
+                assertEquals(address, store.cardAddress(a.id, external).first())
+            }
+            assertTrue(runCatching { store.setCardAddress(a.id, card, address) }.isFailure)
+            assertTrue(runCatching { store.setCardAddress(demo.id, external, address) }.isFailure)
+            assertEquals("", store.cardAddress(demo.id, external).first())
         }
     }
 

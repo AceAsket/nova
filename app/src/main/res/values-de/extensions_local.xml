@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ext_local_favorites">Docker-Favoriten</string>
-    <string name="ext_local_favorites_description">Zeigt Status, Auslastung und Updates deiner Favoriten. Tippe auf einen Container, um ihn zu steuern.</string>
-    <string name="ext_local_star_hint">Markiere Container in Docker mit einem Stern, um sie hier zu sehen.</string>
-    <string name="ext_local_missing_favorites">Auf diesem Server wurden keine markierten Container gefunden.</string>
-    <string name="ext_local_show_all">Alle anzeigen (%1$d)</string>
     <string name="ext_local_disks">Laufwerksübersicht</string>
     <string name="ext_local_disks_description">Zeigt die drei wärmsten Laufwerke, Temperaturwarnungen, Standby und Fehler im Array.</string>
     <string name="ext_local_no_disks">Keine Laufwerke gemeldet</string>
@@ -31,4 +26,7 @@
     <string name="ext_local_finished">Vorgang beendet. Prüfe den Status der Container nach der nächsten Aktualisierung.</string>
     <string name="ext_local_changed">Daten oder Berechtigungen haben sich geändert. Übrige Anfragen wurden übersprungen. Prüfe den Status der Container.</string>
     <string name="ext_local_failed">Eine Anfrage ist fehlgeschlagen. Frühere Änderungen können bereits wirksam sein. Übrige Anfragen wurden übersprungen.</string>
+    <string name="ext_local_start_interrupted">Start unterbrochen · %1$s</string>
+    <string name="ext_local_stop_interrupted">Stopp unterbrochen · %1$s</string>
+    <string name="ext_local_interrupted">Begonnene Befehle · %1$d von %2$d. NOVA hat die übrigen Befehle abgebrochen. Einige Änderungen wurden möglicherweise bereits übernommen. Prüfe vor einem erneuten Versuch den Status der Container.</string>
 </resources>

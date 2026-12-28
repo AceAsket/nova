@@ -29,6 +29,7 @@ import io.github.nofuturekid.nova.data.model.OverviewCard
 import io.github.nofuturekid.nova.extensions.CardManifest
 import io.github.nofuturekid.nova.extensions.MAX_INSTALLED
 import io.github.nofuturekid.nova.extensions.parseManifest
+import io.github.nofuturekid.nova.extensions.safeJsonUrl
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.ui.theme.Density
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
@@ -41,6 +42,8 @@ private object Keys {
     fun overviewLayout(serverId: String) = stringPreferencesKey("overview_layout_$serverId")
     fun enabledExtensions(serverId: String) = stringSetPreferencesKey("enabled_extensions_$serverId")
     fun importedCards(serverId: String) = stringSetPreferencesKey("imported_cards_$serverId")
+    fun cardAddress(serverId: String, card: CardManifest) =
+        stringPreferencesKey("card_address_$serverId.${card.id}.${card.revision}")
     val Servers             = stringPreferencesKey("servers_json")
     val ActiveServer        = stringPreferencesKey("active_server_id")
     val ConnMode            = stringPreferencesKey("connection_mode")
@@ -244,6 +247,7 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
                 if (next == null) {
                     prefs.remove(Keys.overviewLayout(it.id))
                     prefs.remove(Keys.enabledExtensions(it.id))
+                    for (card in imported(prefs, it.id)) prefs.remove(Keys.cardAddress(it.id, card))
                     prefs.remove(Keys.importedCards(it.id))
                     prefs.remove(Keys.dockerFavorites(it.id))
                 }
@@ -289,6 +293,23 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
         }
     }
 
+    /** User-entered destinations stay outside the shareable card definition. */
+    internal fun cardAddress(serverId: String, card: CardManifest): Flow<String> = ds.data.map { prefs ->
+        prefs[Keys.cardAddress(serverId, card)].orEmpty()
+    }
+
+    internal suspend fun setCardAddress(serverId: String, card: CardManifest, address: String?) {
+        require(card.source == "https")
+        val checked = address?.trim()?.also { safeJsonUrl(it) }
+        ds.edit { prefs ->
+            // A save can race with removal of a profile or replacement of a card.
+            require(decodeServers(prefs).any { it.id == serverId && !it.isDemo })
+            require(card in imported(prefs, serverId))
+            val key = Keys.cardAddress(serverId, card)
+            if (checked == null) prefs.remove(key) else prefs[key] = checked
+        }
+    }
+
     /** A first install stays off until explicitly enabled. Replacements must be newer. */
     suspend fun installExtension(serverId: String, manifest: CardManifest) {
         val checked = parseManifest(json.encodeToString(manifest))
@@ -297,6 +318,7 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
             val list = imported(prefs, serverId)
             val existing = list.find { it.id == checked.id }
             require(if (existing == null) list.size < MAX_INSTALLED else checked.revision > existing.revision)
+            if (existing != null) prefs.remove(Keys.cardAddress(serverId, existing))
             prefs[Keys.importedCards(serverId)] = (list.filterNot { it.id == checked.id } + checked)
                 .mapTo(mutableSetOf()) { json.encodeToString(it) }
             val key = Keys.enabledExtensions(serverId)
@@ -307,7 +329,8 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     suspend fun uninstallExtension(serverId: String, id: String) {
         ds.edit { prefs ->
             val list = imported(prefs, serverId)
-            if (list.none { it.key == id }) return@edit
+            val removed = list.find { it.key == id } ?: return@edit
+            prefs.remove(Keys.cardAddress(serverId, removed))
             val remaining = list.filterNot { it.key == id }.mapTo(mutableSetOf()) { json.encodeToString(it) }
             val key = Keys.importedCards(serverId)
             if (remaining.isEmpty()) prefs.remove(key) else prefs[key] = remaining

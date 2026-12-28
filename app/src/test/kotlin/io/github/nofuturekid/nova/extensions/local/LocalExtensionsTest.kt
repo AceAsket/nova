@@ -25,14 +25,6 @@ class LocalExtensionsTest {
         canControlDocker = true,
     )
 
-    @Test fun starsFollowExactNamesAcrossRecreation() {
-        val plex = DemoFixtures.containers.single { it.name == "plex" }.copy(id = "new")
-        val starred = data.copy(favorites = setOf("plex", "SONARR", "gone"))
-        assertNull(starred.copy(containers = null).favoriteContainers())
-        assertEquals(listOf(plex), starred.copy(containers = listOf(plex)).favoriteContainers())
-        assertEquals(listOf("plex"), starred.favoriteContainers()?.map { it.name })
-    }
-
     @Test fun temperatureWarningsCoverDisksOutsideTheHottestThreeAndSleepingErrorsStillCount() {
         val drive = DemoFixtures.disks.first()
         val report = summarizeDisks(

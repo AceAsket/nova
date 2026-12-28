@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,7 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.data.model.ContainerStatus
 import io.github.nofuturekid.nova.data.repository.UnraidGateway
@@ -47,23 +52,81 @@ import io.github.nofuturekid.nova.ui.screens.docker.ComposeGroup
 import io.github.nofuturekid.nova.ui.screens.docker.groupByComposeProject
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
-internal class ComposeExtension @Inject constructor(
-    private val gateway: UnraidGateway,
+internal class ComposeExtension(
+    private val dispatch: suspend (ProjectBatch, Target) -> Unit,
 ) : NovaExtension {
+    @Inject constructor(gateway: UnraidGateway) : this({ plan, target ->
+        val api = gateway.actionsFor(plan.serverId)
+        when (plan.operation) {
+            ProjectOperation.Start -> api.startContainer(target.id, paused = target.status == ContainerStatus.Paused)
+            ProjectOperation.Stop -> api.stopContainer(target.id)
+        }
+    })
+
     override val id = "compose"
     override val titleRes = R.string.ext_local_compose
     override val descriptionRes = R.string.ext_local_compose_description
 
+    // The registry keeps this instance through grid recycling, navigation and activity recreation.
+    // Keep only a summary per profile. No command or container ID can be replayed on resume.
+    private val interruptions = mutableStateMapOf<String, Interruption>()
+
+    @Composable
+    override fun Observe(data: ExtensionData) {
+        val notice = interruptions[data.serverId] ?: return
+        val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        if (!state.isAtLeast(Lifecycle.State.RESUMED)) return
+        val t = UnraidTheme.colors
+        val title = when (notice.operation) {
+            ProjectOperation.Start -> R.string.ext_local_start_interrupted
+            ProjectOperation.Stop -> R.string.ext_local_stop_interrupted
+        }
+        fun dismiss() {
+            if (interruptions[data.serverId] === notice) interruptions.remove(data.serverId)
+        }
+        AlertDialog(
+            onDismissRequest = ::dismiss,
+            containerColor = t.surface2,
+            titleContentColor = t.text,
+            textContentColor = t.muted,
+            title = { Text(stringResource(title, notice.project), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            text = { Text(stringResource(R.string.ext_local_interrupted, notice.attempted, notice.total)) },
+            confirmButton = {
+                UnraidButton(::dismiss, stringResource(R.string.close), variant = BtnVariant.Text)
+            },
+        )
+    }
+
     @Composable
     override fun Card(data: ExtensionData, actions: ExtensionActions) {
-        ProjectsPanel(data, actions) { plan, target ->
-            val api = gateway.actionsFor(plan.serverId)
-            when (plan.operation) {
-                ProjectOperation.Start -> api.startContainer(target.id, paused = target.status == ContainerStatus.Paused)
-                ProjectOperation.Stop -> api.stopContainer(target.id)
+        val groups = remember(data.containers) { data.containers?.let(::groupByComposeProject) }
+        var selection by remember(data.serverId) { mutableStateOf<Selection?>(null) }
+        LocalPanel(
+            title = stringResource(R.string.ext_local_compose),
+            icon = { UC.Docker(18.dp, UnraidTheme.colors.accent) },
+            onClick = actions.openDocker,
+        ) {
+            when {
+                groups == null -> PanelMessage(stringResource(R.string.live_unavailable))
+                groups.isEmpty() -> PanelMessage(stringResource(R.string.no_containers))
+                else -> PreviewList(data.serverId, groups) { group ->
+                    ProjectRow(group) { selection = Selection(group.project) }
+                }
+            }
+        }
+        selection?.let { selected ->
+            val group = groups?.firstOrNull { it.project == selected.project }
+            if (group != null) key(data.serverId, selected) {
+                ProjectDialog(
+                    group, data, actions, dispatch,
+                    onInterrupted = { interruptions[data.serverId] = it },
+                    onDismiss = { selection = null },
+                )
             }
         }
     }
@@ -72,34 +135,12 @@ internal class ComposeExtension @Inject constructor(
 // A null project is a valid group (containers without a Compose label).
 private data class Selection(val project: String?)
 
-@Composable
-internal fun ProjectsPanel(
-    data: ExtensionData,
-    actions: ExtensionActions,
-    dispatch: suspend (ProjectBatch, Target) -> Unit,
-) {
-    val groups = remember(data.containers) { data.containers?.let(::groupByComposeProject) }
-    var selection by remember(data.serverId) { mutableStateOf<Selection?>(null) }
-    LocalPanel(
-        title = stringResource(R.string.ext_local_compose),
-        icon = { UC.Docker(18.dp, UnraidTheme.colors.accent) },
-        onClick = actions.openDocker,
-    ) {
-        when {
-            groups == null -> PanelMessage(stringResource(R.string.live_unavailable))
-            groups.isEmpty() -> PanelMessage(stringResource(R.string.no_containers))
-            else -> PreviewList(data.serverId, groups) { group ->
-                ProjectRow(group) { selection = Selection(group.project) }
-            }
-        }
-    }
-    selection?.let { selected ->
-        val group = groups?.firstOrNull { it.project == selected.project }
-        if (group != null) key(data.serverId, selected) {
-            ProjectDialog(group, data, actions, dispatch, onDismiss = { selection = null })
-        }
-    }
-}
+private data class Interruption(
+    val project: String,
+    val operation: ProjectOperation,
+    val attempted: Int,
+    val total: Int,
+)
 
 @Composable
 private fun ProjectRow(group: ComposeGroup, onClick: () -> Unit) {
@@ -130,6 +171,7 @@ private fun ProjectDialog(
     data: ExtensionData,
     actions: ExtensionActions,
     dispatch: suspend (ProjectBatch, Target) -> Unit,
+    onInterrupted: (Interruption) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val t = UnraidTheme.colors
@@ -148,9 +190,18 @@ private fun ProjectDialog(
     fun confirm(plan: ProjectBatch) {
         if (running || pending != plan) return
         running = true
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            var attempted = 0
             try {
-                result = plan.execute({ latest }) { target -> dispatch(plan, target) }
+                result = plan.execute({ latest }) { target ->
+                    attempted++
+                    dispatch(plan, target)
+                }
+            } catch (cancelled: CancellationException) {
+                // A cancelled in-flight request may have reached Unraid. Do not count successes.
+                onInterrupted(Interruption(plan.project, plan.operation, attempted, plan.targets.size))
+                onDismiss()
+                throw cancelled
             } finally {
                 pending = null
                 running = false
@@ -191,10 +242,7 @@ private fun ProjectDialog(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (running) {
                             UnraidButton(
-                                onClick = {
-                                    scope.coroutineContext.cancelChildren()
-                                    onDismiss()
-                                },
+                                onClick = { scope.coroutineContext.cancelChildren() },
                                 label = stringResource(R.string.ext_local_cancel_remaining),
                                 variant = BtnVariant.Text,
                             )

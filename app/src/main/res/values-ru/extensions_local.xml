@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ext_local_favorites">Избранное Docker</string>
-    <string name="ext_local_favorites_description">Состояние, нагрузка и обновления избранных контейнеров. Нажмите на контейнер для управления.</string>
-    <string name="ext_local_star_hint">Отметьте контейнеры звёздочкой в Docker, чтобы видеть их здесь.</string>
-    <string name="ext_local_missing_favorites">На сервере нет контейнеров с именами из избранного.</string>
-    <string name="ext_local_show_all">Показать все (%1$d)</string>
     <string name="ext_local_disks">Мониторинг дисков</string>
     <string name="ext_local_disks_description">Три самых горячих диска, предупреждения о температуре, спящие диски и ошибки массива.</string>
     <string name="ext_local_no_disks">Нет данных о дисках</string>
@@ -31,4 +26,7 @@
     <string name="ext_local_finished">Команды обработаны. Проверьте состояние контейнеров после обновления.</string>
     <string name="ext_local_changed">Данные или права доступа изменились. Оставшиеся команды отменены. Проверьте состояние контейнеров.</string>
     <string name="ext_local_failed">Не удалось выполнить команду. Предыдущие изменения могли вступить в силу. Оставшиеся команды отменены.</string>
+    <string name="ext_local_start_interrupted">Запуск прерван · %1$s</string>
+    <string name="ext_local_stop_interrupted">Остановка прервана · %1$s</string>
+    <string name="ext_local_interrupted">Начато команд · %1$d из %2$d. NOVA отменила оставшиеся команды. Часть изменений могла вступить в силу. Перед повтором проверьте состояние контейнеров.</string>
 </resources>

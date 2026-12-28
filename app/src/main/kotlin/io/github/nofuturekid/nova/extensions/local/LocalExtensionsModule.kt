@@ -10,7 +10,6 @@ import io.github.nofuturekid.nova.extensions.NovaExtension
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class LocalExtensionsModule {
-    @Binds @IntoSet abstract fun favorites(extension: FavoritesExtension): NovaExtension
     @Binds @IntoSet abstract fun disks(extension: DiskMonitorExtension): NovaExtension
     @Binds @IntoSet abstract fun history(extension: HistoryExtension): NovaExtension
     @Binds @IntoSet abstract fun compose(extension: ComposeExtension): NovaExtension

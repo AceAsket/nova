@@ -5,6 +5,8 @@
     <string name="ext_server_ups">UPS monitor</string>
     <string name="ext_server_ups_description">Show UPS status, battery charge, load and estimated runtime.</string>
     <string name="ext_server_ups_none">The server reported no UPS devices.</string>
+    <string name="ext_server_ups_communication_lost">Communication with UPS lost</string>
+    <string name="ext_server_ups_defaults">The readings match the API defaults. Live values cannot be verified.</string>
     <string name="ext_server_ups_online">On mains</string>
     <string name="ext_server_ups_battery">On battery</string>
     <string name="ext_server_ups_low">Low battery</string>
@@ -23,17 +25,4 @@
     <string name="ext_server_log_empty">The log is empty.</string>
     <string name="ext_server_log_count">Showing %1$d of %2$d · Newest first</string>
     <string name="ext_server_refresh">Refresh</string>
-    <string name="ext_server_monitor">Server monitor</string>
-    <string name="ext_server_monitor_description">Check saved servers on demand for availability, array status and unread alerts.</string>
-    <string name="ext_server_profiles">Saved profiles · %1$d · Check on demand</string>
-    <string name="ext_server_demo">Sample servers only. No network requests are sent.</string>
-    <string name="ext_server_https">Check all saved servers once over HTTPS with their saved API keys. HTTP-only profiles are skipped.</string>
-    <string name="ext_server_checking">Checked %1$d of %2$d</string>
-    <string name="ext_server_reached">Servers reached · %1$d of %2$d</string>
-    <string name="ext_server_online">Online</string>
-    <string name="ext_server_skip_http">Skipped · HTTPS required</string>
-    <string name="ext_server_certificate">Certificate not trusted or changed</string>
-    <string name="ext_server_array">%1$s · Array %2$s</string>
-    <string name="ext_server_alerts">Unread warnings and alerts · %1$d</string>
-    <string name="ext_server_alerts_unknown">Warnings and alerts unavailable</string>
 </resources>

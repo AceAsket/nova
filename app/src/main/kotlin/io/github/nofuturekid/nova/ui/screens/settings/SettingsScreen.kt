@@ -93,7 +93,10 @@ data class SettingsUi(
 class SettingsViewModel @Inject constructor(
     private val repo: SettingsRepository,
     private val updateTracker: UpdateTracker,
+    private val extensions: io.github.nofuturekid.nova.extensions.ExtensionRegistry =
+        io.github.nofuturekid.nova.extensions.ExtensionRegistry(emptySet()),
 ) : ViewModel() {
+    val hasExtensions get() = extensions.hasCatalog
     private val layouts = combine(
         repo.dockerView, repo.vmsView, repo.arrayView,
     ) { d, v, a -> Triple(d, v, a) }
@@ -238,7 +241,7 @@ fun SettingsScreen(
             }
 
             SectionLabel(res.getString(R.string.layout))
-            UnraidCard(onClick = onOpenExtensions) {
+            if (vm.hasExtensions) UnraidCard(onClick = onOpenExtensions) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     UC.Dashboard(22.dp, t.accent)
