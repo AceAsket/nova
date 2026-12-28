@@ -25,7 +25,7 @@
     <string name="ext_local_cancel_remaining">Cancel remaining requests</string>
     <string name="ext_local_finished">Batch finished. Check the container states after the next refresh.</string>
     <string name="ext_local_changed">Data or access changed. Remaining requests were skipped. Check the container states.</string>
-    <string name="ext_local_failed">A request failed. Earlier changes may have taken effect. Remaining requests were skipped.</string>
+    <string name="ext_local_failed">%1$s — %2$s\nEarlier changes may have taken effect. Remaining requests were skipped.</string>
     <string name="ext_local_start_interrupted">Start interrupted · %1$s</string>
     <string name="ext_local_stop_interrupted">Stop interrupted · %1$s</string>
     <string name="ext_local_interrupted">Commands attempted · %1$d of %2$d. NOVA cancelled the rest. Some changes may already have taken effect. Check the containers before retrying.</string>

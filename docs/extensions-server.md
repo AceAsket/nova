@@ -4,16 +4,18 @@ Use **Settings → Extensions** on the active server to enable these read-only O
 
 | Card | When NOVA reads | Required access |
 | --- | --- | --- |
-| UPS monitor (`ups`) | On opening the card in Overview, then once a minute and on refresh | `CONFIG:READ_ANY` |
+| UPS monitor (`ups`) | On first display in Overview, then once a minute and on refresh while Overview stays active | `CONFIG:READ_ANY` |
 | System log (`logs`) | When you open its dialog and when you refresh it | `LOGS:READ_ANY` |
 
 ## UPS monitor
 
 The demo shows a connected device and one that has lost communication. Only the connected device should have readings and a progress bar.
 
-The card shows the device name, operating status, charge, load and estimated battery runtime. NOVA converts the reported seconds to minutes and seconds. A missing UPS, an unsupported query and a denied request are distinct results.
+The card shows the device name, operating status, charge, load and estimated battery runtime. NOVA converts the reported seconds to minutes and seconds. Multiple apcupsd status flags are shown together, with the colour of the most urgent flag. Load above 100% remains visible. Older APIs reporting `Failed to get UPS data` show the same empty state as an empty list. Permission errors and other failures are kept separate.
 
-The [Unraid UPS resolver](https://github.com/unraid/api/blob/266e90436f5c3010d78022cccff5999f7f205d51/api/src/unraid-api/graph/resolvers/ups/ups.resolver.ts) fills missing measurements with 100% charge, 25% load and 60 minutes of runtime. NOVA hides all three readings when the UPS reports lost communication, an offline status or an unknown status. If the entire set matches the defaults even while online, NOVA shows a warning instead of presenting the numbers as live data. The API cannot distinguish an individual fallback from an identical real reading.
+Scrolling away and back reuses the current reading. Leaving Overview, hiding the card or switching servers ends the session. Backgrounding pauses the poll. Returning to the foreground requests a fresh reading.
+
+The [Unraid UPS resolver](https://github.com/unraid/api/blob/266e90436f5c3010d78022cccff5999f7f205d51/api/src/unraid-api/graph/resolvers/ups/ups.resolver.ts) fills missing measurements with 100% charge, 25% load and 60 minutes of runtime. NOVA hides all three readings when the UPS reports lost communication, an offline status or an unknown status. If the entire set matches the defaults even while online, NOVA shows a warning instead of presenting the numbers as live data. Otherwise each measurement matching its own default is marked as a possible fallback. A 100% charge can be genuine, for example, but the API cannot confirm it.
 
 ## System log
 

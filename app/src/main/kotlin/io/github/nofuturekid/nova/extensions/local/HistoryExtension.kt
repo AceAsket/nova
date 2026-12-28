@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -40,8 +41,6 @@ import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import io.github.nofuturekid.nova.ui.util.formatBytesPerSec
 import javax.inject.Inject
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
 internal class HistoryExtension @Inject constructor() : NovaExtension {
     override val id = "history"
@@ -49,7 +48,7 @@ internal class HistoryExtension @Inject constructor() : NovaExtension {
     override val descriptionRes = R.string.ext_local_history_description
 
     private class Session(val serverId: String) {
-        var samples by mutableStateOf(emptyList<HistoryPoint>())
+        var samples by mutableStateOf(HistorySamples())
     }
 
     // One observer per Overview. Recycled grid cells can read its samples but never own them.
@@ -68,9 +67,13 @@ internal class HistoryExtension @Inject constructor() : NovaExtension {
         }
         LaunchedEffect(owner, session) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (isActive && latest.serverId == session.serverId) {
-                    session.samples = session.samples.appendSample(latest.sample(SystemClock.elapsedRealtime()))
-                    delay(SAMPLE_MS.toLong())
+                // The first state on each start can be MainViewModel's last cached reading.
+                var previous = latest
+                snapshotFlow { latest }.collect { current ->
+                    if (current.serverId == session.serverId) {
+                        session.samples = session.samples.update(previous, current, SystemClock.elapsedRealtime())
+                        previous = current
+                    }
                 }
             }
         }
@@ -93,36 +96,40 @@ internal class HistoryExtension @Inject constructor() : NovaExtension {
                     )
                 }
             }
-            val points = session?.samples.orEmpty().within(minutes)
-            if (points.isEmpty() || points.all { it.cpu == null && it.ram == null && it.rx == null && it.tx == null }) {
+            val samples = session?.samples
+            val now = SystemClock.elapsedRealtime()
+            val system = samples?.system.orEmpty().within(minutes, now)
+            val network = samples?.network.orEmpty().within(minutes, now)
+            if (system.none { it.cpu != null || it.ram != null } && network.none { it.rx != null || it.tx != null }) {
                 PanelMessage(stringResource(R.string.live_unavailable))
             } else {
-                HistoryCharts(points)
+                HistoryCharts(system, network)
             }
         }
     }
 }
 
 @Composable
-private fun HistoryCharts(points: List<HistoryPoint>) {
-    val latest = points.last()
-    val duration = (latest.timeMs - points.first().timeMs) / 1000
-    val peak = points.maxOf { maxOf(it.rx ?: 0.0, it.tx ?: 0.0) }
+private fun HistoryCharts(system: List<HistoryPoint>, network: List<HistoryPoint>) {
+    val start = minOf(system.firstOrNull()?.timeMs ?: Long.MAX_VALUE, network.firstOrNull()?.timeMs ?: Long.MAX_VALUE)
+    val end = maxOf(system.lastOrNull()?.timeMs ?: 0, network.lastOrNull()?.timeMs ?: 0)
+    val duration = (end - start) / 1000
+    val peak = network.maxOfOrNull { maxOf(it.rx ?: 0.0, it.tx ?: 0.0) } ?: 0.0
     val missing = "—"
     HistoryChart(
-        points, 100.0,
-        stringResource(R.string.cpu) + " " + (latest.cpu?.let { stringResource(R.string.percent_decimal, it) } ?: missing),
-        stringResource(R.string.memory) + " " + (latest.ram?.let { stringResource(R.string.percent_decimal, it) } ?: missing),
+        system, start, end, 100.0,
+        stringResource(R.string.cpu) + " " + (system.lastOrNull()?.cpu?.let { stringResource(R.string.percent_decimal, it) } ?: missing),
+        stringResource(R.string.memory) + " " + (system.lastOrNull()?.ram?.let { stringResource(R.string.percent_decimal, it) } ?: missing),
         HistoryPoint::cpu, HistoryPoint::ram,
     )
     HistoryChart(
-        points, peak.coerceAtLeast(1.0),
-        stringResource(R.string.ext_local_rx, latest.rx?.let(::formatBytesPerSec) ?: missing),
-        stringResource(R.string.ext_local_tx, latest.tx?.let(::formatBytesPerSec) ?: missing),
+        network, start, end, peak.coerceAtLeast(1.0),
+        stringResource(R.string.ext_local_rx, network.lastOrNull()?.rx?.let(::formatBytesPerSec) ?: missing),
+        stringResource(R.string.ext_local_tx, network.lastOrNull()?.tx?.let(::formatBytesPerSec) ?: missing),
         HistoryPoint::rx, HistoryPoint::tx,
     )
     val label = stringResource(R.string.ext_local_span, duration / 60, duration % 60)
-    val scale = if (points.any { it.rx != null || it.tx != null }) {
+    val scale = if (network.any { it.rx != null || it.tx != null }) {
         " · " + stringResource(R.string.ext_local_peak, formatBytesPerSec(peak))
     } else ""
     Text(label + scale, color = UnraidTheme.colors.muted, style = MaterialTheme.typography.labelSmall)
@@ -131,6 +138,8 @@ private fun HistoryCharts(points: List<HistoryPoint>) {
 @Composable
 private fun HistoryChart(
     points: List<HistoryPoint>,
+    startMs: Long,
+    end: Long,
     max: Double,
     firstLabel: String,
     secondLabel: String,
@@ -151,8 +160,7 @@ private fun HistoryChart(
             val y = size.height * fraction
             drawLine(t.border, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         }
-        val end = points.last().timeMs
-        val span = (end - points.first().timeMs).coerceAtLeast(1L)
+        val span = (end - startMs).coerceAtLeast(1L)
         fun plot(color: Color, select: (HistoryPoint) -> Double?) {
             var previous: Offset? = null
             points.forEachIndexed { index, point ->

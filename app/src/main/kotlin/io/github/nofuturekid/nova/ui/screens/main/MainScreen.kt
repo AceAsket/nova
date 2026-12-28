@@ -318,14 +318,14 @@ fun MainScreen(
                                         metrics = (metricsState as? DomainState.Content)?.value,
                                         array = (arrayState as? DomainState.Content)?.value,
                                         containers = (dockerState as? DomainState.Content)?.value,
+                                        dockerFailure = (dockerState as? DomainState.Error)?.reason,
                                         vms = (vmsState as? DomainState.Content)?.value,
                                         network = (networkState as? DomainState.Content)?.value,
                                         temperature = (temperatureState as? DomainState.Content)?.value,
                                         thresholds = displayThresholds,
                                         notifications = (notificationsState as? DomainState.Content)?.value,
                                         favorites = ui.dockerFavorites, stats = dockerLiveStats,
-                                        canControlDocker = capabilities.target?.serverId == serverId &&
-                                            dockerAccess == Access.Allowed,
+                                        dockerAccess = if (capabilities.target?.serverId == serverId) dockerAccess else Access.Unknown,
                                     ),
                                     ExtensionActions(
                                         openDocker = { vm.setSelectedTab(MainTab.Docker) },

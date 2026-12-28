@@ -7,6 +7,14 @@
     <string name="ext_server_ups_none">Der Server meldet keine USV.</string>
     <string name="ext_server_ups_communication_lost">Verbindung zur USV verloren</string>
     <string name="ext_server_ups_defaults">Die Messwerte entsprechen den API-Standardwerten. Aktuelle Werte lassen sich nicht bestätigen.</string>
+    <string name="ext_server_ups_possible_default">%1$s (evtl. Standardwert)</string>
+    <string name="ext_server_ups_slave">Sekundärgerät</string>
+    <string name="ext_server_ups_slave_down">Sekundärgerät getrennt</string>
+    <string name="ext_server_ups_calibration">Kalibrierung</string>
+    <string name="ext_server_ups_trim">Spannung wird gesenkt</string>
+    <string name="ext_server_ups_boost">Spannung wird erhöht</string>
+    <string name="ext_server_ups_no_battery">Kein Akku</string>
+    <string name="ext_server_ups_shutdown">Wird heruntergefahren</string>
     <string name="ext_server_ups_online">Netzbetrieb</string>
     <string name="ext_server_ups_battery">Akkubetrieb</string>
     <string name="ext_server_ups_low">Akku fast leer</string>

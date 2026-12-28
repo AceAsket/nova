@@ -42,8 +42,9 @@ private object Keys {
     fun overviewLayout(serverId: String) = stringPreferencesKey("overview_layout_$serverId")
     fun enabledExtensions(serverId: String) = stringSetPreferencesKey("enabled_extensions_$serverId")
     fun importedCards(serverId: String) = stringSetPreferencesKey("imported_cards_$serverId")
+    fun cardAddressPrefix(serverId: String) = "card_address_$serverId."
     fun cardAddress(serverId: String, card: CardManifest) =
-        stringPreferencesKey("card_address_$serverId.${card.id}.${card.revision}")
+        stringPreferencesKey("${cardAddressPrefix(serverId)}${card.id}.${card.revision}")
     val Servers             = stringPreferencesKey("servers_json")
     val ActiveServer        = stringPreferencesKey("active_server_id")
     val ConnMode            = stringPreferencesKey("connection_mode")
@@ -247,7 +248,11 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
                 if (next == null) {
                     prefs.remove(Keys.overviewLayout(it.id))
                     prefs.remove(Keys.enabledExtensions(it.id))
-                    for (card in imported(prefs, it.id)) prefs.remove(Keys.cardAddress(it.id, card))
+                    // A previously accepted definition may no longer parse in this version.
+                    val prefix = Keys.cardAddressPrefix(it.id)
+                    for (key in prefs.asMap().keys.filter { key -> key.name.startsWith(prefix) }) {
+                        prefs.remove(key)
+                    }
                     prefs.remove(Keys.importedCards(it.id))
                     prefs.remove(Keys.dockerFavorites(it.id))
                 }

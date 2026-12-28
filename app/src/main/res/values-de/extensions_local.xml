@@ -25,7 +25,7 @@
     <string name="ext_local_cancel_remaining">Übrige Anfragen abbrechen</string>
     <string name="ext_local_finished">Vorgang beendet. Prüfe den Status der Container nach der nächsten Aktualisierung.</string>
     <string name="ext_local_changed">Daten oder Berechtigungen haben sich geändert. Übrige Anfragen wurden übersprungen. Prüfe den Status der Container.</string>
-    <string name="ext_local_failed">Eine Anfrage ist fehlgeschlagen. Frühere Änderungen können bereits wirksam sein. Übrige Anfragen wurden übersprungen.</string>
+    <string name="ext_local_failed">%1$s — %2$s\nFrühere Änderungen können bereits wirksam sein. Übrige Anfragen wurden übersprungen.</string>
     <string name="ext_local_start_interrupted">Start unterbrochen · %1$s</string>
     <string name="ext_local_stop_interrupted">Stopp unterbrochen · %1$s</string>
     <string name="ext_local_interrupted">Begonnene Befehle · %1$d von %2$d. NOVA hat die übrigen Befehle abgebrochen. Einige Änderungen wurden möglicherweise bereits übernommen. Prüfe vor einem erneuten Versuch den Status der Container.</string>

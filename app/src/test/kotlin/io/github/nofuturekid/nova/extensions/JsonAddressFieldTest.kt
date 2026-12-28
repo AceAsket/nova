@@ -59,10 +59,14 @@ class JsonAddressFieldTest {
         rule.runOnIdle { visible = true }
         rule.onNodeWithText(url).assertIsDisplayed()
         rule.runOnIdle { assertEquals(0, requests) }
+        val received = rule.onNodeWithText("Received ", substring = true)
+        received.assertDoesNotExist()
         rule.onNodeWithText("Get data").performClick()
         rule.waitUntil(5_000) { requests == 1 }
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Get data").fetchSemanticsNodes().isNotEmpty() }
+        received.assertIsDisplayed()
         field().performTextClearance()
+        received.assertDoesNotExist()
         rule.onNodeWithText("Forget address").performClick()
         rule.runOnIdle {
             assertEquals("", saved)

@@ -1,13 +1,19 @@
 package io.github.nofuturekid.nova.extensions.local
 
+import io.github.nofuturekid.nova.data.model.Access
 import io.github.nofuturekid.nova.data.model.ContainerStatus
+import io.github.nofuturekid.nova.data.repository.ActionFailedException
 import io.github.nofuturekid.nova.extensions.ExtensionData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 internal enum class ProjectOperation { Start, Stop }
-internal enum class BatchResult { Finished, Changed, Failed }
+internal sealed interface BatchResult {
+    data object Finished : BatchResult
+    data object Changed : BatchResult
+    data class Failed(val name: String, val reason: String?) : BatchResult
+}
 internal data class Target(val id: String, val name: String, val status: ContainerStatus)
 internal data class ProjectBatch(
     val serverId: String,
@@ -18,7 +24,7 @@ internal data class ProjectBatch(
 
 // Mirror the Docker tab: paused containers can be resumed, only running ones can be stopped.
 internal fun ExtensionData.plan(project: String?, operation: ProjectOperation): ProjectBatch? {
-    if (!canControlDocker || project.isNullOrBlank() || containers == null) return null
+    if (dockerAccess == Access.Denied || project.isNullOrBlank() || containers == null) return null
     val targets = containers.filter { container ->
         container.composeProject?.trim() == project && when (operation) {
             ProjectOperation.Start -> container.status != ContainerStatus.Running
@@ -40,7 +46,7 @@ internal suspend fun ProjectBatch.execute(
     for (target in targets) {
         currentCoroutineContext().ensureActive()
         val data = latest()
-        if (!data.canControlDocker || data.serverId != serverId) return BatchResult.Changed
+        if (data.dockerAccess == Access.Denied || data.serverId != serverId) return BatchResult.Changed
         val current = data.containers?.singleOrNull { it.id == target.id } ?: return BatchResult.Changed
         if (current.name != target.name || current.status != target.status || current.composeProject?.trim() != project) {
             return BatchResult.Changed
@@ -50,10 +56,12 @@ internal suspend fun ProjectBatch.execute(
             currentCoroutineContext().ensureActive()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
             // Some transports report cancellation as an I/O failure.
             currentCoroutineContext().ensureActive()
-            return BatchResult.Failed
+            // Only action errors are intended for display, as in the Docker tab.
+            val reason = (failure as? ActionFailedException)?.message?.takeIf { it.isNotBlank() }
+            return BatchResult.Failed(target.name, reason)
         }
     }
     return BatchResult.Finished

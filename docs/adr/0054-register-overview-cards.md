@@ -10,11 +10,11 @@ Users want to arrange Overview independently for each server. Optional cards nee
 
 ## Decision
 
-Keep the existing Overview IDs and give optional cards the `ext.` prefix. Register reviewed Kotlin implementations of `NovaExtension` in a Hilt set. The host resolves the active profile's enabled IDs, saved order and hidden state before composing cards. A build without providers omits the catalog entry points.
+Keep the existing Overview IDs and give optional cards the `ext.` prefix. Register reviewed Kotlin implementations of `NovaExtension` in a Hilt set. The host resolves the active profile's enabled IDs, saved order and hidden state before composing cards. JSON import is available even when that set is empty, so `hasCatalog` is always true and both Overview and Settings offer the catalog.
 
 New cards start disabled. The editor keeps at least one card visible and ignores unknown IDs. Disabling a card retains its saved position. Deleting a profile clears its preferences. Hiding or disabling a card removes its observer. Implementations must scope in-memory state to the server, stop work in the background, provide an offline demo and check the target and permissions again before commands.
 
-Compiled cards share the application's privileges. Treat them as application code during review. A data-only renderer can support imported definitions separately. Never load executable code from a definition or expose the server key to it. Unraid's installed plugins remain a separate server feature.
+Compiled cards share the application's privileges. Treat them as application code during review. A data-only renderer handles [imported JSON definitions](../json-cards.md) separately. Never load executable code from a definition or expose the server key to it. Unraid's installed plugins remain a separate server feature.
 
 ## Consequences
 

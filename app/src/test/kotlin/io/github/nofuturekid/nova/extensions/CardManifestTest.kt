@@ -36,9 +36,14 @@ class CardManifestTest {
             source.replace("Quick check", "spoof\\u202e"),
             source.replace("Quick check", "x".repeat(73)),
             source + " ".repeat(MAX_MANIFEST_BYTES),
-            "[".repeat(25) + "]".repeat(25),
         )
         invalid.forEach { assertThrows(IllegalArgumentException::class.java) { parseManifest(it) } }
+    }
+
+    @Test fun nestingLimitCountsContainersButIgnoresQuotedBrackets() {
+        fun nested(levels: Int) = "[".repeat(levels) + "\"[{\"" + "]".repeat(levels)
+        checkNesting(nested(24))
+        assertThrows(IllegalArgumentException::class.java) { checkNesting(nested(25)) }
     }
 
     @Test fun repositoryIsSelfContainedAndRejectsDuplicateIds() {

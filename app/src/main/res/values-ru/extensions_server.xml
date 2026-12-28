@@ -7,6 +7,14 @@
     <string name="ext_server_ups_none">Сервер не обнаружил ИБП.</string>
     <string name="ext_server_ups_communication_lost">Связь с ИБП потеряна</string>
     <string name="ext_server_ups_defaults">Показания совпадают со значениями API по умолчанию. Подтвердить их точность нельзя.</string>
+    <string name="ext_server_ups_possible_default">%1$s (возможно, по умолчанию)</string>
+    <string name="ext_server_ups_slave">Ведомое устройство</string>
+    <string name="ext_server_ups_slave_down">Ведомое устройство отключено</string>
+    <string name="ext_server_ups_calibration">Калибровка</string>
+    <string name="ext_server_ups_trim">Понижение напряжения</string>
+    <string name="ext_server_ups_boost">Повышение напряжения</string>
+    <string name="ext_server_ups_no_battery">Нет батареи</string>
+    <string name="ext_server_ups_shutdown">Завершение работы</string>
     <string name="ext_server_ups_online">От сети</string>
     <string name="ext_server_ups_battery">От батареи</string>
     <string name="ext_server_ups_low">Низкий заряд</string>

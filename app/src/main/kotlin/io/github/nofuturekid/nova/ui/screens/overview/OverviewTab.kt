@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -111,6 +113,9 @@ fun OverviewTab(
         NoServerState(onAdd = onAddServer)
         return
     }
+
+    // A batch can interrupt the connection itself. Its notice must survive the error page.
+    extensions?.Observe()
 
     val info = (infoState as? DomainState.Content<ServerInfo>)?.value
     val metrics = (metricsState as? DomainState.Content<LiveMetrics>)?.value
@@ -231,7 +236,6 @@ private fun OverviewContent(
         ArrayState.Offline -> res.getString(R.string.array_offline)
     }
 
-    extensions?.Observe()
     var editing by rememberSaveable(server?.id) { mutableStateOf(false) }
     if (editing && layout != null) {
         OverviewEditor(
@@ -456,7 +460,19 @@ private fun OverviewGrid(
         val columns = overviewColumns(available, scale, d.gap.value).coerceAtMost(cards.size)
         val pairCounts = columns == 1 && maxWidth >= 350.dp && scale <= 1.1f &&
             cards.windowed(2).any { it.contains(OverviewCard.Docker) && it.contains(OverviewCard.Vms) }
+        val grid = rememberLazyGridState()
+        // Stable card keys normally keep the first visible card in place. At the top, include
+        // a newly inserted attention row too, without pulling a reader back up the grid.
+        val revealAttention = remember(grid, attention.isNotEmpty()) {
+            Snapshot.withoutReadObservation {
+                attention.isNotEmpty() && grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0
+            }
+        }
+        LaunchedEffect(grid, revealAttention) {
+            if (revealAttention) grid.requestScrollToItem(0)
+        }
         LazyVerticalGrid(
+            state = grid,
             columns = GridCells.Fixed(if (pairCounts) 2 else columns),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = d.screenPad, end = d.screenPad, top = 4.dp, bottom = 24.dp,

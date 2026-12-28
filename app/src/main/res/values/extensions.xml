@@ -21,6 +21,7 @@
     <string name="ext_manifest_url">Direct link to the JSON file</string>
     <string name="ext_url_hint">HTTPS only. Omit credentials, tokens and URL parameters. No redirects.</string>
     <string name="ext_fetch">Get data</string>
+    <string name="ext_received_at">Received %1$s</string>
     <string name="ext_fetch_error">Could not read the JSON response. Check the URL and connection.</string>
     <string name="ext_offline">Network requests are off in demo mode.</string>
     <string name="ext_preview">Preview</string>

@@ -1,11 +1,13 @@
 package io.github.nofuturekid.nova.extensions.local
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
+import io.github.nofuturekid.nova.data.repository.ErrorReason
 import io.github.nofuturekid.nova.extensions.ExtensionActions
 import io.github.nofuturekid.nova.extensions.ExtensionData
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
@@ -37,6 +39,23 @@ class FavoritesCardTest {
         rule.onNodeWithText("plex").assertIsDisplayed().performClick()
         rule.onNodeWithText("sonarr").assertDoesNotExist()
         rule.runOnIdle { assertEquals("plex", opened) }
+    }
+
+    @Test fun loadingDisabledAndDeniedHaveDistinctMessages() {
+        val reason = mutableStateOf<ErrorReason?>(null)
+        rule.setContent {
+            UnraidTheme {
+                FavoritesExtension().Card(
+                    data.copy(containers = null, dockerFailure = reason.value),
+                    ExtensionActions(),
+                )
+            }
+        }
+        rule.onNodeWithText("Loading…").assertIsDisplayed()
+        rule.runOnIdle { reason.value = ErrorReason.ServiceOff }
+        rule.onNodeWithText("Docker is turned off").assertIsDisplayed()
+        rule.runOnIdle { reason.value = ErrorReason.Forbidden }
+        rule.onNodeWithText("This API key can't read containers").assertIsDisplayed()
     }
 
     @Test fun starsFollowExactNamesAcrossRecreation() {

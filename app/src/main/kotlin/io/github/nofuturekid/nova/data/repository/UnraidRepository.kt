@@ -769,7 +769,7 @@ class UnraidRepository @Inject constructor(
 
     internal fun upsStream(serverId: String): Flow<DomainState<List<UpsReading>>> =
         domainStream(60_000L, expectedServerId = serverId) { client, _ ->
-            fetch(client, GetExtensionUpsQuery()) { data ->
+            val state = fetch(client, GetExtensionUpsQuery()) { data ->
                 data.upsDevices.map {
                     UpsReading.from(
                         it.name, it.status, it.battery.chargeLevel,
@@ -777,6 +777,10 @@ class UnraidRepository @Inject constructor(
                     )
                 }
             }
+            // Older resolvers throw this exact error when apcupsd has no devices.
+            if (state is DomainState.Error && state.reason == ErrorReason.ServerError &&
+                state.message.trim().trimEnd('.') == "Failed to get UPS data"
+            ) DomainState.Content(emptyList()) else state
         }
 
     internal fun syslogOnce(serverId: String): Flow<DomainState<List<SystemLogLine>>> =

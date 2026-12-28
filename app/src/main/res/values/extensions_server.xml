@@ -7,6 +7,14 @@
     <string name="ext_server_ups_none">The server reported no UPS devices.</string>
     <string name="ext_server_ups_communication_lost">Communication with UPS lost</string>
     <string name="ext_server_ups_defaults">The readings match the API defaults. Live values cannot be verified.</string>
+    <string name="ext_server_ups_possible_default">%1$s (possible default)</string>
+    <string name="ext_server_ups_slave">Secondary</string>
+    <string name="ext_server_ups_slave_down">Secondary disconnected</string>
+    <string name="ext_server_ups_calibration">Calibrating</string>
+    <string name="ext_server_ups_trim">Reducing voltage</string>
+    <string name="ext_server_ups_boost">Boosting voltage</string>
+    <string name="ext_server_ups_no_battery">No battery</string>
+    <string name="ext_server_ups_shutdown">Shutting down</string>
     <string name="ext_server_ups_online">On mains</string>
     <string name="ext_server_ups_battery">On battery</string>
     <string name="ext_server_ups_low">Low battery</string>

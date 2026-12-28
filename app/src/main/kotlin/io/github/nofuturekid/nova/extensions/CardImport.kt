@@ -49,15 +49,15 @@ internal fun safeJsonUrl(raw: String): HttpUrl {
 }
 
 // Deliberately separate from every authenticated client, including NOVA's certificate pins.
-private val publicClient by lazy {
+internal val publicJsonClient by lazy {
     OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(6, TimeUnit.SECONDS).callTimeout(12, TimeUnit.SECONDS).build()
 }
 
-internal suspend fun fetchJson(raw: String, limit: Int): String {
+internal suspend fun fetchJson(raw: String, limit: Int, client: OkHttpClient = publicJsonClient): String {
     val request = Request.Builder().url(safeJsonUrl(raw.trim())).header("Accept", "application/json").build()
     return suspendCancellableCoroutine { continuation ->
-        val call = publicClient.newCall(request)
+        val call = client.newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)

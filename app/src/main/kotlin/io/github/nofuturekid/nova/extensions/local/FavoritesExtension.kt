@@ -9,6 +9,8 @@ import io.github.nofuturekid.nova.extensions.ExtensionActions
 import io.github.nofuturekid.nova.extensions.ExtensionData
 import io.github.nofuturekid.nova.extensions.NovaExtension
 import io.github.nofuturekid.nova.ui.components.UC
+import io.github.nofuturekid.nova.ui.screens.ErrorSubject
+import io.github.nofuturekid.nova.ui.screens.errorTexts
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import javax.inject.Inject
 
@@ -26,7 +28,10 @@ internal class FavoritesExtension @Inject constructor() : NovaExtension {
         ) {
             val favorites = data.favoriteContainers()
             when {
-                favorites == null -> PanelMessage(stringResource(R.string.live_unavailable))
+                favorites == null -> PanelMessage(
+                    data.dockerFailure?.let { errorTexts(it, ErrorSubject.Docker, "").title }
+                        ?: stringResource(R.string.loading),
+                )
                 data.favorites.isEmpty() -> PanelMessage(stringResource(R.string.ext_local_star_hint))
                 favorites.isEmpty() -> PanelMessage(stringResource(R.string.ext_local_missing_favorites))
                 else -> PreviewList(data.serverId, favorites) { container ->

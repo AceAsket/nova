@@ -49,7 +49,7 @@ Set `source` to `https` and use paths like `room.temperature` or `sensors.0.valu
 
 1. Enter a direct, read-only HTTPS data URL on the card. Choose a host with a certificate trusted by Android. Leave passwords, tokens and other secrets out of the entire address, including the path.
 2. Tap **Save address**. NOVA stores the address in local app preferences for this server, card ID and revision. It remains available after scrolling, rotating the screen or restarting NOVA. Saving or restoring the address sends no request.
-3. Tap **Get data** for each reading. The URL is independent of the file used to import the card. An import link and response data stay in memory only.
+3. Tap **Get data** for each reading. The card shows the local date and time NOVA received the response. The sensor may have sampled the data earlier. The URL is independent of the file used to import the card. The import link, readings and receipt time stay in memory only.
 4. To change the destination, edit and save it again. To remove it, clear the field and tap **Forget address**. Updating or deleting the card or removing the server also clears the stored address.
 
 The client accepts HTTPS addresses of up to 2,048 characters without embedded credentials, URL parameters or fragments. It sends no API keys, Unraid metrics or cookies and follows no redirects. A data response is limited to 128 KiB after decompression. Network imports and external readings are unavailable in demo mode.

@@ -21,6 +21,7 @@
     <string name="ext_manifest_url">Прямая ссылка на JSON-файл</string>
     <string name="ext_url_hint">Только HTTPS. Без паролей, токенов, параметров и перенаправлений.</string>
     <string name="ext_fetch">Получить данные</string>
+    <string name="ext_received_at">Получено %1$s</string>
     <string name="ext_fetch_error">Не удалось прочитать ответ JSON. Проверьте адрес и подключение.</string>
     <string name="ext_offline">В деморежиме сетевые запросы отключены.</string>
     <string name="ext_preview">Предпросмотр</string>

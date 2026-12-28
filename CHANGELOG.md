@@ -2,6 +2,10 @@
 
 ### Fixed
 
+- Late Overview warnings remain visible at the top without moving readers who scrolled down.
+- Server monitor stops immediately on backgrounding. System history skips cached readings on resume.
+- Docker favorites explain loading and read failures. Compose keeps the screen awake and identifies failed containers.
+- UPS readings support combined states, overload and individual default warnings. JSON cards show when readings arrived.
 - UPS cards hide unreliable readings when communication is lost and flag the default set of measurements.
 - JSON cards remember explicitly saved HTTPS addresses after scrolling, rotating or restarting NOVA.
 - Returning to Overview after interrupting a Compose batch shows which action stopped and how many commands were attempted.

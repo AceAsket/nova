@@ -25,7 +25,7 @@
     <string name="ext_local_cancel_remaining">Отменить оставшиеся команды</string>
     <string name="ext_local_finished">Команды обработаны. Проверьте состояние контейнеров после обновления.</string>
     <string name="ext_local_changed">Данные или права доступа изменились. Оставшиеся команды отменены. Проверьте состояние контейнеров.</string>
-    <string name="ext_local_failed">Не удалось выполнить команду. Предыдущие изменения могли вступить в силу. Оставшиеся команды отменены.</string>
+    <string name="ext_local_failed">%1$s — %2$s\nПредыдущие изменения могли вступить в силу. Оставшиеся команды отменены.</string>
     <string name="ext_local_start_interrupted">Запуск прерван · %1$s</string>
     <string name="ext_local_stop_interrupted">Остановка прервана · %1$s</string>
     <string name="ext_local_interrupted">Начато команд · %1$d из %2$d. NOVA отменила оставшиеся команды. Часть изменений могла вступить в силу. Перед повтором проверьте состояние контейнеров.</string>

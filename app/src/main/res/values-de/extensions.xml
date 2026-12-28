@@ -21,6 +21,7 @@
     <string name="ext_manifest_url">Direktlink zur JSON-Datei</string>
     <string name="ext_url_hint">Nur HTTPS. Keine Zugangsdaten, Tokens, URL-Parameter oder Weiterleitungen.</string>
     <string name="ext_fetch">Daten abrufen</string>
+    <string name="ext_received_at">Empfangen am %1$s</string>
     <string name="ext_fetch_error">JSON-Antwort konnte nicht gelesen werden. URL und Verbindung prüfen.</string>
     <string name="ext_offline">Netzwerkanfragen sind im Demomodus deaktiviert.</string>
     <string name="ext_preview">Vorschau</string>

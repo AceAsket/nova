@@ -1,5 +1,8 @@
 package io.github.nofuturekid.nova.ui.screens.overview
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
+import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.model.OverviewCard
 import io.github.nofuturekid.nova.data.model.OverviewLayout
@@ -36,6 +40,40 @@ import org.robolectric.annotation.GraphicsMode
 class OverviewEditorTest {
     @get:Rule val stallWatch = StallWatch()
     @get:Rule val rule = createComposeRule()
+
+    private fun showWhileArrayLoads(): () -> Unit {
+        val array = mutableStateOf<DomainState<ArrayInfo>>(DomainState.Loading)
+        rule.setContent {
+            UnraidTheme {
+                OverviewTab(
+                    infoState = DomainState.Content(DemoFixtures.info),
+                    arrayState = array.value,
+                    metricsState = DomainState.Loading, dockerState = DomainState.Loading, vmsState = DomainState.Loading,
+                    server = null, onAddServer = {},
+                )
+            }
+        }
+        rule.onNodeWithText("CPU").assertIsDisplayed()
+        return {
+            rule.runOnIdle { array.value = DomainState.Content(DemoFixtures.array.copy(state = ArrayState.Stopped)) }
+            rule.waitForIdle()
+        }
+    }
+
+    @Test fun aWarningThatArrivesAfterTheFirstCardsIsOnScreen() {
+        val warn = showWhileArrayLoads()
+        warn()
+        rule.onNodeWithText("Array is not started").assertIsDisplayed()
+    }
+
+    @Test fun aLateWarningKeepsTheReadersPlaceFurtherDown() {
+        val warn = showWhileArrayLoads()
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+        val system = rule.onNodeWithText("SYSTEM")
+        val before = system.assertIsDisplayed().getBoundsInRoot().top
+        warn()
+        assertEquals(before, system.assertIsDisplayed().getBoundsInRoot().top)
+    }
 
     @Test fun draggingACardAcrossTwoRowsKeepsBothNeighbours() {
         var saved: OverviewLayout? = null

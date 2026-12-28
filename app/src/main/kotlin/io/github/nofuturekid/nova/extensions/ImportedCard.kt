@@ -36,6 +36,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import java.text.NumberFormat
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 internal fun ImportedCard(manifest: CardManifest, data: ExtensionData) = key(data.serverId, manifest) {
@@ -113,6 +116,7 @@ internal fun JsonAddressField(
     var url by remember(saved) { mutableStateOf(saved) }
     var pending by remember { mutableStateOf(false) }
     var error by remember(saved) { mutableStateOf<Int?>(null) }
+    var receivedAt by remember(saved) { mutableStateOf<ZonedDateTime?>(null) }
     val edited = url.trim()
     val valid = remember(edited) { runCatching { safeJsonUrl(edited) }.isSuccess }
     val changed = edited != saved
@@ -124,6 +128,7 @@ internal fun JsonAddressField(
             if (!pending) {
                 url = it
                 error = null
+                receivedAt = null
                 onEdit()
             }
         },
@@ -154,12 +159,16 @@ internal fun JsonAddressField(
                             checkNesting(text)
                             Json.parseToJsonElement(text)
                         }
+                        receivedAt = ZonedDateTime.now()
                         onResult(result)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    if (!changed) onResult(null)
+                    if (!changed) {
+                        receivedAt = null
+                        onResult(null)
+                    }
                     error = if (changed) R.string.ext_write_error else R.string.ext_fetch_error
                 } finally {
                     pending = false
@@ -167,5 +176,12 @@ internal fun JsonAddressField(
             }
         },
     )
+    receivedAt?.let { at ->
+        val locale = LocalResources.current.configuration.locales[0]
+        val timestamp = remember(at, locale) {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT, FormatStyle.MEDIUM).withLocale(locale).format(at)
+        }
+        Text(stringResource(R.string.ext_received_at, timestamp), color = UnraidTheme.colors.muted)
+    }
     error?.let { Text(stringResource(it), color = UnraidTheme.colors.danger) }
 }

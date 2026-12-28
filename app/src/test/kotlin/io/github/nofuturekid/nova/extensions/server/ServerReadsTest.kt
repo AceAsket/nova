@@ -105,6 +105,18 @@ class ServerReadsTest {
         assertEquals(UpsReading("Rack UPS", "COMMLOST", null, null, null), result.value.single())
     }
 
+    @Test fun olderApiMissingUpsMessageIsEmptyButOtherFailuresStayErrors() {
+        reply = """{"errors":[{"message":"Failed to get UPS data"}]}"""
+        val noUps = read(gateway.upsStream(id)) as DomainState.Content
+        assertTrue(noUps.value.isEmpty())
+        assertEquals(id, noUps.serverId)
+        reply = """{"errors":[{"message":"Failed to get UPS data","extensions":{"code":"FORBIDDEN"}}]}"""
+        val denied = read(gateway.upsStream(id)) as DomainState.Error
+        assertEquals(ErrorReason.Forbidden, denied.reason)
+        reply = """{"errors":[{"message":"Failed to get UPS data: timeout"}]}"""
+        assertTrue(read(gateway.upsStream(id)) is DomainState.Error)
+    }
+
     @Test fun staleProfilesAndDemoDoNotReadTheRealServer() {
         assertEquals(DomainState.NoServer, read(gateway.upsStream("another")))
         assertEquals(DomainState.NoServer, read(gateway.syslogOnce("another")))

@@ -1,6 +1,11 @@
 package io.github.nofuturekid.nova.extensions
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.local.ExtensionPreferences
@@ -34,12 +39,15 @@ class ExtensionStoreTest {
     private val external = card.copy(source = "https")
     private val address = "https://sensor.example.org/readings"
 
-    private suspend fun withStore(block: suspend (SettingsStore) -> Unit) {
+    private suspend fun withStore(block: suspend (SettingsStore) -> Unit) =
+        withPreferences { block(SettingsStore(it)) }
+
+    private suspend fun withPreferences(block: suspend (DataStore<Preferences>) -> Unit) {
         val job = Job()
         val ds = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) {
             folder.root.resolve("extensions.preferences_pb")
         }
-        try { block(SettingsStore(ds)) } finally { job.cancelAndJoin() }
+        try { block(ds) } finally { job.cancelAndJoin() }
     }
 
     @Test fun installationActivationLayoutAndRemovalSurviveRestart() = runBlocking {
@@ -132,6 +140,26 @@ class ExtensionStoreTest {
             store.setServers(listOf(a))
             store.installExtension(a.id, newer)
             assertEquals("", store.cardAddress(a.id, newer).first())
+        }
+    }
+
+    @Test fun deletingServerClearsOrphanedAddressesAndLeavesSimilarServerIdsAlone() = runBlocking {
+        val sibling = b.copy(id = "ab")
+        withPreferences { ds ->
+            val store = SettingsStore(ds)
+            store.setServers(listOf(a, sibling))
+            for (server in listOf(a, sibling)) {
+                store.installExtension(server.id, external)
+                store.setCardAddress(server.id, external, address)
+            }
+            ds.edit { prefs ->
+                prefs[stringSetPreferencesKey("imported_cards_a")] = setOf("""{"schema":999}""")
+                prefs[stringPreferencesKey("card_address_a.retired.2")] = "$address/old"
+            }
+            assertTrue(store.extensions(a.id).first().imported.isEmpty())
+            store.setServers(listOf(sibling))
+            assertTrue(ds.data.first().asMap().keys.none { it.name.startsWith("card_address_a.") })
+            assertEquals(address, store.cardAddress(sibling.id, external).first())
         }
     }
 

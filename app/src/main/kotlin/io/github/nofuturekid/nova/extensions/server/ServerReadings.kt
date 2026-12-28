@@ -6,6 +6,8 @@ private val lostCommunication = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+private val unavailable = Regex("""\b(?:UNKNOWN|OFFLINE)\b""", RegexOption.IGNORE_CASE)
+
 /** Unraid substitutes 100%, 25% and 3600 seconds when apcupsd has no measurements. */
 internal data class UpsReading(
     val name: String,
@@ -14,7 +16,10 @@ internal data class UpsReading(
     val load: Int?,
     val seconds: Int?,
 ) {
-    val matchesDefaults get() = charge == 100 && load == 25 && seconds == 3600
+    val defaultCharge get() = charge == 100
+    val defaultLoad get() = load == 25
+    val defaultRuntime get() = seconds == 3600
+    val matchesDefaults get() = defaultCharge && defaultLoad && defaultRuntime
 
     companion object {
         fun from(name: String, status: String, charge: Int, load: Int, seconds: Int): UpsReading {
@@ -22,14 +27,14 @@ internal data class UpsReading(
             val raw = status.trim()
             // Drop all readings at the mapping boundary, even when a stale reading looks plausible.
             if (lostCommunication.containsMatchIn(raw)) return UpsReading(label, "COMMLOST", null, null, null)
-            if (raw.isEmpty() || raw.equals("UNKNOWN", true) || raw.equals("OFFLINE", true)) {
-                return UpsReading(label, raw, null, null, null)
+            if (raw.isEmpty() || unavailable.containsMatchIn(raw)) {
+                return UpsReading(label, raw.take(80), null, null, null)
             }
             return UpsReading(
                 name = label,
                 status = raw.take(80),
                 charge = charge.takeIf { it in 0..100 },
-                load = load.takeIf { it in 0..100 },
+                load = load.takeIf { it >= 0 }, // Overloads can legitimately exceed 100%.
                 seconds = seconds.takeIf { it >= 0 },
             )
         }

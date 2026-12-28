@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.data.alerts.CheckOutcome
@@ -35,6 +36,7 @@ import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidButton
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import javax.inject.Inject
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
 internal class ServerMonitorExtension @Inject constructor(
@@ -65,7 +67,7 @@ internal class ServerMonitorExtension @Inject constructor(
             if (open) ServerDialog(title, onClose = { open = false }) {
                 // A profile edit, pin change, switch, close or host stop cancels the entire check.
                 key(snapshot) {
-                    Profiles(data, snapshot, count ?: 0) {
+                    ServerProfiles(data, snapshot, count ?: 0, probe) {
                         open = false
                         actions.openServers()
                     }
@@ -73,50 +75,65 @@ internal class ServerMonitorExtension @Inject constructor(
             }
         }
     }
+}
 
-    @Composable
-    private fun Profiles(data: ExtensionData, snapshot: ServerSnapshot?, count: Int, onServers: () -> Unit) {
-        val scope = rememberCoroutineScope()
-        var results by remember { mutableStateOf(emptyList<ServerHealth>()) }
-        var checking by remember { mutableStateOf(false) }
-        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                PanelMessage(stringResource(if (data.isDemo) R.string.ext_server_demo else R.string.ext_server_https))
-            }
-            item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UnraidButton(
-                        enabled = count > 0 && !checking,
-                        onClick = {
-                            if (data.isDemo) {
-                                results = demoProfiles(data)
-                            } else if (snapshot != null && !checking) {
-                                checking = true
-                                results = emptyList()
-                                scope.launch {
-                                    try {
-                                        checkSavedProfiles(snapshot, data.serverId, probe).collect { results += it }
-                                    } finally {
-                                        checking = false
-                                    }
+@Composable
+internal fun ServerProfiles(
+    data: ExtensionData,
+    snapshot: ServerSnapshot?,
+    count: Int,
+    probe: ServerProbe,
+    onServers: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var results by remember { mutableStateOf(emptyList<ServerHealth>()) }
+    var checking by remember { mutableStateOf(false) }
+    // The host can stop recomposing before the dialog's visibility changes.
+    // Cancel directly on ON_STOP, before another saved profile can be contacted.
+    LifecycleStartEffect(scope) {
+        onStopOrDispose {
+            scope.coroutineContext.cancelChildren()
+            checking = false
+            results = emptyList()
+        }
+    }
+    LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            PanelMessage(stringResource(if (data.isDemo) R.string.ext_server_demo else R.string.ext_server_https))
+        }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                UnraidButton(
+                    enabled = count > 0 && !checking,
+                    onClick = {
+                        if (data.isDemo) {
+                            results = demoProfiles(data)
+                        } else if (snapshot != null && !checking) {
+                            checking = true
+                            results = emptyList()
+                            scope.launch {
+                                try {
+                                    checkSavedProfiles(snapshot, data.serverId, probe).collect { results += it }
+                                } finally {
+                                    checking = false
                                 }
                             }
-                        },
-                        label = if (checking) stringResource(R.string.ext_server_checking, results.size, count)
-                            else stringResource(R.string.check_now),
-                    )
-                    UnraidButton(onClick = onServers, label = stringResource(R.string.servers), variant = BtnVariant.Text)
-                }
+                        }
+                    },
+                    label = if (checking) stringResource(R.string.ext_server_checking, results.size, count)
+                        else stringResource(R.string.check_now),
+                )
+                UnraidButton(onClick = onServers, label = stringResource(R.string.servers), variant = BtnVariant.Text)
             }
-            if (!checking && results.isNotEmpty()) {
-                item {
-                    PanelMessage(
-                        stringResource(R.string.ext_server_reached, results.count { it.outcome == CheckOutcome.Ok }, count),
-                    )
-                }
-            }
-            items(results) { HealthRow(it) }
         }
+        if (!checking && results.isNotEmpty()) {
+            item {
+                PanelMessage(
+                    stringResource(R.string.ext_server_reached, results.count { it.outcome == CheckOutcome.Ok }, count),
+                )
+            }
+        }
+        items(results) { HealthRow(it) }
     }
 }
 

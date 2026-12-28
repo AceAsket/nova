@@ -31,10 +31,30 @@ internal fun ExtensionData.sample(timeMs: Long): HistoryPoint {
     )
 }
 
-internal fun List<HistoryPoint>.within(minutes: Int): List<HistoryPoint> {
-    val latest = lastOrNull()?.timeMs ?: return emptyList()
-    return dropWhile { it.timeMs < latest - minutes * 60_000L }
+internal fun List<HistoryPoint>.within(
+    minutes: Int,
+    now: Long = lastOrNull()?.timeMs ?: 0L,
+): List<HistoryPoint> = dropWhile { it.timeMs < now - minutes * 60_000L }
+
+internal fun List<HistoryPoint>.appendSample(point: HistoryPoint): List<HistoryPoint> {
+    // At most one observation per two-second bucket, always at its actual arrival time.
+    val previous = lastOrNull()
+    val older = if (previous != null && previous.timeMs / SAMPLE_MS == point.timeMs / SAMPLE_MS) dropLast(1) else this
+    return (older + point).takeLast(MAX_POINTS).within(MAX_MINUTES)
 }
 
-internal fun List<HistoryPoint>.appendSample(point: HistoryPoint): List<HistoryPoint> =
-    (this + point).takeLast(MAX_POINTS).within(MAX_MINUTES)
+internal data class HistorySamples(
+    val system: List<HistoryPoint> = emptyList(),
+    val network: List<HistoryPoint> = emptyList(),
+) {
+    // A network update must never turn cached CPU or memory into a new reading (and vice versa).
+    fun update(previous: ExtensionData, current: ExtensionData, now: Long): HistorySamples {
+        val point = current.sample(now)
+        return HistorySamples(
+            if (current.metrics != previous.metrics) system.appendSample(point.copy(rx = null, tx = null))
+            else system.within(MAX_MINUTES, now),
+            if (current.network != previous.network) network.appendSample(point.copy(cpu = null, ram = null))
+            else network.within(MAX_MINUTES, now),
+        )
+    }
+}

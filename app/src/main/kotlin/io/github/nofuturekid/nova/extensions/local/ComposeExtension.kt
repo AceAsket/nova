@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +38,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import io.github.nofuturekid.nova.R
+import io.github.nofuturekid.nova.data.model.Access
 import io.github.nofuturekid.nova.data.model.ContainerStatus
 import io.github.nofuturekid.nova.data.repository.UnraidGateway
 import io.github.nofuturekid.nova.extensions.ExtensionActions
@@ -218,7 +220,8 @@ private fun ProjectDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            Modifier.padding(16.dp).widthIn(max = 480.dp).fillMaxWidth(),
+            Modifier.padding(16.dp).widthIn(max = 480.dp).fillMaxWidth()
+                .then(if (running) Modifier.keepScreenOn() else Modifier),
             shape = MaterialTheme.shapes.extraLarge, color = t.surface,
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -252,20 +255,26 @@ private fun ProjectDialog(
                                 onClick = { confirm(batch) },
                                 label = stringResource(if (start) R.string.start else R.string.stop),
                                 tone = if (start) Tone.Accent else Tone.Danger,
-                                enabled = data.canControlDocker,
+                                enabled = data.dockerAccess != Access.Denied,
                             )
                         }
                     }
                 } else {
                     LazyColumn(Modifier.weight(1f, fill = false)) {
                         item {
-                            when (result) {
+                            when (val outcome = result) {
                                 BatchResult.Finished -> PanelMessage(stringResource(R.string.ext_local_finished))
                                 BatchResult.Changed -> PanelMessage(stringResource(R.string.ext_local_changed))
-                                BatchResult.Failed -> Text(stringResource(R.string.ext_local_failed), color = t.danger)
+                                is BatchResult.Failed -> Text(
+                                    stringResource(
+                                        R.string.ext_local_failed, outcome.name,
+                                        outcome.reason ?: stringResource(R.string.action_failed),
+                                    ),
+                                    color = t.danger,
+                                )
                                 null -> Unit
                             }
-                            if (!data.canControlDocker) ViewOnlyNote(ViewOnly.Containers)
+                            if (data.dockerAccess == Access.Denied) ViewOnlyNote(ViewOnly.Containers)
                         }
                         items(group.containers) { container ->
                             ContainerRow(container, data.stats[container.id]) {
