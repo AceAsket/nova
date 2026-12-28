@@ -1,6 +1,7 @@
 package io.github.nofuturekid.nova.data.local
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.model.Server
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +17,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
 class DockerFavoritesStoreTest {
     @get:Rule val stallWatch = StallWatch()
     @get:Rule val folder = TemporaryFolder()
