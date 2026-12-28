@@ -65,6 +65,9 @@ release version + date and opens a fresh `[Unreleased]`.
   The field is now a password field, also while the key is visible. Pasting still
   works (#389).
 
+- **Tapping Save twice no longer adds a server twice** — a quick second tap on
+  Save for a new server could create a second entry (#376).
+
 - **Deleting a server asks first** — "Delete" in the server form removed the
   entry and its API key at once. It now asks, and names the server (#392).
 

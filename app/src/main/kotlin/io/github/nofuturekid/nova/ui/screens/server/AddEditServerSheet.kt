@@ -274,10 +274,11 @@ class AddEditServerViewModel @Inject constructor(
     }
 
     /**
-     * Runs [block] for [target], unless the form shows another opening by now.
+     * Runs [block] for [target], unless the form shows another opening by now or something is being
+     * written already: a second tap on Save would add a new server twice.
      */
     private fun write(target: SheetTarget, block: suspend () -> Unit) {
-        if (target !== opened) return
+        if (_writing.value || target !== opened) return
         _writing.value = true
         viewModelScope.launch { try { block() } finally { _writing.value = false } }
     }
@@ -392,6 +393,7 @@ fun AddEditServerSheet(
     // of the opening are one object: an old identity cannot come with another server.
     LaunchedEffect(target) { vm.open(target) }
     val state by vm.state.collectAsState()
+    val writing by vm.writing.collectAsState()
     var askDelete by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }
     val requestClose = { if (vm.hasUnsavedChanges()) askDiscard = true else onDismiss() }
@@ -589,6 +591,7 @@ fun AddEditServerSheet(
                 if (server != null) {
                     UnraidButton(
                         onClick = { askDelete = true },
+                        enabled = !writing,
                         label = res.getString(R.string.delete),
                         variant = BtnVariant.Tonal,
                         tone = Tone.Danger,
@@ -614,7 +617,7 @@ fun AddEditServerSheet(
                     onClick = { vm.save(target, onSaved) },
                     label = res.getString(R.string.save),
                     variant = BtnVariant.Filled,
-                    enabled = canSave,
+                    enabled = canSave && !writing,
                 )
                 }
             }

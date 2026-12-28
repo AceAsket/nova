@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** What Save and Delete of the server form write, and to which server, when openings overlap. */
+/** What Save and Delete of the server form write, and to which server, when taps and openings overlap. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class ServerFormWriteTest {
@@ -83,9 +83,42 @@ class ServerFormWriteTest {
         }
     }
 
+    /** Until nothing is being written, plus the time a write that should not have started would take. */
+    private fun settle() {
+        until { !form.writing.value }
+        val quiet = System.nanoTime() + 500_000_000
+        until { System.nanoTime() > quiet && !form.writing.value }
+    }
+
     private fun open(server: Server?) = SheetTarget(server).also { target ->
         form.open(target)
         until { form.state.value.name == server?.name.orEmpty() && form.state.value.apiKey.isBlank() == (server == null) }
+    }
+
+    // WHY: a new server gets its id when it is stored, so two saves are two entries.
+    @Test fun tappingSaveTwiceAddsOneServer() {
+        val target = open(null)
+        form.setName("Write new"); form.setLocalHost("new.example"); form.setApiKey("example")
+        var closed = 0
+        repeat(2) { form.save(target) { closed++ } }
+        settle()
+        // The button is still there until the next frame.
+        form.save(target) { closed++ }
+        settle()
+        assertEquals(listOf("Write A", "Write B", "Write new"), names())
+        assertEquals(1, closed)
+    }
+
+    // WHY: the two would change the stored list at the same time, and the one that ends last would win.
+    @Test fun deleteDoesNothingWhileASaveRuns() {
+        val target = open(a)
+        form.setName("Write A2")
+        var closed = 0
+        form.save(target) { closed++ }
+        form.delete(target) { closed++ }
+        settle()
+        assertEquals(listOf("Write A2", "Write B"), names())
+        assertEquals(1, closed)
     }
 
     // WHY: a button of a form that is no longer the open one must not write the new form's input anywhere.
