@@ -171,7 +171,8 @@ private fun DockerContent(
     val scope = if (favoritesOnly) starred else containers
     val filtered = filterContainers(scope, query)
     val rows = MainViewModel.joinContainerStats(filtered, stats)
-    val updateCount = containers.count { it.updateStatus.hasUpdate() }
+    // The server can only update the whole fleet, never just the starred containers.
+    val updateCount = if (favoritesOnly) 0 else containers.count { it.updateStatus.hasUpdate() }
     val d = UnraidTheme.tokens
     val search: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(d.gap)) {
