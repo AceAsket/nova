@@ -58,6 +58,7 @@ class TopBarNarrowTest {
 
     private val offline = DomainState.Error("x", reason = ErrorReason.Unreachable)
     private val rejected = DomainState.Error("x", reason = ErrorReason.KeyRejected)
+    private val httpError = DomainState.Error("x", reason = ErrorReason.HttpError)
 
     private fun show() = rule.setContent {
         val c = case
@@ -83,7 +84,7 @@ class TopBarNarrowTest {
     }
 
     private val everyCase = buildList {
-        for (state in listOf(DomainState.Loading, DomainState.NoServer, offline, rejected))
+        for (state in listOf(DomainState.Loading, DomainState.NoServer, offline, rejected, httpError))
             for (mode in ConnectionMode.entries) for (switch in listOf(true, false))
                 for (width in listOf(320.dp, 360.dp, 432.dp)) for (scale in listOf(1f, 1.3f, 2f))
                     add(Case(state, mode, width, scale, switch))
@@ -132,6 +133,7 @@ class TopBarNarrowTest {
         assertStatus("Local · Key rejected", rejected, ConnectionMode.Local, 432.dp, 1f)
         assertStatus("Remote · Offline", offline, ConnectionMode.Remote, 360.dp, 1f)
         assertStatus("Offline", offline, ConnectionMode.Remote, 320.dp, 1.3f)
+        assertStatus("HTTP error", httpError, ConnectionMode.Remote, 320.dp, 1.3f)
         assertStatus("Key rejected", rejected, ConnectionMode.Remote, 360.dp, 1.3f)
         // TalkBack still hears which address it is.
         rule.onNodeWithContentDescription("Remote · Key rejected", useUnmergedTree = true).assertIsDisplayed()

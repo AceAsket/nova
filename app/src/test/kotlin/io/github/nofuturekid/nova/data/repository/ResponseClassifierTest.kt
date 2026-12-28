@@ -133,36 +133,54 @@ class ResponseClassifierTest {
         )
     }
 
-    // WHY (#266 acceptance): certificate problems keep their honest text, even
-    // when a socket error sits next to them in the cause chain.
-    @Test fun tlsFailure_keepsItsSpecificMessage() {
+    // WHY (#266, #393): a TLS failure is not "check that the server is online"; it has its own
+    // sentence, and the technical text, which is the diagnosis, stays behind "Show details".
+    @Test fun tlsFailure_hasItsOwnSentenceAndKeepsRawDetail() {
         val ex = ApolloNetworkException(
             message = "TLS handshake failed",
-            platformCause = javax.net.ssl.SSLHandshakeException("PKIX path building failed"),
+            platformCause = javax.net.ssl.SSLHandshakeException("Connection closed by peer"),
         )
         val err = ex.toQueryError("Network error")
-        assertEquals("TLS handshake failed (SSLHandshakeException: PKIX path building failed)", err.message)
-        assertNull(err.detail)
+        assertEquals("A secure connection could not be set up. Check the address and the SSL (HTTPS) setting of this server.", err.message)
+        assertEquals("TLS handshake failed (SSLHandshakeException: Connection closed by peer)", err.detail)
     }
 
-    // WHY (#266 acceptance): an HTTP status answer proves the server was reached;
-    // "check the address" would be wrong, the status text is the diagnosis.
-    @Test fun httpStatusError_keepsItsSpecificMessage() {
-        val err = ApolloHttpException(401, emptyList(), null, "HTTP error 401", null).toQueryError("Network error")
-        assertEquals("HTTP error 401", err.message)
-        assertNull(err.detail)
+    // WHY (#393): an HTTP status proves that something answered. The user must learn which status, and
+    // for a refusal that a proxy can be behind it, because the key may be fine.
+    @Test fun httpStatusError_namesTheStatusAndWhoRefused() {
+        fun error(status: Int) = redirect(status, null).toQueryError("Network error")
+        for (status in listOf(401, 403)) {
+            assertEquals(
+                "The server or a proxy in front of it refused access (HTTP $status). Check the API key and the proxy settings.",
+                error(status).message,
+            )
+        }
+        for (status in listOf(502, 503, 504)) {
+            assertEquals(
+                "The server or a proxy in front of it answered, but the Unraid API behind it is not available (HTTP $status). " +
+                    "Try again in a few minutes.",
+                error(status).message,
+            )
+        }
+        for (status in listOf(400, 404, 500)) {
+            assertEquals(
+                "The server answered with HTTP $status instead of data. Check that the address leads to your Unraid server.",
+                error(status).message,
+            )
+        }
+        assertEquals("the raw text stays behind Show details", "HTTP error 401", error(401).detail)
     }
 
-    // WHY: #217 — a body that is not JSON arrives as a network exception whose
-    // cause is the reason; it must not be hidden behind the unreachable sentence.
-    @Test fun unparsableResponse_keepsItsRootCause() {
+    // WHY: #217 — a body that is not JSON arrives as a network exception whose cause is the reason; it must
+    // not be hidden behind the unreachable sentence, and the cause must stay readable in the details.
+    @Test fun unparsableResponse_keepsItsRootCauseAsDetail() {
         val ex = ApolloNetworkException(
             message = "Error while reading JSON response",
             platformCause = java.io.EOFException("End of input at path $.data"),
         )
         val err = ex.toQueryError("Network error")
-        assertEquals("Error while reading JSON response (EOFException: End of input at path $.data)", err.message)
-        assertNull(err.detail)
+        assertEquals("The connection broke off, or the server's answer could not be read. Try again.", err.message)
+        assertEquals("Error while reading JSON response (EOFException: End of input at path $.data)", err.detail)
     }
 
     private fun redirect(status: Int, location: String?, name: String = "Location") = ApolloHttpException(
@@ -218,7 +236,7 @@ class ResponseClassifierTest {
             assertNull("$it", redirect(it, "https://tower.example.net/").redirectMessage())
         }
         assertNull(ApolloNetworkException("down").redirectMessage())
-        assertEquals(ErrorReason.Unreachable, redirect(404, null).toQueryError("Network error").reason)
+        assertEquals(ErrorReason.HttpError, redirect(404, null).toQueryError("Network error").reason)
     }
 
     // WHY: the classifier's redirect text is what the pre-probe Test path showed; the Test button itself now goes
@@ -238,5 +256,33 @@ class ResponseClassifierTest {
             checkActionResponse(redirect(307, "https://tower.example.net/graphql"), hasErrors = false, errorMessage = null)
         }
         assertEquals("the server redirects to https://tower.example.net. Edit the server and enter that address.", e.message)
+    }
+
+    private fun actionFailure(exception: com.apollographql.apollo.exception.ApolloException) =
+        assertThrows(ActionFailedException::class.java) {
+            checkActionResponse(exception, hasErrors = false, errorMessage = null)
+        }.message
+
+    // WHY (#393): a tapped button that a proxy refused says so; any other status is still named.
+    @Test fun httpStatus_failsAnAction_withTheStatus() {
+        assertEquals(
+            "the server or a proxy in front of it refused access (HTTP 403). Check the API key and the proxy settings.",
+            actionFailure(redirect(403, null)),
+        )
+        assertEquals("the server answered HTTP 502", actionFailure(redirect(502, null)))
+    }
+
+    // WHY (#393): a web page instead of an answer is Apollo's "Malformed JSON at path []".
+    @Test fun anUnreadableAnswer_failsAnAction_withoutTechnicalText() {
+        assertEquals(
+            "the connection broke off, or the server's answer could not be read. Try again.",
+            actionFailure(com.apollographql.apollo.exception.JsonEncodingException("Malformed JSON at path []")),
+        )
+    }
+
+    // WHY (#393): the snackbar of a failed action showed the raw certificate exception.
+    @Test fun aCertificateProblem_failsAnAction_withoutTechnicalText() {
+        val e = ApolloNetworkException("TLS", platformCause = CertificateChangedException("OLD", "NEW"))
+        assertEquals("can't reach the server", actionFailure(e))
     }
 }

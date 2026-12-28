@@ -61,8 +61,9 @@ fun classifyResponse(
 /**
  * Why a domain query failed, by the response it got. The first matching rule wins
  * (the bodies behind them were recorded from Unraid 7.4.0, API 4.37.11):
- *  1. a transport exception: [ErrorReason.Unreachable], or [ErrorReason.Redirected] when the
- *     server answered with a redirect, which the clients do not follow (ADR-0051);
+ *  1. a transport exception: [ErrorReason.Unreachable], [ErrorReason.Redirected] when the
+ *     server answered with a redirect, which the clients do not follow (ADR-0051), or
+ *     [ErrorReason.HttpError] for any other HTTP status without a GraphQL body (#393);
  *  2. `UNAUTHENTICATED`: [ErrorReason.KeyRejected];
  *  3. `GRAPHQL_VALIDATION_FAILED` or "Cannot query field": [ErrorReason.ApiTooOld];
  *  4. `FORBIDDEN`: [ErrorReason.Forbidden];
@@ -73,7 +74,11 @@ fun classifyResponse(
  */
 fun classifyErrorReason(exception: ApolloException?, errors: List<Error>?): ErrorReason {
     if (exception != null) {
-        return if (exception.redirectMessage() != null) ErrorReason.Redirected else ErrorReason.Unreachable
+        return when {
+            exception.redirectMessage() != null -> ErrorReason.Redirected
+            exception is ApolloHttpException -> ErrorReason.HttpError
+            else -> ErrorReason.Unreachable
+        }
     }
     val list = errors.orEmpty()
     return when (classifyErrors(list)) {
@@ -107,6 +112,9 @@ private val SERVICE_OFF_MARKERS = listOf("Docker socket unavailable", "VMs are n
 /** The statuses OkHttp follows by default; the clients here follow none of them (ADR-0051). */
 private val REDIRECT_STATUSES = setOf(300, 301, 302, 303, 307, 308)
 
+/** The server or a proxy in front of it turned the request away. */
+private val REFUSED_STATUSES = setOf(401, 403)
+
 /**
  * The sentence for a server that answered with a redirect, or null when this failure is not one.
  * The clients do not follow redirects (the API key would go with them, ADR-0051), so a 3xx
@@ -129,7 +137,22 @@ fun ApolloException.redirectMessage(): String? {
 }
 
 /**
- * The text to show for a failed request: the exception's own message plus its
+ * The sentence for a server that answered with an HTTP error status (#393). A plain 401 or 403 is
+ * not Unraid's own answer to a wrong key (that is GraphQL `UNAUTHENTICATED`), so the text names the
+ * proxy too. 502, 503 and 504 are what a proxy, Unraid's own nginx included, says when nothing
+ * answers behind it: the address is right and waiting can help.
+ */
+internal fun ApolloHttpException.statusMessage(): String = appResources.getString(
+    when (statusCode) {
+        in REFUSED_STATUSES -> R.string.http_refused
+        502, 503, 504 -> R.string.http_unavailable
+        else -> R.string.http_error
+    },
+    statusCode,
+)
+
+/**
+ * The technical text of a failed request: the exception's own message plus its
  * innermost cause. Apollo reports any parsing failure as "Error while reading
  * JSON response" and keeps the actual reason (a body that is not JSON, a null
  * in a non-null field, ...) only in the cause; without it such reports cannot
@@ -158,8 +181,8 @@ val UNREACHABLE_MESSAGE: String get() = appResources.getString(R.string.unreacha
  * True when this failure means the server could not be reached at all: an
  * [ApolloNetworkException] whose cause chain holds a connectivity error (no
  * DNS answer, refused or unroutable connection, timeout). TLS and parsing
- * failures are deliberately not matched: their text is the diagnosis and the
- * user needs it (certificate dialogs, #217).
+ * failures are deliberately not matched: "check that the server is online"
+ * would be wrong for them, [connectionMessage] has their own sentences.
  */
 fun Throwable.isServerUnreachable(): Boolean {
     if (this !is ApolloNetworkException) return false
@@ -174,17 +197,34 @@ fun Throwable.isServerUnreachable(): Boolean {
 private const val MAX_CAUSE_DEPTH = 10
 
 /**
- * The [DomainState.Error] for a failed query. An unreachable server gets the
- * plain [UNREACHABLE_MESSAGE] with the raw text kept in
- * [DomainState.Error.detail]; every other failure (HTTP status, GraphQL
- * errors, parsing, certificates) keeps its specific [failureMessage].
+ * The sentence for a connection that failed (#393). What is neither "no connection" nor TLS broke
+ * off on the way or could not be parsed; Apollo reports both alike, so the text names both.
+ */
+private fun ApolloNetworkException.connectionMessage(): String = when {
+    isServerUnreachable() -> UNREACHABLE_MESSAGE
+    generateSequence<Throwable>(this) { it.cause }.take(MAX_CAUSE_DEPTH).any { it is SSLException } ->
+        appResources.getString(R.string.tls_failed)
+    else -> appResources.getString(R.string.connection_broken)
+}
+
+/** The translated sentence for a request that got no usable answer, or null when there is none for this failure. */
+internal fun Throwable.plainMessage(): String? = when (this) {
+    is ApolloHttpException -> redirectMessage() ?: statusMessage()
+    is ApolloNetworkException -> connectionMessage()
+    // What is left are answers Apollo could not parse, for example a login page with status 200.
+    is ApolloException -> appResources.getString(R.string.connection_broken)
+    else -> null
+}
+
+/**
+ * The [DomainState.Error] for a failed query: the [plainMessage] with the raw
+ * text ([failureMessage], the diagnosis for reports like #217) kept in
+ * [DomainState.Error.detail]. A failure without a plain sentence shows the raw text.
  */
 fun Throwable.toQueryError(fallback: String): DomainState.Error {
     val text = failureMessage(fallback)
-    (this as? ApolloException)?.redirectMessage()?.let {
-        return DomainState.Error(it, detail = text, reason = ErrorReason.Redirected)
-    }
-    return if (isServerUnreachable()) DomainState.Error(UNREACHABLE_MESSAGE, detail = text) else DomainState.Error(text)
+    val plain = plainMessage() ?: return DomainState.Error(text)
+    return DomainState.Error(plain, detail = text, reason = classifyErrorReason(this as? ApolloException, null))
 }
 
 /**
@@ -233,16 +273,19 @@ fun checkActionResponse(
     operationName: String? = null,
 ) {
     when (val c = classifyResponse(exception, hasErrors, errorMessage, dataIsNull = false)) {
-        is RespClass.Cert -> throw ActionFailedException(exception!!.failureMessage(appResources.getString(R.string.network_error)), exception)
+        is RespClass.Cert -> throw ActionFailedException(appResources.getString(R.string.action_unreachable), exception)
         is RespClass.Failed -> {
             val refusal = if (exception == null) actionRefusalMessage(errors, operationName) else null
             throw ActionFailedException(
                 refusal ?: when (exception) {
                     // Plain wording for the snackbar; the technical cause stays on the exception.
-                    is ApolloHttpException -> exception.redirectMessage()?.replaceFirstChar { it.lowercase() }
-                        ?: appResources.getString(R.string.action_http, exception.statusCode)
+                    is ApolloHttpException -> when {
+                        exception.redirectMessage() != null || exception.statusCode in REFUSED_STATUSES ->
+                            exception.plainMessage()!!.replaceFirstChar { it.lowercase() }
+                        else -> appResources.getString(R.string.action_http, exception.statusCode)
+                    }
                     is ApolloNetworkException -> appResources.getString(R.string.action_unreachable)
-                    else -> c.message
+                    else -> exception?.plainMessage()?.replaceFirstChar { it.lowercase() } ?: c.message
                 },
                 exception,
                 detail = if (refusal != null) c.message else null,
@@ -341,7 +384,7 @@ sealed interface TestOutcome {
 /**
  * The connection-test result for a capability probe (ADR-0047). A rejected key fails the test with
  * the server's own wording; a transport failure keeps its certificate handling (an untrusted or
- * changed certificate opens the trust dialog, a redirect names its target, anything else is the exception's message); a server
+ * changed certificate opens the trust dialog, anything else is the [plainMessage] the tabs show too); a server
  * that answered with an error NOVA does not classify shows that error's text.
  */
 internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detection) {
@@ -351,9 +394,9 @@ internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detec
         when (val issue = cause?.certIssue()) {
             is CertIssue.Untrusted -> TestOutcome.CertUntrusted(issue.sha256)
             is CertIssue.Changed -> TestOutcome.CertChanged(issue.pinned, issue.presented)
-            // A redirect gets its own sentence with the target, the same one the tabs show (ADR-0051).
+            // The same sentence the tabs show, a redirect's target included (ADR-0051, #393).
             null -> TestOutcome.Failed(
-                (cause as? ApolloException)?.redirectMessage()
+                cause?.plainMessage()
                     ?: cause?.failureMessage(appResources.getString(R.string.network_error))
                     ?: probe.failureText
                     ?: appResources.getString(R.string.no_response),

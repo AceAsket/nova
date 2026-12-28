@@ -98,7 +98,7 @@
     <string name="check_parity_body">Reads every disk to verify parity. Non-correcting (read-only). Can take hours on large arrays; the array stays usable but slower.</string>
     <string name="check_parity_title">Start a parity check?</string>
     <string name="check_pending">not run yet</string>
-    <string name="check_rejected">API key refused or request rejected</string>
+    <string name="check_rejected">API key refused, or the server answered with an error</string>
     <string name="check_unencrypted">not checked in the background because the connection is not encrypted. An https address is needed.</string>
     <string name="check_unreachable">could not be reached</string>
     <string name="check_unreadable">API key cannot be read, enter it again</string>
@@ -112,6 +112,7 @@
     <string name="confirm">Confirm</string>
     <string name="connected">Connected</string>
     <string name="connected_api_old">Connected, but this server\'s Unraid API is too old. NOVA needs 4.30.0 or newer (Unraid 7.2.5 or newer).</string>
+    <string name="connection_broken">The connection broke off, or the server\'s answer could not be read. Try again.</string>
     <string name="connecting">Connecting…</string>
     <string name="connecting_server">Connecting to server…</string>
     <string name="connection_failed">Failed to connect</string>
@@ -177,6 +178,7 @@
     <string name="enter_key">Enter the API key first</string>
     <string name="error_docker_hint">Turn it on in the Unraid web UI under Settings → Docker.</string>
     <string name="error_docker_off">Docker is turned off</string>
+    <string name="error_http">The server answered with an error</string>
     <string name="error_key">The server didn\'t accept the API key</string>
     <string name="error_key_hint">Check the key in this server\'s settings in NOVA, or create a new key in the Unraid web UI.</string>
     <string name="error_load">The server couldn\'t load %1$s</string>
@@ -215,6 +217,9 @@
     <string name="hostname">Hostname</string>
     <string name="hours_ago">%1$dh ago</string>
     <string name="how">How</string>
+    <string name="http_error">The server answered with HTTP %1$d instead of data. Check that the address leads to your Unraid server.</string>
+    <string name="http_refused">The server or a proxy in front of it refused access (HTTP %1$d). Check the API key and the proxy settings.</string>
+    <string name="http_unavailable">The server or a proxy in front of it answered, but the Unraid API behind it is not available (HTTP %1$d). Try again in a few minutes.</string>
     <string name="image">Image</string>
     <string name="include_beta">Include pre-releases</string>
     <string name="info">Info</string>
@@ -267,6 +272,8 @@
     <string name="memory_percent">%1$d%% of %2$.0f GB</string>
     <string name="minutes_ago">%1$dm ago</string>
     <string name="mode_dark">Dark</string>
+    <string name="mode_http">%1$s · HTTP error</string>
+    <string name="mode_http_short">HTTP error</string>
     <string name="mode_light">Light</string>
     <string name="mode_offline">%1$s · Offline</string>
     <string name="mode_rejected">%1$s · Key rejected</string>
@@ -460,6 +467,7 @@
     <string name="three_hours">3 hours</string>
     <string name="time_hour">hour</string>
     <string name="time_three_hours">3 hours</string>
+    <string name="tls_failed">A secure connection could not be set up. Check the address and the SSL (HTTPS) setting of this server.</string>
     <string name="today">today %1$s</string>
     <string name="trademark">Unraid® is a registered trademark of Lime Technology, Inc. NOVA is an independent, community-built client; it uses the term solely to describe compatibility with the Unraid® operating system and is not affiliated with, endorsed by, or supported by Lime Technology.</string>
     <string name="trust">Trust</string>

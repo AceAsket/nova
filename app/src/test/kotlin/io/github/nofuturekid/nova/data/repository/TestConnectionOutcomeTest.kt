@@ -121,6 +121,20 @@ class TestConnectionOutcomeTest {
         assertTrue(out.toString(), out is TestOutcome.Failed)
     }
 
+    // WHY (#393): Test says what the tabs say. It used to show the English exception text instead.
+    @Test fun testConnectionExplainsAnHttpErrorAndABrokenConnection() = runTest {
+        val refused = reply("<html>login</html>", status = 401, type = "text/html")
+        assertEquals(
+            TestOutcome.Failed("The server or a proxy in front of it refused access (HTTP 401). Check the API key and the proxy settings."),
+            test(refused, refused),
+        )
+        val dropped: () -> HttpResponse = { throw IOException("unexpected end of stream on http://unraid.test/...") }
+        assertEquals(
+            TestOutcome.Failed("The connection broke off, or the server's answer could not be read. Try again."),
+            test(dropped, dropped),
+        )
+    }
+
     // WHY: the self-signed-certificate dialog depends on the Test surfacing the fingerprint. Moving the
     // Test off Ping must not swallow the certificate exception into a generic failure.
     @Test fun testConnectionStillSurfacesAnUntrustedCertificate() = runTest {

@@ -646,7 +646,8 @@ private fun DomainState<*>.isConnectionError(): Boolean =
  * Label of the connection pill. When the server cannot be reached the mode
  * stays visible ("Local · Offline"): a bare "Offline" hid which address
  * was failing (#217). With two addresses the pill is also a switch. A
- * rejected key says so ("Local · Key rejected"); any other failure of one
+ * rejected key says so ("Local · Key rejected"), and so does a server that
+ * answers with an HTTP error (#393); any other failure of one
  * domain leaves the pill alone, because the server itself answered.
  */
 
@@ -656,6 +657,7 @@ internal fun connectionLabel(state: DomainState<*>, connection: ConnectionMode):
         is DomainState.NoServer -> appResources.getString(R.string.no_server)
         is DomainState.Error -> when (state.reason) {
             ErrorReason.Unreachable -> appResources.getString(R.string.mode_offline, mode)
+            ErrorReason.HttpError -> appResources.getString(R.string.mode_http, mode)
             ErrorReason.KeyRejected -> appResources.getString(R.string.mode_rejected, mode)
             else -> mode
         }
@@ -667,6 +669,7 @@ internal fun connectionLabel(state: DomainState<*>, connection: ConnectionMode):
 private fun shortConnectionLabel(state: DomainState<*>): String? =
     when ((state as? DomainState.Error)?.reason) {
         ErrorReason.Unreachable -> appResources.getString(R.string.mode_offline_short)
+        ErrorReason.HttpError -> appResources.getString(R.string.mode_http_short)
         ErrorReason.KeyRejected -> appResources.getString(R.string.mode_rejected_short)
         else -> null
     }

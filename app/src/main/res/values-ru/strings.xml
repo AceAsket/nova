@@ -97,7 +97,7 @@
     <string name="check_parity_body">Все диски будут прочитаны без исправления ошибок. На большом массиве проверка может занять несколько часов. Массив останется доступен, но будет работать медленнее.</string>
     <string name="check_parity_title">Начать проверку чётности?</string>
     <string name="check_pending">проверки ещё не было</string>
-    <string name="check_rejected">сервер отклонил API-ключ или запрос</string>
+    <string name="check_rejected">сервер отклонил API-ключ или вернул ошибку</string>
     <string name="check_unencrypted">для фоновых проверок нужен защищённый адрес HTTPS</string>
     <string name="check_unreachable">сервер недоступен</string>
     <string name="check_unreadable">не удалось прочитать API-ключ. Введите его заново</string>
@@ -111,6 +111,7 @@
     <string name="confirm">Подтвердить</string>
     <string name="connected">Подключено</string>
     <string name="connected_api_old">Подключение установлено, но версия Unraid API устарела. Для NOVA требуется API 4.30.0 или новее (Unraid 7.2.5 или новее).</string>
+    <string name="connection_broken">Соединение прервалось, или ответ сервера не удалось прочитать. Попробуйте ещё раз.</string>
     <string name="connecting">Подключение…</string>
     <string name="connecting_server">Подключение к серверу…</string>
     <string name="connection_failed">Не удалось подключиться</string>
@@ -176,6 +177,7 @@
     <string name="enter_key">Сначала введите API-ключ</string>
     <string name="error_docker_hint">Включите Docker в веб-интерфейсе Unraid в разделе Settings → Docker.</string>
     <string name="error_docker_off">Docker отключён</string>
+    <string name="error_http">Сервер вернул ошибку</string>
     <string name="error_key">Сервер отклонил API-ключ</string>
     <string name="error_key_hint">Проверьте ключ в настройках сервера в NOVA или создайте новый в веб-интерфейсе Unraid.</string>
     <string name="error_load">Сервер не смог загрузить данные (%1$s)</string>
@@ -214,6 +216,9 @@
     <string name="hostname">Имя узла</string>
     <string name="hours_ago">%1$d ч назад</string>
     <string name="how">Как настроить</string>
+    <string name="http_error">Сервер вернул код HTTP %1$d вместо данных. Проверьте, что адрес ведёт к серверу Unraid.</string>
+    <string name="http_refused">Сервер или прокси перед ним отказал в доступе (HTTP %1$d). Проверьте API-ключ и настройки прокси.</string>
+    <string name="http_unavailable">Сервер или прокси перед ним ответил, но Unraid API сейчас недоступен (HTTP %1$d). Повторите попытку через несколько минут.</string>
     <string name="image">Образ</string>
     <string name="include_beta">Предварительные версии</string>
     <string name="info">Информация</string>
@@ -266,6 +271,8 @@
     <string name="memory_percent">%1$d%% из %2$.0f ГБ</string>
     <string name="minutes_ago">%1$d мин назад</string>
     <string name="mode_dark">Тёмная</string>
+    <string name="mode_http">%1$s · Ошибка HTTP</string>
+    <string name="mode_http_short">Ошибка HTTP</string>
     <string name="mode_light">Светлая</string>
     <string name="mode_offline">%1$s · Не в сети</string>
     <string name="mode_rejected">%1$s · Ключ отклонён</string>
@@ -459,6 +466,7 @@
     <string name="three_hours">3 ч</string>
     <string name="time_hour">1 ч</string>
     <string name="time_three_hours">3 ч</string>
+    <string name="tls_failed">Не удалось установить защищённое соединение. Проверьте адрес и параметр SSL (HTTPS) в настройках сервера.</string>
     <string name="today">сегодня, %1$s</string>
     <string name="trademark">Unraid® — зарегистрированный товарный знак Lime Technology, Inc. NOVA — независимый клиент, созданный сообществом. Название Unraid® используется только для обозначения совместимости с этой операционной системой. NOVA не связана с Lime Technology и не имеет её одобрения или поддержки.</string>
     <string name="trust">Доверять</string>

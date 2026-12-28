@@ -132,11 +132,19 @@ class ErrorReasonTest {
         assertEquals("no Location header", ErrorReason.Redirected, reasonOf(redirect(302, null)))
     }
 
-    // WHY: 304 and 4xx/5xx are no redirects; only a status the client would have followed gets the reason.
-    @Test fun otherHttpStatuses_areNotRedirected() = runTest {
-        listOf(304, 404, 500).forEach { status ->
-            assertEquals("$status", ErrorReason.Unreachable, reasonOf(redirect(status, "https://tower.example.net/")))
+    // WHY (#393): 304 and 4xx/5xx are no redirects, and no outage either: something answered. A plain 401 is
+    // not KeyRejected, because Unraid says that with UNAUTHENTICATED and the 401 can be a proxy's.
+    @Test fun otherHttpStatuses_areHttpErrors() = runTest {
+        listOf(304, 401, 403, 404, 500, 502).forEach { status ->
+            assertEquals("$status", ErrorReason.HttpError, reasonOf(redirect(status, "https://tower.example.net/")))
+            assertEquals("$status with a page", ErrorReason.HttpError, reasonOf(reply("<html>no</html>", status, "text/html")))
         }
+    }
+
+    // WHY: a status only decides when there is no GraphQL answer; the server's own reason is more exact.
+    @Test fun aGraphQlBodyWinsOverItsHttpStatus() = runTest {
+        val body = """{"errors":[{"message":"API key validation failed","extensions":{"code":"UNAUTHENTICATED"}}]}"""
+        assertEquals(ErrorReason.KeyRejected, reasonOf(reply(body, 401, "application/graphql-response+json")))
     }
 
     // WHY: rule order. A response that carries both a key refusal and a service message is about the key.

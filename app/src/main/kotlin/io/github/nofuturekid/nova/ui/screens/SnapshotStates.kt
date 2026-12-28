@@ -65,13 +65,15 @@ data class ErrorTexts(val title: String, val body: String)
 
 /**
  * The texts for [reason]. Resolved using the current app locale. [message] is the
- * server's own text and the body only for [ErrorReason.Unreachable] and
- * [ErrorReason.ServerError] (for [ErrorReason.Redirected] it is the app's own sentence naming the
- * target); the other reasons explain what to do instead.
+ * server's own text and the body only for [ErrorReason.ServerError] (for [ErrorReason.Unreachable],
+ * [ErrorReason.HttpError] and [ErrorReason.Redirected] it is the app's own sentence); the other
+ * reasons explain what to do instead.
  * [subject] is null where a screen has none (generic wording).
  */
 fun errorTexts(reason: ErrorReason, subject: ErrorSubject?, message: String): ErrorTexts = when (reason) {
     ErrorReason.Unreachable -> ErrorTexts(appResources.getString(R.string.error_unreachable), message)
+    // [message] names the status code and what it means (#393).
+    ErrorReason.HttpError -> ErrorTexts(appResources.getString(R.string.error_http), message)
     ErrorReason.KeyRejected -> ErrorTexts(
         appResources.getString(R.string.error_key),
         appResources.getString(R.string.error_key_hint),

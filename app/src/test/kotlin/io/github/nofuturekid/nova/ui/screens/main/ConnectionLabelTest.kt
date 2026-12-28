@@ -62,6 +62,13 @@ class ConnectionLabelTest {
         assertEquals("Local · Offline", connectionLabel(overview, ConnectionMode.Local))
     }
 
+    // WHY (#393): a server that answers is not offline, but nothing loads, so the pill must not look healthy either.
+    @Test fun httpError_isNotCalledOffline() {
+        val overview = firstErrorOrAny(DomainState.Content(Unit), DomainState.Error("HTTP 401", reason = ErrorReason.HttpError))
+        assertEquals("Local · HTTP error", connectionLabel(overview, ConnectionMode.Local))
+        assertEquals("Remote · HTTP error", connectionLabel(overview, ConnectionMode.Remote))
+    }
+
     // WHY: a refused key is a different fix from an outage (edit the key, not the network); the pill says which.
     @Test fun keyRejected_isNamedOnThePill() {
         val rejected = DomainState.Error("API key validation failed", reason = ErrorReason.KeyRejected)

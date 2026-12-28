@@ -334,7 +334,7 @@ class AlertsSectionTest {
             CheckOutcome.CertificateProblem to "Certificate problem",
             CheckOutcome.KeyMissing to "API key missing",
             CheckOutcome.KeyUnreadable to "API key cannot be read",
-            CheckOutcome.Rejected to "API key refused",
+            CheckOutcome.Rejected to "API key refused, or the server answered with an error",
             CheckOutcome.Ok to "OK",
         )
         expected.forEach { (outcome, text) ->

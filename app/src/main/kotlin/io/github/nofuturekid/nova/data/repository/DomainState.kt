@@ -40,7 +40,7 @@ sealed interface DomainState<out T> {
      * can name the real cause instead of always "Can't reach the server"; the
      * default keeps the meaning every producer had before it existed. For a
      * reason whose screen text replaces the server's wording (everything but
-     * [ErrorReason.Unreachable] and [ErrorReason.ServerError]) the raw server
+     * [ErrorReason.ServerError]) the raw server
      * text is kept in [detail]. [serverBaseUrl] and [serverId] say whose failure
      * this is, as in [Content] (#390).
      */
@@ -58,8 +58,14 @@ sealed interface DomainState<out T> {
  * [classifyErrorReason]; the screens show a matching title and next step.
  */
 enum class ErrorReason {
-    /** Transport, certificate or non-GraphQL HTTP failure: the server did not answer properly. */
+    /** Transport or certificate failure: the server did not answer properly. */
     Unreachable,
+
+    /**
+     * The server, or a proxy in front of it, answered with an HTTP error status instead of GraphQL
+     * (#393). Not "Offline", but nothing can be loaded; the message names the status.
+     */
+    HttpError,
 
     /** The server answered UNAUTHENTICATED: it did not accept the API key. */
     KeyRejected,
@@ -85,5 +91,5 @@ enum class ErrorReason {
     ;
 
     /** True when the server itself cannot be used: the top bar shows it, other reasons leave the pill alone. */
-    val isConnectionProblem: Boolean get() = this == Unreachable || this == KeyRejected
+    val isConnectionProblem: Boolean get() = this == Unreachable || this == HttpError || this == KeyRejected
 }

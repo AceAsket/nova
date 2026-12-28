@@ -125,7 +125,7 @@ fun OverviewTab(
 
 /**
  * The error the Overview shows when no domain has loaded: a connection problem (server
- * unreachable, key rejected) wins over any other reason, because it is the cause of the rest;
+ * unreachable, HTTP error, key rejected) wins over any other reason, because it is the cause of the rest;
  * otherwise the first error in the order given. Null when nothing failed.
  */
 internal fun overviewFailure(vararg states: DomainState<*>): DomainState.Error? {
