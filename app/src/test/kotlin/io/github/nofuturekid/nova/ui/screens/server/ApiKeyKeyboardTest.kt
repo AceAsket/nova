@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.AlertNotifier
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.alerts.SettingsAlertStateStore
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.api.ApolloClientFactory
 import io.github.nofuturekid.nova.data.local.ApiKeyStore
 import io.github.nofuturekid.nova.data.local.SettingsStore
@@ -43,6 +44,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "en-rUS-w360dp-h720dp-xxhdpi")
 class ApiKeyKeyboardTest {
+    @get:Rule val stallWatch = StallWatch()
     @get:Rule val compose = createComposeRule()
 
     private lateinit var form: AddEditServerViewModel
