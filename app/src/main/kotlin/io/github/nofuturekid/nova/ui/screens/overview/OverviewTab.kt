@@ -13,7 +13,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import io.github.nofuturekid.nova.data.model.OverviewCard
+import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.ui.components.BtnVariant
+import io.github.nofuturekid.nova.ui.components.UnraidButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +97,8 @@ fun OverviewTab(
     notifications: Notifications? = null,
     displayThresholds: DisplayThresholds? = null,
     onOpenAttention: (AttentionTarget) -> Unit = {},
+    layout: OverviewLayout? = null,
+    onSaveLayout: (OverviewLayout) -> Unit = {},
 ) {
     // Any single NoServer → no server picked.
     if (infoState is DomainState.NoServer || metricsState is DomainState.NoServer ||
@@ -119,7 +133,7 @@ fun OverviewTab(
 
     OverviewContent(
         info, metrics, array, containers, vms, server, networkThroughput, temperature, cpuWarnC, cpuCritC,
-        attention, onOpenAttention,
+        attention, onOpenAttention, layout, onSaveLayout,
     )
 }
 
@@ -151,6 +165,8 @@ private fun OverviewContent(
     cpuCritC: Int? = null,
     attention: List<AttentionItem> = emptyList(),
     onOpenAttention: (AttentionTarget) -> Unit = {},
+    layout: OverviewLayout? = null,
+    onSaveLayout: (OverviewLayout) -> Unit = {},
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -210,25 +226,27 @@ private fun OverviewContent(
         ArrayState.Offline -> res.getString(R.string.array_offline)
     }
 
-    val d = UnraidTheme.tokens
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = d.screenPad, end = d.screenPad, top = 4.dp, bottom = 24.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(d.gap),
-    ) {
-        if (server?.isDemo == true) {
-            item { DemoNote() }
-        }
+    var editing by rememberSaveable(server?.id) { mutableStateOf(false) }
+    if (editing && layout != null) {
+        OverviewEditor(
+            initial = layout,
+            onDismiss = { editing = false },
+            onSave = { updated ->
+                editing = false
+                onSaveLayout(updated)
+            },
+        )
+    }
 
-        // Absent when empty: LazyColumn leaves no gap for an item that draws nothing.
-        if (attention.isNotEmpty()) {
-            item { AttentionCard(attention, onOpenAttention) }
-        }
-
-        item {
-            UnraidCard(padding = UnraidTheme.tokens.padHero) {
+    OverviewGrid(
+        cards = (layout ?: OverviewLayout()).visible,
+        demo = server?.isDemo == true,
+        attention = attention,
+        onOpenAttention = onOpenAttention,
+        onCustomize = if (layout != null) ({ editing = true }) else null,
+    ) { card ->
+        when (card) {
+            OverviewCard.Array -> UnraidCard(padding = UnraidTheme.tokens.padHero) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         UC.Shield(18.dp, t.muted)
@@ -293,10 +311,8 @@ private fun OverviewContent(
                     }
                 }
             }
-        }
 
-        item {
-            StatCard(
+            OverviewCard.Cpu -> StatCard(
                 iconColor = t.muted,
                 icon = { UC.Cpu(18.dp, t.muted) },
                 label = res.getString(R.string.cpu),
@@ -310,9 +326,7 @@ private fun OverviewContent(
                 seriesColor = if ((cpuPercent ?: 0.0) > 80) t.warn else t.accent,
                 max = 100f,
             )
-        }
-        item {
-            StatCard(
+            OverviewCard.Memory -> StatCard(
                 iconColor = t.muted,
                 icon = { UC.Ram(18.dp, t.muted) },
                 label = res.getString(R.string.memory),
@@ -322,9 +336,7 @@ private fun OverviewContent(
                 seriesColor = t.accent,
                 max = 100f,
             )
-        }
-        item {
-            StatCard(
+            OverviewCard.Network -> StatCard(
                 iconColor = t.muted,
                 icon = { UC.Network(18.dp, t.muted) },
                 label = res.getString(R.string.network),
@@ -338,90 +350,48 @@ private fun OverviewContent(
                 seriesColor = Color(0xFFA78BFA),
                 max = null,
             )
-        }
-        item {
-            val temp = temperature?.takeIf { it.available }
-            // Accent is CPU-driven: prefer global display thresholds (cpuWarnC/cpuCritC)
-            // from dynamix display settings when available; fall back to the sensor-derived
-            // status flags (temp.cpuCritical / temp.cpuWarning) when not yet loaded.
-            val cpuColor = when {
-                temp == null -> t.muted
-                cpuCritC != null && temp.cpuC != null && temp.cpuC >= cpuCritC -> t.danger
-                cpuWarnC != null && temp.cpuC != null && temp.cpuC >= cpuWarnC -> t.warn
-                cpuCritC == null && cpuWarnC == null && temp.cpuCritical -> t.danger
-                cpuCritC == null && cpuWarnC == null && temp.cpuWarning  -> t.warn
-                else -> t.accent
-            }
-            // System line: a distinct M3-consistent secondary (info/blue) so the
-            // two lines read apart on the shared scale (Rule 13).
-            val sysColor = t.info
-            StatCard(
-                iconColor = t.muted,
-                icon = { UC.Thermo(18.dp, t.muted) },
-                label = res.getString(R.string.temperature),
-                // Headline = CPU (the meaningful number); fall back to system
-                // when a box reports no CPU sensor at all.
-                value = temp?.let {
-                    val headline = it.cpuC ?: it.systemC
-                    headline?.let { v -> "%.0f%s".format(res.configuration.locales[0], v, unitSymbol(it.unit)) } ?: "—"
-                } ?: "—",
-                sub = temp?.let {
-                    listOfNotNull(
-                        it.cpuC?.let { v -> res.getString(R.string.temperature_cpu, v, unitSymbol(it.unit)) },
-                        it.systemC?.let { v -> res.getString(R.string.temperature_system, v, unitSymbol(it.unit)) },
-                    ).joinToString("  ·  ").ifEmpty { res.getString(R.string.all_normal) }
-                } ?: res.getString(R.string.live_unavailable),
-                series = tempCpuSeries.value,
-                seriesColor = cpuColor,
-                max = null,
-                series2 = tempSysSeries.value,
-                seriesColor2 = sysColor,
-            )
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                UnraidCard(modifier = Modifier.weight(1f), padding = UnraidTheme.tokens.pad) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            UC.Docker(16.dp, t.muted)
-                            Spacer(Modifier.width(8.dp))
-                            Text(res.getString(R.string.containers), color = t.muted, style = MaterialTheme.typography.labelLarge)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(dockerFig.value, color = t.text, style = MaterialTheme.typography.headlineMedium)
-                            Text(res.getString(R.string.running_count_label), color = t.muted, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = dockerFig.sub,
-                            color = t.muted,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+            OverviewCard.Temperature -> {
+                val temp = temperature?.takeIf { it.available }
+                // Accent is CPU-driven: prefer global display thresholds (cpuWarnC/cpuCritC)
+                // from dynamix display settings when available; fall back to the sensor-derived
+                // status flags (temp.cpuCritical / temp.cpuWarning) when not yet loaded.
+                val cpuColor = when {
+                    temp == null -> t.muted
+                    cpuCritC != null && temp.cpuC != null && temp.cpuC >= cpuCritC -> t.danger
+                    cpuWarnC != null && temp.cpuC != null && temp.cpuC >= cpuWarnC -> t.warn
+                    cpuCritC == null && cpuWarnC == null && temp.cpuCritical -> t.danger
+                    cpuCritC == null && cpuWarnC == null && temp.cpuWarning  -> t.warn
+                    else -> t.accent
                 }
-                UnraidCard(modifier = Modifier.weight(1f), padding = UnraidTheme.tokens.pad) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            UC.Vm(16.dp, t.muted)
-                            Spacer(Modifier.width(8.dp))
-                            Text(res.getString(R.string.virtual_machines), color = t.muted, style = MaterialTheme.typography.labelLarge)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(vmFig.value, color = t.text, style = MaterialTheme.typography.headlineMedium)
-                            Text(res.getString(R.string.running_count_label), color = t.muted, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(vmFig.sub, color = t.muted, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+                // System line: a distinct M3-consistent secondary (info/blue) so the
+                // two lines read apart on the shared scale (Rule 13).
+                val sysColor = t.info
+                StatCard(
+                    iconColor = t.muted,
+                    icon = { UC.Thermo(18.dp, t.muted) },
+                    label = res.getString(R.string.temperature),
+                    // Headline = CPU (the meaningful number); fall back to system
+                    // when a box reports no CPU sensor at all.
+                    value = temp?.let {
+                        val headline = it.cpuC ?: it.systemC
+                        headline?.let { v -> "%.0f%s".format(res.configuration.locales[0], v, unitSymbol(it.unit)) } ?: "—"
+                    } ?: "—",
+                    sub = temp?.let {
+                        listOfNotNull(
+                            it.cpuC?.let { v -> res.getString(R.string.temperature_cpu, v, unitSymbol(it.unit)) },
+                            it.systemC?.let { v -> res.getString(R.string.temperature_system, v, unitSymbol(it.unit)) },
+                        ).joinToString("  ·  ").ifEmpty { res.getString(R.string.all_normal) }
+                    } ?: res.getString(R.string.live_unavailable),
+                    series = tempCpuSeries.value,
+                    seriesColor = cpuColor,
+                    max = null,
+                    series2 = tempSysSeries.value,
+                    seriesColor2 = sysColor,
+                )
             }
-        }
-
-        item {
-            UnraidCard(padding = UnraidTheme.tokens.pad) {
+            OverviewCard.Docker -> WorkloadCard(res.getString(R.string.containers), dockerFig) { UC.Docker(16.dp, t.muted) }
+            OverviewCard.Vms -> WorkloadCard(res.getString(R.string.virtual_machines), vmFig) { UC.Vm(16.dp, t.muted) }
+            OverviewCard.System -> UnraidCard(padding = UnraidTheme.tokens.pad) {
                 Column {
                     Text(
                         text = res.getString(R.string.system),
@@ -435,6 +405,90 @@ private fun OverviewContent(
                     InfoRow(icon = { UC.Terminal(15.dp, t.muted) }, label = res.getString(R.string.kernel), value = info?.kernel.orEmpty(), last = true)
                 }
             }
+        }
+    }
+}
+
+/** Keep the phone's two compact counts together when adjacent. All other cards
+ * get at least 320 dp, scaled up for readers using larger text. */
+internal fun overviewColumns(widthDp: Float, fontScale: Float, gapDp: Float): Int =
+    ((widthDp + gapDp) / (320f * fontScale.coerceAtLeast(1f) + gapDp)).toInt().coerceIn(1, 3)
+
+@Composable
+private fun OverviewGrid(
+    cards: List<OverviewCard>,
+    demo: Boolean,
+    attention: List<AttentionItem>,
+    onOpenAttention: (AttentionTarget) -> Unit,
+    onCustomize: (() -> Unit)?,
+    content: @Composable (OverviewCard) -> Unit,
+) {
+    val d = UnraidTheme.tokens
+    val res = LocalResources.current
+    val t = UnraidTheme.colors
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale
+        val available = (maxWidth - d.screenPad * 2).value
+        val columns = overviewColumns(available, scale, d.gap.value).coerceAtMost(cards.size)
+        val pairCounts = columns == 1 && maxWidth >= 350.dp && scale <= 1.1f &&
+            cards.windowed(2).any { it.contains(OverviewCard.Docker) && it.contains(OverviewCard.Vms) }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (pairCounts) 2 else columns),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = d.screenPad, end = d.screenPad, top = 4.dp, bottom = 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(d.gap),
+            horizontalArrangement = Arrangement.spacedBy(d.gap),
+        ) {
+            if (demo) item(span = { GridItemSpan(maxLineSpan) }) { DemoNote() }
+            if (attention.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { AttentionCard(attention, onOpenAttention) }
+            }
+            itemsIndexed(
+                items = cards,
+                key = { _, card -> card.id },
+                span = { index, card ->
+                    GridItemSpan(when {
+                        pairCounts && (card == OverviewCard.Docker || card == OverviewCard.Vms) -> 1
+                        columns == 1 -> maxLineSpan
+                        index == cards.lastIndex -> maxCurrentLineSpan
+                        else -> 1
+                    })
+                },
+            ) { _, card -> content(card) }
+            if (onCustomize != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        UnraidButton(
+                            onClick = onCustomize,
+                            label = res.getString(R.string.overview_customize),
+                            variant = BtnVariant.Text,
+                            leadingIcon = { UC.Edit(18.dp, t.accent) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkloadCard(label: String, figures: CountFigures, icon: @Composable () -> Unit) {
+    val t = UnraidTheme.colors
+    UnraidCard(padding = UnraidTheme.tokens.pad) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon()
+                Spacer(Modifier.width(8.dp))
+                Text(label, color = t.muted, style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(figures.value, color = t.text, style = MaterialTheme.typography.headlineMedium)
+                Text(LocalResources.current.getString(R.string.running_count_label), color = t.muted, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(figures.sub, color = t.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

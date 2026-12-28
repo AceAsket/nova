@@ -1,0 +1,81 @@
+package io.github.nofuturekid.nova.ui.screens.overview
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.nofuturekid.nova.data.alerts.StallWatch
+import io.github.nofuturekid.nova.data.demo.DemoFixtures
+import io.github.nofuturekid.nova.data.model.ArrayState
+import io.github.nofuturekid.nova.data.model.OverviewCard
+import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.data.repository.DomainState
+import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "en-rUS-w360dp-h640dp-xhdpi")
+class OverviewEditorTest {
+    @get:Rule val stallWatch = StallWatch()
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun draggingACardAcrossTwoRowsKeepsBothNeighbours() {
+        var saved: OverviewLayout? = null
+        rule.setContent {
+            UnraidTheme { OverviewEditor(OverviewLayout(), onDismiss = {}, onSave = { saved = it }) }
+        }
+        rule.onNodeWithTag("reorder-array").performTouchInput {
+            swipe(center, center.copy(y = center.y + 2f * height), durationMillis = 500)
+        }
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertEquals(OverviewLayout().move(OverviewCard.Array, 2), saved) }
+    }
+
+    @Test fun reorderAndHideAreOnlyCommittedOnSave() {
+        var saved: OverviewLayout? = null
+        rule.setContent {
+            UnraidTheme { OverviewEditor(OverviewLayout(), onDismiss = {}, onSave = { saved = it }) }
+        }
+        rule.onNodeWithContentDescription("Move CPU up").performClick()
+        rule.onNodeWithText("Memory").performClick()
+        rule.runOnIdle { assertEquals(null, saved) }
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertEquals(OverviewLayout().move(OverviewCard.Cpu, -1).toggle(OverviewCard.Memory), saved) }
+        rule.onNodeWithText("Restore defaults").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.runOnIdle { assertEquals(OverviewLayout(), saved) }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w1200dp-h800dp-land-mdpi")
+    fun aHiddenArrayStillWarnsAndThreeCardsShareTheFirstRow() {
+        rule.setContent {
+            UnraidTheme {
+                OverviewTab(
+                    infoState = DomainState.Content(DemoFixtures.info),
+                    arrayState = DomainState.Content(DemoFixtures.array.copy(state = ArrayState.Stopped)),
+                    metricsState = DomainState.Loading, dockerState = DomainState.Loading, vmsState = DomainState.Loading,
+                    server = null, onAddServer = {}, layout = OverviewLayout().toggle(OverviewCard.Array),
+                )
+            }
+        }
+        rule.onNodeWithText("Array is not started").assertIsDisplayed()
+        rule.onNodeWithText("Array").assertDoesNotExist()
+        val cards = listOf("CPU", "Memory", "Network").map { rule.onNodeWithText(it).getBoundsInRoot() }
+        assertTrue(cards.zipWithNext().all { (left, right) -> left.top == right.top && left.right < right.left })
+    }
+}

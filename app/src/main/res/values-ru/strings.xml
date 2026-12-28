@@ -366,6 +366,11 @@
     <string name="operation_running">ВЫПОЛНЯЕТСЯ</string>
     <string name="operation_success">ГОТОВО</string>
     <string name="overview">Обзор</string>
+    <string name="overview_customize">Настроить обзор</string>
+    <string name="overview_down">Переместить «%1$s» вниз</string>
+    <string name="overview_hint">Перетаскивайте карточки или используйте стрелки. Оставьте хотя бы одну карточку. Настройки действуют только для этого сервера.</string>
+    <string name="overview_reset">Вернуть исходный вид</string>
+    <string name="overview_up">Переместить «%1$s» вверх</string>
     <string name="parity">Чётность</string>
     <string name="parity_cancelled">Отменена</string>
     <string name="parity_completed">Завершена</string>

@@ -43,6 +43,7 @@ import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.AutoStatus
 import io.github.nofuturekid.nova.data.model.ConnectionMode
+import io.github.nofuturekid.nova.data.model.OverviewLayout
 import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
 import io.github.nofuturekid.nova.data.model.NotifType
@@ -500,6 +501,11 @@ class MainViewModel @Inject constructor(
     fun pauseParityCheck(serverId: String?)  = launchAction(serverId) { it.pauseParityCheck() }
     fun resumeParityCheck(serverId: String?) = launchAction(serverId) { it.resumeParityCheck() }
     fun cancelParityCheck(serverId: String?) = launchAction(serverId) { it.cancelParityCheck() }
+
+    fun overviewLayout(serverId: String) = settings.overviewLayout(serverId)
+    fun setOverviewLayout(serverId: String, layout: OverviewLayout) = viewModelScope.launch(actionExceptionHandler) {
+        settings.setOverviewLayout(serverId, layout)
+    }
 
     fun setDockerView(view: LayoutMode) = viewModelScope.launch { settings.setDockerView(view) }
     fun setVmsView(view: LayoutMode)    = viewModelScope.launch { settings.setVmsView(view) }

@@ -22,6 +22,7 @@ import io.github.nofuturekid.nova.data.alerts.ServerAlertState
 import io.github.nofuturekid.nova.data.alerts.normalizeAlertInterval
 import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.ConnectionMode
+import io.github.nofuturekid.nova.data.model.OverviewLayout
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.ui.theme.Density
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
@@ -31,6 +32,7 @@ import javax.inject.Singleton
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("unraid_prefs")
 
 private object Keys {
+    fun overviewLayout(serverId: String) = stringPreferencesKey("overview_layout_$serverId")
     val Servers             = stringPreferencesKey("servers_json")
     val ActiveServer        = stringPreferencesKey("active_server_id")
     val ConnMode            = stringPreferencesKey("connection_mode")
@@ -183,7 +185,22 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     }
 
     suspend fun setServers(list: List<Server>) {
-        ds.edit { it[Keys.Servers] = json.encodeToString(list) }
+        ds.edit { prefs ->
+            val retained = list.mapTo(mutableSetOf()) { it.id }
+            decodeServers(prefs).filterNot { it.id in retained }.forEach { prefs.remove(Keys.overviewLayout(it.id)) }
+            prefs[Keys.Servers] = json.encodeToString(list)
+        }
+    }
+
+    fun overviewLayout(serverId: String): Flow<OverviewLayout> =
+        ds.data.map { OverviewLayout.decode(it[Keys.overviewLayout(serverId)]) }
+
+    suspend fun setOverviewLayout(serverId: String, layout: OverviewLayout) {
+        ds.edit { prefs ->
+            if (decodeServers(prefs).none { it.id == serverId }) return@edit
+            val key = Keys.overviewLayout(serverId)
+            if (layout == OverviewLayout()) prefs.remove(key) else prefs[key] = layout.encode()
+        }
     }
 
     suspend fun setActiveServer(id: String?) {

@@ -170,6 +170,11 @@ fun MainScreen(
     // Capture a value, not the live UI state, in every action callback. A notification
     // can switch servers while a sheet or confirmation is still on screen.
     val serverId = ui.activeServer?.id
+    val overviewLayout = androidx.compose.runtime.key(serverId) {
+        serverId?.let { id ->
+            remember(id) { vm.overviewLayout(id) }.collectAsStateWithLifecycle(initialValue = null).value
+        }
+    }
     androidx.compose.runtime.DisposableEffect(vm, serverId) {
         onDispose { vm.setDockerSheetOpen(false) }
     }
@@ -280,27 +285,35 @@ fun MainScreen(
         ) {
             AnimatedContent(targetState = tab, label = "tab") { current ->
                 when (current) {
-                    MainTab.Overview -> OverviewTab(
-                        infoState = infoState,
-                        metricsState = metricsState,
-                        arrayState = arrayState,
-                        dockerState = dockerState,
-                        vmsState = vmsState,
-                        server = ui.activeServer,
-                        onAddServer = onAddServer,
-                        networkThroughput = (networkState as? DomainState.Content)?.value,
-                        temperature = (temperatureState as? DomainState.Content)?.value,
-                        cpuWarnC = displayThresholds?.cpuWarnC,
-                        cpuCritC = displayThresholds?.cpuCritC,
-                        notifications = (notificationsState as? DomainState.Content)?.value,
-                        displayThresholds = displayThresholds,
-                        onOpenAttention = { target ->
-                            when (target) {
-                                AttentionTarget.Array -> vm.setSelectedTab(MainTab.Array)
-                                AttentionTarget.Notifications -> showNotifications = true
-                            }
-                        },
-                    )
+                    MainTab.Overview -> androidx.compose.runtime.key(serverId) {
+                        if (serverId != null && overviewLayout == null) {
+                            io.github.nofuturekid.nova.ui.screens.LoadingState()
+                        } else {
+                            OverviewTab(
+                                infoState = infoState,
+                                metricsState = metricsState,
+                                arrayState = arrayState,
+                                dockerState = dockerState,
+                                vmsState = vmsState,
+                                server = ui.activeServer,
+                                onAddServer = onAddServer,
+                                networkThroughput = (networkState as? DomainState.Content)?.value,
+                                temperature = (temperatureState as? DomainState.Content)?.value,
+                                cpuWarnC = displayThresholds?.cpuWarnC,
+                                cpuCritC = displayThresholds?.cpuCritC,
+                                notifications = (notificationsState as? DomainState.Content)?.value,
+                                displayThresholds = displayThresholds,
+                                layout = overviewLayout,
+                                onSaveLayout = { layout -> if (serverId != null) vm.setOverviewLayout(serverId, layout) },
+                                onOpenAttention = { target ->
+                                    when (target) {
+                                        AttentionTarget.Array -> vm.setSelectedTab(MainTab.Array)
+                                        AttentionTarget.Notifications -> showNotifications = true
+                                    }
+                                },
+                            )
+                        }
+                    }
                     MainTab.Array    -> ArrayTab(
                         state = arrayState,
                         view = ui.arrayView,
