@@ -107,6 +107,7 @@
     <string name="clear_search">Очистить поиск</string>
     <string name="cli">CLI</string>
     <string name="close">Закрыть</string>
+    <string name="collapsed">Свёрнуто</string>
     <string name="compact">Плотно</string>
     <string name="compose">Compose</string>
     <string name="confirm">Подтвердить</string>
@@ -126,6 +127,7 @@
     <string name="cpu_percent">ЦП %1$.1f%%</string>
     <string name="critical">Критично</string>
     <string name="data">Данные</string>
+    <string name="date_unknown">Дата неизвестна</string>
     <string name="days_ago">%1$d дн. назад</string>
     <string name="delete">Удалить</string>
     <string name="delete_all">Удалить все</string>
@@ -157,6 +159,10 @@
     <string name="demo_parity_time">Вчера, 17:42</string>
     <string name="demo_remove">Удалить демосервер</string>
     <string name="demo_server">Демосервер</string>
+    <string name="demo_share_appdata">Настройки контейнеров</string>
+    <string name="demo_share_backups">Резервные копии домашних компьютеров</string>
+    <string name="demo_share_domains">Диски виртуальных машин</string>
+    <string name="demo_share_media">Фильмы, сериалы и музыка</string>
     <string name="demo_status">Состояние Unraid</string>
     <string name="density">Плотность</string>
     <string name="description">Описание</string>
@@ -194,6 +200,7 @@
     <string name="error_viewer">Ключ с ролью VIEWER позволяет читать все данные, которые показывает NOVA.</string>
     <string name="error_vms_hint">Включите их в веб-интерфейсе Unraid в разделе Settings → VM Manager.</string>
     <string name="error_vms_off">Виртуальные машины отключены</string>
+    <string name="expanded">Развёрнуто</string>
     <string name="file_hash">SHA-256 файла</string>
     <string name="fingerprint">SHA-256 — %1$s</string>
     <string name="force_stop">Остановить принудительно</string>
@@ -257,6 +264,7 @@
     <string name="live_ended">Поток данных завершён</string>
     <string name="live_failure">Не удалось обновить данные</string>
     <string name="live_unavailable">Нет текущих данных</string>
+    <string name="loading">Загрузка…</string>
     <string name="local">Локально</string>
     <string name="local_host">Локальный адрес</string>
     <string name="local_host_hint">Для домашней сети. Если порт нестандартный, укажите его через двоеточие</string>
@@ -329,7 +337,13 @@
     <string name="operation_success">ГОТОВО</string>
     <string name="overview">Обзор</string>
     <string name="parity">Чётность</string>
+    <string name="parity_cancelled">Отменена</string>
+    <string name="parity_completed">Завершена</string>
+    <string name="parity_failed">Сбой</string>
+    <string name="parity_history">История проверок чётности</string>
+    <string name="parity_history_empty">Завершённых проверок чётности пока нет.</string>
     <string name="parity_in_progress">Выполняется операция с чётностью</string>
+    <string name="parity_no_errors">Без ошибок</string>
     <string name="parity_operation">Операция с чётностью</string>
     <string name="parity_paused">Операция с чётностью приостановлена</string>
     <string name="parity_paused_label">Операция с чётностью приостановлена</string>
@@ -404,6 +418,10 @@
     <string name="server_plugins">Плагины сервера</string>
     <string name="servers">Серверы</string>
     <string name="settings">Настройки</string>
+    <string name="share_space">Занято %1$s из %2$s · свободно %3$s</string>
+    <string name="shares">Общие папки</string>
+    <string name="shares_empty">На сервере нет общих папок.</string>
+    <string name="shares_note">Показано занятое и свободное место на дисках, где хранится общая папка. Размер самих папок Unraid не сообщает, поэтому у папок на одних и тех же дисках цифры совпадают.</string>
     <string name="show_details">Подробнее</string>
     <string name="show_key">Показать API-ключ</string>
     <string name="size_bytes">%1$d Б</string>
@@ -439,6 +457,8 @@
     <string name="store_key_failed">Не удалось сохранить API-ключ в защищённом хранилище устройства.</string>
     <string name="subject_array">массив</string>
     <string name="subject_containers">контейнеры</string>
+    <string name="subject_parity_history">история чётности</string>
+    <string name="subject_shares">общие папки</string>
     <string name="subject_vms">виртуальные машины</string>
     <string name="summary">%1$s · %2$s · %3$s</string>
     <string name="switch_connection">Сменить подключение. Сейчас — %1$s</string>
@@ -623,6 +643,13 @@
         <item quantity="few">Настроено — %1$d</item>
         <item quantity="many">Настроено — %1$d</item>
         <item quantity="other">Настроено — %1$d</item>
+    </plurals>
+
+    <plurals name="parity_error_count">
+        <item quantity="one">%1$d ошибка</item>
+        <item quantity="few">%1$d ошибки</item>
+        <item quantity="many">%1$d ошибок</item>
+        <item quantity="other">%1$d ошибок</item>
     </plurals>
 
     <plurals name="disk_error_count">

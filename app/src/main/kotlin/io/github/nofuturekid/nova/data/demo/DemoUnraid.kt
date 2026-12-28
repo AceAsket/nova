@@ -14,10 +14,12 @@ import io.github.nofuturekid.nova.data.model.NetworkInterface
 import io.github.nofuturekid.nova.data.model.NetworkThroughput
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Notifications
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
 import io.github.nofuturekid.nova.data.model.Plugin
 import io.github.nofuturekid.nova.data.model.PluginInstallOperation
 import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Temperature
+import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ProbeOutcome
@@ -115,6 +117,12 @@ class DemoUnraid internal constructor(
             flowOf(content(s.array(clock())))
         }
     }
+
+    fun sharesStream(): Flow<DomainState<List<UserShare>>> = flowOf(content(DemoFixtures.shares))
+
+    /** Ticks like the array while it is on screen, so a check that ends in the demo joins the history. */
+    fun parityHistoryStream(): Flow<DomainState<List<ParityHistoryEntry>>> =
+        state.flatMapLatest { s -> ticking { s.parityHistory(clock()) } }
 
     fun dockerStream(): Flow<DomainState<List<Container>>> = state.map { content(it.containers) }
 

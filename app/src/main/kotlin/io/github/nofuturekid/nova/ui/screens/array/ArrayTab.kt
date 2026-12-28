@@ -72,6 +72,8 @@ fun ArrayTab(
     globalDiskCritC: Int? = null,
     /** May the key start and stop the array and run parity checks? Only [Access.Denied] hides the buttons (#315). */
     control: Access = Access.Unknown,
+    /** Shares and parity history below the disks; null leaves them out. */
+    sections: ArraySections? = null,
 ) {
     when (state) {
         DomainState.Loading    -> LoadingState()
@@ -84,6 +86,7 @@ fun ArrayTab(
             onStartParity, onPauseParity, onResumeParity, onCancelParity,
             globalDiskWarnC, globalDiskCritC,
             canControl = control != Access.Denied,
+            sections = sections,
         )
     }
 }
@@ -127,6 +130,7 @@ private fun ArrayContent(
     globalDiskWarnC: Int? = null,
     globalDiskCritC: Int? = null,
     canControl: Boolean = true,
+    sections: ArraySections? = null,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -372,6 +376,8 @@ private fun ArrayContent(
                 }
             }
         }
+
+        if (sections != null) arraySections(sections)
     }
 }
 

@@ -47,7 +47,7 @@ It talks to your server through the official Unraid API (the Connect plugin's Gr
 ## What you can do
 
 - **Overview** — array capacity, CPU & memory live, container/VM counts, parity-check progress at a glance
-- **Array** — disk-by-disk status, temperatures, capacity, start/stop the array
+- **Array** — disk-by-disk status, temperatures, capacity, start/stop the array; user shares with the used and free space of their disks, and the parity history (date, duration, speed, result, errors)
 - **Docker** — every container with status; start / stop / restart / pause, jump straight to a container's Web UI, see which have image updates and update one — or all — in a tap
 - **VMs** — VM state with start / stop / pause / resume
 - **Multiple servers** — switch between them; each remembers its own local and remote address
@@ -60,7 +60,7 @@ It talks to your server through the official Unraid API (the Connect plugin's Gr
 NOVA surfaces what Unraid's GraphQL API exposes today. A few things commonly asked for aren't there yet — most because the upstream API hasn't added them:
 
 - **Plugin updates** — NOVA shows installed plugins and the install-job history, but Unraid's API doesn't expose "update available" status the way it does for Docker containers. Tracking: [unraid/api#2012](https://github.com/unraid/api/issues/2012).
-- **User shares / SMB / NFS**, **UPS**, **disk SMART**, **parity-check scheduling** — not yet surfaced.
+- **SMB / NFS settings of shares**, **UPS**, **disk SMART**, **parity-check scheduling** — not yet surfaced.
 
 If something on this list (or off it) matters to you, an issue or a 👍 on an existing one is the best signal.
 
@@ -147,6 +147,7 @@ A permission is written as `RESOURCE:ACTION`, for example `DOCKER:UPDATE_ANY`. T
 | NOVA feature                                                                                         | A key needs                                                                                   | Established       |
 | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------- |
 | See everything (Overview, metrics, network, array, containers and logs, VMs, notifications, plugins) | Role **VIEWER**                                                                               | Live [^1]         |
+| Shares and parity history in the Array tab                                                           | Role **VIEWER**, or `SHARE:READ_ANY` (shares) and `ARRAY:READ_ANY` (history)                  | Live [^8]         |
 | Start, stop, restart, pause, resume and update one container                                         | `DOCKER:UPDATE_ANY`, on top of VIEWER                                                         | Live [^3]         |
 | Update all containers                                                                                | `DOCKER:UPDATE_ANY`                                                                           | Source [^6]       |
 | Start, stop, pause, resume, reboot, reset and force-stop VMs                                         | `VMS:UPDATE_ANY`                                                                              | Refusal live [^7] |
@@ -157,7 +158,7 @@ A permission is written as `RESOURCE:ACTION`, for example `DOCKER:UPDATE_ANY`. T
 
 A least-privilege key is the VIEWER role plus the explicit permissions for the actions you want, for example `DOCKER:UPDATE_ANY`, `VMS:UPDATE_ANY`, `ARRAY:UPDATE_ANY`, `NOTIFICATIONS:UPDATE_ANY` and `NOTIFICATIONS:DELETE_ANY` for full control. Leave out the ones for things you do not want NOVA to do. The server reports a key's effective rights as the role's rights plus its explicit permissions (confirmed live for VIEWER plus `DOCKER:UPDATE_ANY`). Only the container part of this recipe was tried with such a key.
 
-Do not build a key from read permissions only. The server's command line tool cannot create a key without a role (it requires one), and we did not check whether the web interface can. As background, from the server's source and not verified with such a key: reading everything without the VIEWER role would need `READ_ANY` on `INFO`, `DISPLAY`, `ARRAY`, `DOCKER`, `VMS`, `NOTIFICATIONS`, `CONFIG` and `ME`.
+Do not build a key from read permissions only. The server's command line tool cannot create a key without a role (it requires one), and we did not check whether the web interface can. As background, from the server's source and not verified with such a key: reading everything without the VIEWER role would need `READ_ANY` on `INFO`, `DISPLAY`, `ARRAY`, `SHARE`, `DOCKER`, `VMS`, `NOTIFICATIONS`, `CONFIG` and `ME`.
 
 [^1]: Checked on 2026-11-13 against a server running Unraid 7.4.0 with Unraid API 4.37.11: a key with only the VIEWER role got HTTP 200 with data on every screen's query; the logs query was checked only as far as the permission (it was sent with an unknown container id).
 
@@ -168,6 +169,8 @@ Do not build a key from read permissions only. The server's command line tool ca
 [^6]: Not testable without acting on a server (they have no id that could be faked), so this row is from the source code at 4.37.11 only.
 
 [^7]: Live: a key without `VMS:UPDATE_ANY` is refused on VM start and stop. Not tried with a key that holds it, and not every VM action was probed.
+
+[^8]: Checked on 2026-12-28 against a server running Unraid 7.4.1 with Unraid API 4.37.18: a key with only the VIEWER role read both. The two single permissions are from the source code (identical in 4.30.0 and 4.37.18), not tried with such a key.
 
 ### Where to set the key and its permissions
 

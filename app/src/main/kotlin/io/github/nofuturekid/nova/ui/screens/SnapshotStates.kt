@@ -58,6 +58,8 @@ enum class ErrorSubject(val noun: Int, val resource: String) {
     Array(R.string.subject_array, "ARRAY"),
     Docker(R.string.subject_containers, "DOCKER"),
     Vms(R.string.subject_vms, "VMS"),
+    Shares(R.string.subject_shares, "SHARE"),
+    ParityHistory(R.string.subject_parity_history, "ARRAY"),
 }
 
 /** The title and the explaining text of an error screen. */

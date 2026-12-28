@@ -48,9 +48,11 @@ import io.github.nofuturekid.nova.data.api.toMemoryTriple
 import io.github.nofuturekid.nova.data.api.toTemperature
 import io.github.nofuturekid.nova.data.api.toNetworkInterfaces
 import io.github.nofuturekid.nova.data.api.toNotifications
+import io.github.nofuturekid.nova.data.api.toParityHistory
 import io.github.nofuturekid.nova.data.api.toPluginOperations
 import io.github.nofuturekid.nova.data.api.toPlugins
 import io.github.nofuturekid.nova.data.api.toServerInfo
+import io.github.nofuturekid.nova.data.api.toUserShares
 import io.github.nofuturekid.nova.data.api.toVms
 import io.github.nofuturekid.nova.data.api.toIfaceSamples
 import io.github.nofuturekid.nova.data.model.ArrayInfo
@@ -64,10 +66,12 @@ import io.github.nofuturekid.nova.data.model.selectThroughput
 import io.github.nofuturekid.nova.data.model.LogLine
 import io.github.nofuturekid.nova.data.model.NetworkInterface
 import io.github.nofuturekid.nova.data.model.Notifications
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
 import io.github.nofuturekid.nova.data.model.Plugin
 import io.github.nofuturekid.nova.data.model.PluginInstallOperation
 import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Temperature
+import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.graphql.DockerContainerStatsSubscription
 import io.github.nofuturekid.nova.graphql.SystemMetricsCpuSubscription
@@ -90,9 +94,11 @@ import io.github.nofuturekid.nova.graphql.GetInstalledUnraidPluginsQuery
 import io.github.nofuturekid.nova.graphql.GetMetricsQuery
 import io.github.nofuturekid.nova.graphql.GetNetworkInterfacesQuery
 import io.github.nofuturekid.nova.graphql.GetNetworkThroughputQuery
+import io.github.nofuturekid.nova.graphql.GetParityHistoryQuery
 import io.github.nofuturekid.nova.graphql.GetPluginOperationsQuery
 import io.github.nofuturekid.nova.graphql.GetPluginsQuery
 import io.github.nofuturekid.nova.graphql.GetServerInfoQuery
+import io.github.nofuturekid.nova.graphql.GetSharesQuery
 import io.github.nofuturekid.nova.graphql.CancelParityCheckMutation
 import io.github.nofuturekid.nova.graphql.GetVmsQuery
 import io.github.nofuturekid.nova.graphql.PauseContainerMutation
@@ -142,6 +148,7 @@ class UnraidRepository @Inject constructor(
         const val POLL_INFO_MS = 60_000L      // hostname/version/CPU specs change between reboots
         const val POLL_METRICS_MS = 2_000L    // CPU/memory sparklines want a smooth refresh
         const val POLL_ARRAY_MS = 5_000L      // disk states / parity-check progress
+        const val POLL_ARRAY_LISTS_MS = 60_000L  // shares, parity history: only while their section is open
         const val POLL_DOCKER_MS = 2_000L     // container start/stop/update reactions
         const val POLL_VMS_MS = 3_000L        // VM state transitions
         const val POLL_NOTIFICATIONS_MS = 60_000L  // alerts change rarely; bell is global
@@ -260,6 +267,17 @@ class UnraidRepository @Inject constructor(
             nudges: List<Nudge> = emptyList(),
             fetch: suspend () -> DomainState<T>,
         ): Flow<DomainState<T>> = flow { pollDomain(intervalMs, nudges, fetch) }
+
+        /**
+         * A server on which parity never ran has no log file, and `parityHistory` then fails with
+         * "Parity history file not found: ...". That is an empty history, not a fault.
+         */
+        internal fun missingHistoryAsEmpty(
+            state: DomainState<List<ParityHistoryEntry>>,
+        ): DomainState<List<ParityHistoryEntry>> =
+            if (state is DomainState.Error && state.reason == ErrorReason.ServerError &&
+                state.message.startsWith("Parity history file not found")
+            ) DomainState.Content(emptyList()) else state
 
         /**
          * Runs a mutation and throws [ActionFailedException] if the response
@@ -766,6 +784,17 @@ class UnraidRepository @Inject constructor(
     fun arrayStream(intervalMs: Long = POLL_ARRAY_MS): Flow<DomainState<ArrayInfo>> =
         domainStream(intervalMs) { client, baseUrl ->
             fetch(client, GetArrayQuery()) { data -> data.toArrayInfo() }.withBaseUrl(baseUrl)
+        }
+
+    fun sharesStream(intervalMs: Long = POLL_ARRAY_LISTS_MS): Flow<DomainState<List<UserShare>>> =
+        domainStream(intervalMs) { client, baseUrl ->
+            fetch(client, GetSharesQuery()) { data -> data.toUserShares() }.withBaseUrl(baseUrl)
+        }
+
+    fun parityHistoryStream(intervalMs: Long = POLL_ARRAY_LISTS_MS): Flow<DomainState<List<ParityHistoryEntry>>> =
+        domainStream(intervalMs) { client, baseUrl ->
+            missingHistoryAsEmpty(fetch(client, GetParityHistoryQuery()) { data -> data.toParityHistory() })
+                .withBaseUrl(baseUrl)
         }
 
     fun dockerStream(intervalMs: Long = POLL_DOCKER_MS): Flow<DomainState<List<Container>>> =

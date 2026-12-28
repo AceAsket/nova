@@ -59,7 +59,12 @@ internal fun uptimeLabel(bootTime: String?, clock: Clock = Clock.systemUTC()): S
     }
     val up = Duration.between(boot, clock.instant())
     if (up.isNegative) return "—"
-    val minutes = up.toMinutes()
+    return durationLabel(up)
+}
+
+/** A length of time in the app's compact form ("3d 4h", "23h 4m", "12m", "<1m"). */
+internal fun durationLabel(duration: Duration): String {
+    val minutes = duration.toMinutes()
     val days = minutes / (24 * 60)
     val hours = minutes / 60 % 24
     return when {

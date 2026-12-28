@@ -13,10 +13,12 @@ import io.github.nofuturekid.nova.data.model.NetworkInterface
 import io.github.nofuturekid.nova.data.model.NetworkThroughput
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Notifications
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
 import io.github.nofuturekid.nova.data.model.Plugin
 import io.github.nofuturekid.nova.data.model.PluginInstallOperation
 import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Temperature
+import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +63,9 @@ class UnraidGateway @Inject constructor(
         routed(real::networkThroughputStream, demo::networkThroughputStream)
     fun temperatureStream(): Flow<DomainState<Temperature>> = routed(real::temperatureStream, demo::temperatureStream)
     fun arrayStream(): Flow<DomainState<ArrayInfo>> = routed(real::arrayStream, demo::arrayStream)
+    fun sharesStream(): Flow<DomainState<List<UserShare>>> = routed(real::sharesStream, demo::sharesStream)
+    fun parityHistoryStream(): Flow<DomainState<List<ParityHistoryEntry>>> =
+        routed(real::parityHistoryStream, demo::parityHistoryStream)
     fun dockerStream(): Flow<DomainState<List<Container>>> = routed(real::dockerStream, demo::dockerStream)
     fun dockerStatsStream(): Flow<DomainState<Map<String, ContainerLiveStats>>> =
         routed(real::dockerStatsStream, demo::dockerStatsStream)

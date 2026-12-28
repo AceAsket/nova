@@ -150,6 +150,30 @@ data class ParityLastRun(
     val errors: Int?,
 )
 
+/**
+ * One finished parity operation from the server's log. The log does not say through the API
+ * whether it was a check, a sync or a rebuild. [durationS], [speedMbps] and [errors] are null
+ * when the server does not know them (a cancelled run has no speed).
+ */
+data class ParityHistoryEntry(
+    val finishedAt: java.time.Instant?,
+    val durationS: Long?,
+    val speedMbps: Double?,
+    val outcome: ParityOutcome,
+    val errors: Int?,
+)
+
+/**
+ * A user share. [usedTb] and [freeTb] are the space on the disks the share is on, which it
+ * may have in common with other shares; the API does not report how large its contents are.
+ */
+data class UserShare(
+    val name: String,
+    val comment: String?,
+    val usedTb: Double,
+    val freeTb: Double,
+)
+
 data class ArrayInfo(
     val state: ArrayState,
     val totalTb: Double,

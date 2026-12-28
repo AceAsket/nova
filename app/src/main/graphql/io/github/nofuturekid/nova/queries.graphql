@@ -72,6 +72,17 @@ query GetArray {
     }
 }
 
+# Both read what the server already holds (its in-memory copy of the share state, and the
+# parity log on the boot device); neither touches an array disk, so neither wakes one.
+# Two operations, so a key without SHARE:READ_ANY still gets the history.
+query GetShares {
+    shares { name comment free used }
+}
+
+query GetParityHistory {
+    parityHistory { date duration speed status errors }
+}
+
 query GetDockerContainers {
     docker {
         containers {

@@ -108,6 +108,7 @@
     <string name="clear_search">Clear search</string>
     <string name="cli">CLI</string>
     <string name="close">Close</string>
+    <string name="collapsed">Collapsed</string>
     <string name="compact">Compact</string>
     <string name="compose">Compose</string>
     <string name="confirm">Confirm</string>
@@ -127,6 +128,7 @@
     <string name="cpu_percent">%1$.1f%% CPU</string>
     <string name="critical">Critical</string>
     <string name="data">Data</string>
+    <string name="date_unknown">Date unknown</string>
     <string name="days_ago">%1$dd ago</string>
     <string name="delete">Delete</string>
     <string name="delete_all">Delete all</string>
@@ -158,6 +160,10 @@
     <string name="demo_parity_time">Yesterday 17:42</string>
     <string name="demo_remove">Remove demo</string>
     <string name="demo_server">Demo server</string>
+    <string name="demo_share_appdata">Container settings</string>
+    <string name="demo_share_backups">Backups of the computers at home</string>
+    <string name="demo_share_domains">Virtual machine disks</string>
+    <string name="demo_share_media">Movies, series and music</string>
     <string name="demo_status">Unraid Status</string>
     <string name="density">Density</string>
     <string name="description">Description</string>
@@ -195,6 +201,7 @@
     <string name="error_viewer">A key with the VIEWER role can read everything NOVA shows.</string>
     <string name="error_vms_hint">Turn them on in the Unraid web UI under Settings → VM Manager.</string>
     <string name="error_vms_off">Virtual machines are turned off</string>
+    <string name="expanded">Expanded</string>
     <string name="file_hash">SHA-256 of the file</string>
     <string name="fingerprint">SHA-256: %1$s</string>
     <string name="force_stop">Force stop</string>
@@ -258,6 +265,7 @@
     <string name="live_ended">Live stream ended</string>
     <string name="live_failure">Live update failed</string>
     <string name="live_unavailable">live unavailable</string>
+    <string name="loading">Loading…</string>
     <string name="local">Local</string>
     <string name="local_host">Local host</string>
     <string name="local_host_hint">Used on home network · add :port if non-default</string>
@@ -330,7 +338,13 @@
     <string name="operation_success">SUCCEEDED</string>
     <string name="overview">Overview</string>
     <string name="parity">Parity</string>
+    <string name="parity_cancelled">Cancelled</string>
+    <string name="parity_completed">Completed</string>
+    <string name="parity_failed">Failed</string>
+    <string name="parity_history">Parity history</string>
+    <string name="parity_history_empty">No finished parity checks yet.</string>
     <string name="parity_in_progress">Parity operation in progress</string>
+    <string name="parity_no_errors">No errors</string>
     <string name="parity_operation">Parity operation</string>
     <string name="parity_paused">Parity operation is paused</string>
     <string name="parity_paused_label">Parity operation paused</string>
@@ -405,6 +419,10 @@
     <string name="server_plugins">Server plugins</string>
     <string name="servers">Servers</string>
     <string name="settings">Settings</string>
+    <string name="share_space">%1$s / %2$s used · %3$s free</string>
+    <string name="shares">Shares</string>
+    <string name="shares_empty">The server reports no user shares.</string>
+    <string name="shares_note">Used and free space of the disks each share is on. Unraid does not report how large a share itself is, so shares on the same disks show the same figures.</string>
     <string name="show_details">Show details</string>
     <string name="show_key">Show API key</string>
     <string name="size_bytes">%1$d B</string>
@@ -440,6 +458,8 @@
     <string name="store_key_failed">Couldn\'t store the API key in this device\'s secure key storage.</string>
     <string name="subject_array">the array</string>
     <string name="subject_containers">containers</string>
+    <string name="subject_parity_history">the parity history</string>
+    <string name="subject_shares">shares</string>
     <string name="subject_vms">virtual machines</string>
     <string name="summary">%1$s · %2$s · %3$s</string>
     <string name="switch_connection">Switch connection, currently %1$s</string>
@@ -596,6 +616,11 @@
     <plurals name="configured_count">
         <item quantity="one">%1$d configured</item>
         <item quantity="other">%1$d configured</item>
+    </plurals>
+
+    <plurals name="parity_error_count">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errors</item>
     </plurals>
 
     <plurals name="disk_error_count">

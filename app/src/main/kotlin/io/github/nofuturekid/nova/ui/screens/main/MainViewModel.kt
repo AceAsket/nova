@@ -50,12 +50,14 @@ import io.github.nofuturekid.nova.data.model.ContainerStatus
 import io.github.nofuturekid.nova.data.model.LiveMetrics
 import io.github.nofuturekid.nova.data.model.NetworkThroughput
 import io.github.nofuturekid.nova.data.model.Notifications
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.ServerCapabilities
 import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Support
 import io.github.nofuturekid.nova.data.model.Temperature
 import io.github.nofuturekid.nova.data.model.UpdateStatus
+import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.repository.ActionFailedException
 import io.github.nofuturekid.nova.data.repository.CapabilityRepository
@@ -65,6 +67,7 @@ import io.github.nofuturekid.nova.data.repository.SettingsRepository
 import io.github.nofuturekid.nova.data.repository.UnraidGateway
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
 import io.github.nofuturekid.nova.data.update.UpdateTracker
+import io.github.nofuturekid.nova.ui.screens.array.ArraySection
 import javax.inject.Inject
 
 data class MainUi(
@@ -295,6 +298,24 @@ class MainViewModel @Inject constructor(
 
     val arrayState: StateFlow<DomainState<ArrayInfo>> =
         gatedStream(overviewOr(MainTab.Array), unraid.arrayStream())
+
+    // The two sections at the end of the Array tab. They start closed and load only while open,
+    // so a visit to the tab costs no extra request. Which ones are open outlives a tab switch.
+    private val _openArraySections = MutableStateFlow(emptySet<ArraySection>())
+    val openArraySections: StateFlow<Set<ArraySection>> = _openArraySections.asStateFlow()
+    fun toggleArraySection(section: ArraySection) =
+        _openArraySections.update { if (section in it) it - section else it + section }
+
+    private fun arraySectionGate(section: ArraySection): Flow<Boolean> =
+        combine(_selectedTab, _openArraySections, _appVisible) { tab, open, visible ->
+            visible && tab == MainTab.Array && section in open
+        }
+
+    val sharesState: StateFlow<DomainState<List<UserShare>>> =
+        gatedStream(arraySectionGate(ArraySection.Shares), unraid.sharesStream())
+
+    val parityHistoryState: StateFlow<DomainState<List<ParityHistoryEntry>>> =
+        gatedStream(arraySectionGate(ArraySection.ParityHistory), unraid.parityHistoryStream())
 
     val dockerState: StateFlow<DomainState<List<Container>>> =
         gatedStream(dockerGate(), unraid.dockerStream())

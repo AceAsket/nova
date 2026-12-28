@@ -18,16 +18,21 @@ import io.github.nofuturekid.nova.data.model.NetworkInterface
 import io.github.nofuturekid.nova.data.model.NotifImportance
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Notifications
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
+import io.github.nofuturekid.nova.data.model.ParityOutcome
 import io.github.nofuturekid.nova.data.model.Plugin
 import io.github.nofuturekid.nova.data.model.PluginInstallOperation
 import io.github.nofuturekid.nova.data.model.PluginInstallStatus
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.UnraidNotification
+import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * The fictional server behind the demo mode (ADR-0050) and behind the store screenshots
@@ -100,6 +105,34 @@ object DemoFixtures {
         parity = null,
         disks = disks,
     )
+
+    // The four data disks together, or the cache pool: shares on the same disks show the same space.
+    private fun arrayShare(name: String, comment: String? = null) = UserShare(name, comment, usedTb = 33.0, freeTb = 15.0)
+    private fun poolShare(name: String, comment: String? = null) = UserShare(name, comment, usedTb = 0.46, freeTb = 0.54)
+
+    val shares get() = listOf(
+        poolShare("appdata", appResources.getString(R.string.demo_share_appdata)),
+        arrayShare("backups", appResources.getString(R.string.demo_share_backups)),
+        poolShare("domains", appResources.getString(R.string.demo_share_domains)),
+        arrayShare("isos"),
+        arrayShare("media", appResources.getString(R.string.demo_share_media)),
+        poolShare("system"),
+    )
+
+    /** Monthly checks, the newest one the run the demo's notification reports (yesterday 17:42, 11 h 2 min). */
+    fun parityHistory(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): List<ParityHistoryEntry> {
+        val latest = Instant.ofEpochMilli(nowMs).atZone(zone).minusDays(1).withHour(17).withMinute(42)
+            .truncatedTo(ChronoUnit.MINUTES)
+        fun run(monthsAgo: Long, durationS: Long, speed: Double?, outcome: ParityOutcome, errors: Int) =
+            ParityHistoryEntry(latest.minusMonths(monthsAgo).toInstant(), durationS, speed, outcome, errors)
+        return listOf(
+            run(0, 39_720, 182.0, ParityOutcome.Completed, 0),
+            run(1, 40_260, 179.6, ParityOutcome.Completed, 0),
+            run(2, 5_580, null, ParityOutcome.Cancelled, 0),
+            run(3, 41_100, 175.9, ParityOutcome.Completed, 2),
+            run(4, 39_960, 180.9, ParityOutcome.Completed, 0),
+        )
+    }
 
     private fun ctr(
         name: String, image: String, status: ContainerStatus = ContainerStatus.Running,

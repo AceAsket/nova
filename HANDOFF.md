@@ -383,7 +383,7 @@ executed as a blocking CI gate (ADR-0036), resilient action launchers
 
 ### Open
 
-- [ ] Mid-size feature tabs (schema-backed, not started): Shares · SMART disks · UPS card · System logs.
+- [ ] #324, still open: UPS card · System logs · SMART disks (`disks` wakes sleeping drives, unraid/api#2018). Shares and parity history are in the Array tab; the API names neither a share's own size nor its pool.
 - [ ] AsyncImage occasionally 404s silently on edge-case icon URLs.
 - [ ] No crash reporting / no offline cache.
 - [ ] German localization; real app icon; bundle Inter/JetBrains-Mono TTFs.

@@ -34,6 +34,16 @@ release version + date and opens a fresh `[Unreleased]`.
   address with such a certificate showed a technical message in English. NOVA now
   says what is wrong, in the tabs as well, and the alert check reports a
   certificate problem instead of "could not be reached" (#391).
+### Added
+
+- **Shares and parity history in the Array tab** — two sections below the disks.
+  Tap one to open it. "Shares" lists your user shares with their comment and the
+  used and free space of the disks they are on (Unraid does not report how large
+  a share itself is). "Parity history" lists past runs, newest first, with date,
+  duration, average speed, result and errors. They load only while they are open
+  and do not wake sleeping disks. A key with the VIEWER role can read both; if a
+  permission is missing or the server is too old, only that section says so
+  (#324).
 
 ## [0.1.49-beta3] - 2026-12-28
 

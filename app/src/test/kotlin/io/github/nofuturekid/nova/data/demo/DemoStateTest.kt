@@ -123,6 +123,27 @@ class DemoStateTest {
 
     // ── Parity ───────────────────────────────────────────────────────
 
+    // WHY: a check the user starts in the demo must end up in the history, once, with how it ended
+    // and when; a history that ignores it would contradict the array card above it.
+    @Test fun aCheckThatEndsJoinsTheHistory() {
+        val now = 1_800_000_000_000
+        val fixtures = DemoFixtures.parityHistory(now).size
+        val running = start.startParity(now)
+        assertEquals("a running check is not history", fixtures, running.parityHistory(now + 1_000).size)
+
+        val cancelled = running.cancelParity(now + 60_000).parityHistory(now + 60_000)
+        assertEquals(fixtures + 1, cancelled.size)
+        assertEquals(ParityOutcome.Cancelled, cancelled.first().outcome)
+        assertEquals(60L, cancelled.first().durationS!!)
+
+        val end = now + DemoState.PARITY_DURATION_MS
+        val later = running.settled(end + 5_000).settled(end + 9_000).parityHistory(end + 9_000)
+        assertEquals(fixtures + 1, later.size)
+        assertEquals(ParityOutcome.Completed, later.first().outcome)
+        assertEquals("it ended when it reached 100 %", end, later.first().finishedAt!!.toEpochMilli())
+        assertEquals(later.sortedByDescending { it.finishedAt }, later)
+    }
+
     @Test fun parityProgressFollowsTheClock() {
         val s = start.startParity(nowMs = 1_000)
         val quarter = 1_000 + DemoState.PARITY_DURATION_MS / 4

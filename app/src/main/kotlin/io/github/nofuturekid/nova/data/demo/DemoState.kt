@@ -8,10 +8,12 @@ import io.github.nofuturekid.nova.data.model.ContainerUpdateStatus
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Notifications
 import io.github.nofuturekid.nova.data.model.ParityCheck
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
 import io.github.nofuturekid.nova.data.model.ParityLastRun
 import io.github.nofuturekid.nova.data.model.ParityOutcome
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
+import java.time.Instant
 
 /** A parity check in progress. Progress is computed from time, so no timer has to run for it. */
 data class ParityRun(val startedAtMs: Long, val baseProgress: Float, val paused: Boolean)
@@ -29,6 +31,8 @@ data class DemoState(
     val archived: List<DemoFixtures.Note> = DemoFixtures.archivedNotes,
     val parity: ParityRun? = null,
     val parityLastRun: ParityLastRun? = ParityLastRun(ParityOutcome.Completed, errors = 0),
+    /** Checks that ended in this demo, newest first; the fixtures' older runs follow them. */
+    val finishedRuns: List<ParityHistoryEntry> = emptyList(),
 ) {
     // ── Derived views ────────────────────────────────────────────────
 
@@ -47,6 +51,9 @@ data class DemoState(
         )
     }
 
+    fun parityHistory(nowMs: Long): List<ParityHistoryEntry> =
+        settled(nowMs).finishedRuns + DemoFixtures.parityHistory(nowMs)
+
     /** True while a check runs (paused or not) at [nowMs]. */
     fun parityActive(nowMs: Long): Boolean = settled(nowMs).parity != null
 
@@ -54,7 +61,17 @@ data class DemoState(
     fun settled(nowMs: Long): DemoState {
         val run = parity ?: return this
         return if (!run.paused && run.progressAt(nowMs) >= 1f) {
-            copy(parity = null, parityLastRun = ParityLastRun(ParityOutcome.Completed, errors = 0))
+            val endedAtMs = run.startedAtMs + ((1f - run.baseProgress) * PARITY_DURATION_MS).toLong()
+            copy(
+                parity = null,
+                parityLastRun = ParityLastRun(ParityOutcome.Completed, errors = 0),
+                finishedRuns = listOf(
+                    ParityHistoryEntry(
+                        Instant.ofEpochMilli(endedAtMs), PARITY_DURATION_MS / 1000, PARITY_SPEED_MBPS,
+                        ParityOutcome.Completed, errors = 0,
+                    ),
+                ) + finishedRuns,
+            )
         } else this
     }
 
@@ -94,8 +111,17 @@ data class DemoState(
 
     fun cancelParity(nowMs: Long): DemoState {
         val s = settled(nowMs)
-        if (s.parity == null) return s
-        return s.copy(parity = null, parityLastRun = ParityLastRun(ParityOutcome.Cancelled, errors = null))
+        val run = s.parity ?: return s
+        return s.copy(
+            parity = null,
+            parityLastRun = ParityLastRun(ParityOutcome.Cancelled, errors = null),
+            finishedRuns = listOf(
+                ParityHistoryEntry(
+                    Instant.ofEpochMilli(nowMs), (run.progressAt(nowMs) * PARITY_DURATION_MS / 1000).toLong(),
+                    speedMbps = null, ParityOutcome.Cancelled, errors = 0,
+                ),
+            ) + s.finishedRuns,
+        )
     }
 
     // ── Containers ───────────────────────────────────────────────────

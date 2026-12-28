@@ -32,6 +32,8 @@ type Query {
     online: Boolean
     info: Info!
     array: UnraidArray
+    shares: [Share!]!
+    parityHistory: [ParityCheck!]!
     docker: Docker
     vms: Vms
     metrics: Metrics
@@ -352,13 +354,36 @@ enum ParityCheckStatus {
     FAILED
 }
 
+#
+# `parityHistory` returns the same type from a different source (the parity log):
+# there `date` (the end of the run), `duration` (seconds) and `errors` are filled,
+# `progress`, `running` and `paused` are not, and `speed` is in BYTES per second
+# although the API documents MB/s (verified live 2026-12-28: `duration` times `speed`
+# gives the parity disk's size in bytes).
 type ParityCheck {
+    date: DateTime
+    duration: Int
     status: ParityCheckStatus!
     progress: Int
     speed: String
     errors: Int
     running: Boolean
     paused: Boolean
+}
+
+# ── Shares ───────────────────────────────────────────────────────────
+# User shares first, then exported disk shares ("disk1"). Verified live 2026-12-28.
+# - `free` and `used` count 1000-byte units and describe the DISKS a share is on, not
+#   the share's contents: shares on the same pool report the same two numbers. `used`
+#   is null for a disk share. `size` is always 0 for a user share.
+# - `cache` exists upstream but the server never fills it, and no field names the pool.
+# - Never select `id`: upstream leaves it out for disk shares, and a null in that
+#   non-null field would fail the whole list. It is not declared here on purpose.
+type Share {
+    name: String
+    comment: String
+    free: BigInt
+    used: BigInt
 }
 
 # ── Docker ───────────────────────────────────────────────────────────

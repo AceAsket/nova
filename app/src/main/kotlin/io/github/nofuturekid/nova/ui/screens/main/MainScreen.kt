@@ -83,6 +83,7 @@ import io.github.nofuturekid.nova.ui.components.Tone
 import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidButton
 import io.github.nofuturekid.nova.ui.components.UnraidIconButton
+import io.github.nofuturekid.nova.ui.screens.array.ArraySections
 import io.github.nofuturekid.nova.ui.screens.array.ArrayTab
 import io.github.nofuturekid.nova.ui.screens.container.ContainerDetailSheet
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
@@ -122,6 +123,12 @@ fun MainScreen(
     val dockerStatsState = ui.forDisplayedServer(vm.dockerStatsState.collectAsStateWithLifecycle().value)
     val dockerLiveStats = (dockerStatsState as? DomainState.Content)?.value.orEmpty()
     val arrayState = ui.forDisplayedServer(vm.arrayState.collectAsStateWithLifecycle().value)
+    val arraySections = ArraySections(
+        shares = ui.forDisplayedServer(vm.sharesState.collectAsStateWithLifecycle().value),
+        parityHistory = ui.forDisplayedServer(vm.parityHistoryState.collectAsStateWithLifecycle().value),
+        open = vm.openArraySections.collectAsStateWithLifecycle().value,
+        onToggle = vm::toggleArraySection,
+    )
     val dockerState = ui.forDisplayedServer(vm.dockerState.collectAsStateWithLifecycle().value)
     val vmsState = ui.forDisplayedServer(vm.vmsState.collectAsStateWithLifecycle().value)
     val notificationsState = ui.forDisplayedServer(vm.notificationsState.collectAsStateWithLifecycle().value)
@@ -333,6 +340,7 @@ fun MainScreen(
                         globalDiskWarnC = displayThresholds?.diskWarnC,
                         globalDiskCritC = displayThresholds?.diskCritC,
                         control = arrayAccess,
+                        sections = arraySections,
                     )
                     MainTab.Docker   -> DockerTab(
                         state = dockerState,

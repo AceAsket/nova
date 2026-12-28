@@ -17,6 +17,7 @@ import io.github.nofuturekid.nova.data.model.NotifImportance
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Notifications
 import io.github.nofuturekid.nova.data.model.ParityCheck
+import io.github.nofuturekid.nova.data.model.ParityHistoryEntry
 import io.github.nofuturekid.nova.data.model.ParityLastRun
 import io.github.nofuturekid.nova.data.model.ParityOutcome
 import io.github.nofuturekid.nova.data.model.Plugin
@@ -29,6 +30,7 @@ import io.github.nofuturekid.nova.data.model.TemperatureStatus
 import io.github.nofuturekid.nova.data.model.TemperatureUnit
 import io.github.nofuturekid.nova.data.model.TempSensorSample
 import io.github.nofuturekid.nova.data.model.UnraidNotification
+import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
 import io.github.nofuturekid.nova.data.model.selectTemperature
@@ -40,9 +42,11 @@ import io.github.nofuturekid.nova.graphql.GetNetworkInterfacesQuery
 import io.github.nofuturekid.nova.graphql.GetNetworkThroughputQuery
 import io.github.nofuturekid.nova.graphql.GetNotificationListQuery
 import io.github.nofuturekid.nova.graphql.GetNotificationsQuery
+import io.github.nofuturekid.nova.graphql.GetParityHistoryQuery
 import io.github.nofuturekid.nova.graphql.GetPluginOperationsQuery
 import io.github.nofuturekid.nova.graphql.GetPluginsQuery
 import io.github.nofuturekid.nova.graphql.GetServerInfoQuery
+import io.github.nofuturekid.nova.graphql.GetSharesQuery
 import io.github.nofuturekid.nova.graphql.GetVmsQuery
 import io.github.nofuturekid.nova.graphql.DockerContainerStatsSubscription
 import io.github.nofuturekid.nova.graphql.SystemMetricsCpuSubscription
@@ -62,6 +66,8 @@ import io.github.nofuturekid.nova.graphql.type.SensorType as GSensorType
 import io.github.nofuturekid.nova.graphql.type.TemperatureStatus as GTemperatureStatus
 import io.github.nofuturekid.nova.graphql.type.TemperatureUnit as GTemperatureUnit
 import io.github.nofuturekid.nova.graphql.type.VmState as GVmState
+import java.time.Instant
+import java.time.OffsetDateTime
 
 /**
  * Maps Apollo-generated Unraid 7 GraphQL types → domain models.
@@ -194,6 +200,53 @@ fun GetArrayQuery.Data.toArrayInfo(): ArrayInfo {
             }
         },
     )
+}
+
+// ── Shares and parity history ────────────────────────────────────────
+
+/** User shares by name. An exported disk ("disk1") is listed by the server too, but without `used`. */
+fun GetSharesQuery.Data.toUserShares(): List<UserShare> = shares.mapNotNull { s ->
+    val name = s.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+    val used = s.used ?: return@mapNotNull null
+    UserShare(
+        name = name,
+        comment = s.comment?.trim()?.takeIf { it.isNotEmpty() },
+        usedTb = used.kbToTb(),
+        freeTb = (s.free ?: 0L).kbToTb(),
+    )
+}.sortedBy { it.name.lowercase() }
+
+/** Newest first. An empty log arrives as one "failed" entry without a date and a duration; it is no run. */
+fun GetParityHistoryQuery.Data.toParityHistory(): List<ParityHistoryEntry> = parityHistory.mapNotNull { p ->
+    val finishedAt = p.date?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+    val duration = p.duration?.takeIf { it > 0 }?.toLong()
+    if (finishedAt == null && duration == null) return@mapNotNull null
+    ParityHistoryEntry(
+        finishedAt = finishedAt,
+        durationS = duration,
+        speedMbps = parseHistorySpeedMbps(p.speed),
+        outcome = when (p.status) {
+            GParityStatus.COMPLETED -> ParityOutcome.Completed
+            GParityStatus.CANCELLED -> ParityOutcome.Cancelled
+            else -> ParityOutcome.Failed
+        },
+        errors = p.errors,
+    )
+}.sortedByDescending { it.finishedAt ?: Instant.EPOCH }
+
+/**
+ * The API documents MB/s but sends the log's bytes per second ("150400000"). A plain number is
+ * therefore read as bytes, unless it is so small (below 0.1 MB/s) that it can only be the
+ * documented MB/s. Null when unknown: "0" for a cancelled run, or a text such as "Unavailable".
+ */
+private fun parseHistorySpeedMbps(raw: String?): Double? {
+    val plain = raw?.trim()?.toDoubleOrNull()
+    val mbps = when {
+        plain == null -> parseSpeedMbps(raw?.trim())
+        plain >= 100_000 -> plain / 1_000_000
+        else -> plain
+    }
+    return mbps.takeIf { it > 0 }
 }
 
 // ── Docker ───────────────────────────────────────────────────────────

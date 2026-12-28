@@ -117,6 +117,7 @@ class UnraidGatewayTest {
             gateway.dockerStream(), gateway.dockerStatsStream(), gateway.vmsStream(),
             gateway.notificationsStream(), gateway.pluginsStream(), gateway.installedUnraidPluginsStream(),
             gateway.pluginOperationsStream(), gateway.networkInterfacesStream(),
+            gateway.sharesStream(), gateway.parityHistoryStream(),
         )
         streams.forEach { assertEquals(DemoFixtures.BASE_URL, contentOf(it).serverBaseUrl) }
         streams.forEach { assertEquals(DemoFixtures.SERVER_ID, contentOf(it).serverId) }
