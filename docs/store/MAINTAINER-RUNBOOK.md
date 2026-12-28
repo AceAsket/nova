@@ -1,34 +1,30 @@
 # Maintainer runbook — Google Play go-live
 
 The steps only the maintainer can do, in execution order. Consolidates issue
-#328 (§6) and #338; the source URLs live in those issues. **Two steps are
-time-critical: the developer-verification window closes 2026-12-31** (Google
-names no month for the 2027 rollout, issue #338). Today is 2026-12-26.
+#328 (§6) and #338; the source URLs live in those issues. Google extends its
+developer verification worldwide from January 2027 (§2, issue #338).
 
 Decisions marked **(your call)** are the maintainer's own; the recommendation
 is stated, the legal/ethical one is not made here.
 
-## Status (2026-12-26)
+## Status (2026-12-28)
 
 | Step | State |
 | --- | --- |
 | Developer account | **Done** — personal account, developer name "HellWand", owner nofuturekid@gmail.com |
 | Trader status | **Done** — declared non-trader ("Kein Händler") |
-| Identity verification | **In progress** — ID documents uploaded 2026-12-26; Google reviews (a few days) |
+| Identity verification | **Done** — confirmed 2026-12-28 |
 | Device check | **Done** — Play Console app signed in and device verified 2026-12-26 |
-| Phone confirmation | **Blocked** — opens only after identity is verified |
-| Developer verification (by 2026-12-31) | **Open** — create the app + Play App Signing (release key via PEPK), then register the F-Droid key |
+| Phone confirmation | **Done** — 2026-12-28 |
+| Developer verification | **In progress** — package name registration drafted with F-Droid's key; waits for an F-Droid build that carries the proof file (§2) |
 | Website (account field) | Not set (optional, not public) |
-
-The developer-verification deadline (2026-12-31) is independent of the listing
-and does **not** wait for the identity review.
 
 ## 0. Decisions to take first
 
 | Decision | Recommendation | When it matters |
 | --- | --- | --- |
 | Trader status (EU DSA) | **Non-trader** — NOVA is free, no ads, no payments, a GPL hobby project. Legal statement, yours alone. | At sign-up; changeable later. |
-| Register F-Droid's key (`a566f760…`) | **Yes** per #338, against F-Droid's public advice — only you can; unregistered means F-Droid users hit the advanced flow from 2027. **(your call)** | By 2026-12-31. |
+| Register F-Droid's key (`a566f760…`) | **Yes** per #338, against F-Droid's public advice — only you can; unregistered means F-Droid users hit the advanced flow from 2027. **(your call)** | Decided 2026-12-28: yes. |
 | Play signing key | **Give Google the existing release key** (`9f86baa1…`, ADR-0049 decision 3), separate upload key | Before the first open-testing/production rollout. |
 
 ## 1. Developer account (start this week)
@@ -46,24 +42,29 @@ and does **not** wait for the identity review.
 6. Mind the facts that become public: legal name, country, developer email
    (non-trader shows no address or phone).
 
-## 2. Developer verification (by 2026-12-31)
+## 2. Developer verification
 
-Once the account exists, before the year ends:
+Google's global rollout begins in January 2027 with seven app stores and then
+expands over several months to all installation sources.
 
-1. **Create the app** `io.github.nofuturekid.nova` in the Console — this
-   auto-registers the package name.
-2. **Play App Signing with the release key**: before any open-testing or
-   production rollout, transfer the release key (`9f86baa1…`) via PEPK
-   ("Provide a copy of your app signing key"). This is what makes the GitHub
-   build covered through Play (option (b), issue #338).
-3. Register the **upload key** certificate (new key, see §3).
-4. **F-Droid key**: add the fingerprint `a566f760c4632e2928b950b2c3976eec0552
-   054fc87d534fd2cc2285eb050d1b` on the "Android developer verification" page,
-   if you chose to register it. Ship the `adi-registration.properties` snippet
-   only if the Console asks for proof (that needs an F-Droid build of a NOVA
-   version carrying it — coordinate, it is an APK change).
-5. Verify the GitHub key shows as registered (inferred automatic under
-   option (b); confirm on the Console page).
+The Console refuses to create the app until the package name is registered,
+because NOVA is already installed from elsewhere. F-Droid's key (`a566f760…`)
+is the only one Google lists as eligible for that (seen 2026-12-28). So the
+order is:
+
+1. **Proof file in the app**: `app/src/main/assets/adi-registration.properties`
+   holds the identifier of the developer account. It is public by design and
+   grants nothing. Keep it: the same file proves every further key.
+2. **Stable release** with that file. F-Droid builds stable tags only.
+3. **F-Droid key**: download that version's APK from F-Droid and upload it under
+   "Android developer verification" → NOVA → "Upload APK".
+4. **Own release key** (`9f86baa1…`): add it as a further key and prove it with
+   the GitHub APK of the same version.
+5. **Create the app** `io.github.nofuturekid.nova` in the Console.
+6. **Play App Signing with the release key**: before any open-testing or
+   production rollout, transfer the release key via PEPK ("Provide a copy of
+   your app signing key").
+7. Register the **upload key** certificate (new key, see §3).
 
 ## 3. Upload key (parallel with §2)
 
@@ -104,5 +105,4 @@ Once the account exists, before the year ends:
 Account + ID + device: days · first AAB review: up to 7 days · closed test:
 ≥ 14 days · production application: ~7 days · first production release: up to
 7 days. **Total ~5 weeks**, clock starts once the bundle and account are ready.
-The 2026-12-31 developer-verification step is independent of the listing and
-must not wait for it.
+The registration (§2) comes first: without it the app cannot be created.

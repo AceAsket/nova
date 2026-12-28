@@ -102,7 +102,8 @@ ordering (from issue #328 §6).
 6. Closed test: ≥ 12 testers opted in continuously for ≥ 14 days.
 7. Apply for production (3-section form).
 8. First production release (cannot be staged).
-9. Developer verification for the package, **by 2026-12-31** (issue #338).
+9. Developer verification for the package, before the app is created (issue #338,
+   order in MAINTAINER-RUNBOOK.md §2).
 
 ## Verification points / risks to settle before go-live
 
