@@ -263,10 +263,10 @@ class MainViewModel @Inject constructor(
     // every *State, so the gate flip alone re-collects the cold flow on each
     // tab change (no stateIn timeout is involved), and an extra Loading there
     // would regress ADR-0017's no-skeleton-flash-on-re-entry. So we reset on
-    // SERVER IDENTITY here instead: any Content tagged with a server id or
+    // SERVER IDENTITY here instead: any Content or Error tagged with a server id or
     // serverBaseUrl that isn't the current active server's is replaced with
-    // Loading until a matching Content arrives. A same-server tab switch keeps
-    // the cached Content (its tags still match) — no new flash.
+    // Loading until a matching state arrives. A same-server tab switch keeps
+    // the cached state (its tags still match) — no new flash.
     //
     // stateIn also keeps that last value while nobody collects (Settings, the
     // server list). When the screen returns, combine stays silent until BOTH
@@ -557,24 +557,26 @@ class MainViewModel @Inject constructor(
 
         /**
          * Server-identity guard for [gatedStream] (triage #3). A [state]
-         * that is [DomainState.Content] tagged with a server id or base URL other
+         * that is [DomainState.Content] or [DomainState.Error] tagged with a server id or base URL other
          * than the currently [activeId] and [activeUrl] belongs to a server we just switched
          * away from — surface [DomainState.Loading] instead so server A's
-         * data is never shown under server B's name. Non-Content states
-         * ([NoServer]/[Error]/[Loading]) and Content already matching the
+         * data and failures are never shown under server B's name (#390).
+         * [NoServer]/[Loading] and a state already matching the
          * active server pass through unchanged (so a same-server tab switch
-         * keeps its cached Content with no skeleton flash).
+         * keeps its cached state with no skeleton flash).
          */
         fun <T> resetIfForeignServer(
             state: DomainState<T>,
             activeId: String?,
             activeUrl: String?,
-        ): DomainState<T> =
-            if (state is DomainState.Content<T> && (state.serverId != activeId || state.serverBaseUrl != activeUrl)) {
-                DomainState.Loading
-            } else {
-                state
+        ): DomainState<T> {
+            val foreign = when (state) {
+                is DomainState.Content<T> -> state.serverId != activeId || state.serverBaseUrl != activeUrl
+                is DomainState.Error -> state.serverId != activeId || state.serverBaseUrl != activeUrl
+                DomainState.Loading, DomainState.NoServer -> false
             }
+            return if (foreign) DomainState.Loading else state
+        }
 
         /**
          * Overlay live per-container [stats] onto the polled [containers] BY ID,

@@ -703,11 +703,11 @@ class UnraidRepository @Inject constructor(
 
     /**
      * The resolved base URL of the currently active server, or `null` when
-     * there is no server / no usable key (states where [DomainState.Content]
-     * is impossible anyway).
+     * there is no server. A server without a usable key has one too: its
+     * [DomainState.Error] ("key missing") carries it.
      *
      * This is the *server-identity* key. The ViewModel uses it to drop any
-     * [DomainState.Content] still tagged with the previous server's URL the
+     * [DomainState.Content] or [DomainState.Error] still tagged with the previous server's URL the
      * instant the active server changes — so server A's array / containers /
      * VMs / metrics are never shown under server B's name while B's first
      * poll is still in flight (triage #3). It tracks server identity only,
@@ -715,9 +715,7 @@ class UnraidRepository @Inject constructor(
      * keeps showing the cached data with no skeleton flash.
      */
     val activeBaseUrl: Flow<String?> = servers.activeWithKey
-        .map { active ->
-            if (active == null || active.apiKey.isBlank()) null else active.endpoint.url
-        }
+        .map { active -> active?.endpoint?.url }
         .distinctUntilChanged()
 
     /** A pending certificate-trust decision for the active server, or null. */
@@ -847,9 +845,7 @@ class UnraidRepository @Inject constructor(
                 val url = active.endpoint.url
                 val client = buildClient(active)
                 try {
-                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) {
-                        fetch(client, url).withServerId(active.server.id)
-                    }
+                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) { fetch(client, url) }
                 } catch (e: Throwable) {
                     val issue = e.certIssue()
                     if (issue != null) {
@@ -862,7 +858,7 @@ class UnraidRepository @Inject constructor(
                         throw e
                     }
                 }
-            }
+            }.map { it.ofServer(active) }
         }
 
     /**
@@ -903,7 +899,7 @@ class UnraidRepository @Inject constructor(
                     client.subscription(op).toFlow().map { resp ->
                         val d = resp.data
                         if (d != null) {
-                            DomainState.Content(map(d), url, active.server.id)
+                            DomainState.Content(map(d), url)
                         } else {
                             DomainState.Error(
                                 resp.exception?.message
@@ -913,7 +909,7 @@ class UnraidRepository @Inject constructor(
                         }
                     }
                 }))
-            }
+            }.map { it.ofServer(active) }
         }
 
     /**
@@ -943,7 +939,7 @@ class UnraidRepository @Inject constructor(
                 flow {
                     if (active == null) { emit(DomainState.NoServer); return@flow }
                     if (active.apiKey.isBlank()) {
-                        emit(DomainState.Error(blankKeyMessage(active))); return@flow
+                        emit(DomainState.Error(blankKeyMessage(active)).ofServer(active)); return@flow
                     }
                     val client = buildClient(active)
                     emitAll(
@@ -1105,8 +1101,13 @@ class UnraidRepository @Inject constructor(
         else -> this
     }
 
-    private fun <T> DomainState<T>.withServerId(id: String): DomainState<T> =
-        if (this is DomainState.Content<T>) copy(serverId = id) else this
+    /** Names [active] as the owner of a payload or a failure, so neither is shown for another server (#380, #390). */
+    private fun <T> DomainState<T>.ofServer(active: ActiveServer?): DomainState<T> = when {
+        active == null -> this
+        this is DomainState.Content<T> -> copy(serverBaseUrl = active.endpoint.url, serverId = active.server.id)
+        this is DomainState.Error -> copy(serverBaseUrl = active.endpoint.url, serverId = active.server.id)
+        else -> this
+    }
 
     // ── One-shot helpers (refresh, ping, logs) ────────────────────────
 

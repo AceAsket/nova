@@ -49,7 +49,7 @@ import org.junit.Test
  * drive the exact production transformation:
  *
  *  - `activeBaseUrl` is rebuilt here precisely as
- *    `UnraidRepository.activeBaseUrl` (map → null when no server/blank key,
+ *    `UnraidRepository.activeBaseUrl` (map → null when no server,
  *    then distinctUntilChanged).
  *  - the consumer applies the real [MainViewModel.resetIfForeignServer].
  *
@@ -160,9 +160,43 @@ class StaleCrossServerTest {
         secondVisit.cancel()
     }
 
+    /** WHY (#390): the failure of A says nothing about B, also when both entries share one address. */
+    @Test fun aFailureOfAnotherServerIsForeign() {
+        val old = DomainState.Error("A is down", serverBaseUrl = urlA, serverId = "A")
+        assertEquals(DomainState.Loading, MainViewModel.resetIfForeignServer(old, "B", urlB))
+        assertEquals(DomainState.Loading, MainViewModel.resetIfForeignServer(old, "second", urlA))
+        assertEquals("another address of the same entry", DomainState.Loading, MainViewModel.resetIfForeignServer(old, "A", urlB))
+        assertEquals(old, MainViewModel.resetIfForeignServer(old, "A", urlA))
+    }
+
+    /** WHY (#390, ADR-0017): a tab switch on the SAME server keeps its error on screen while the next poll runs. */
+    @Test fun aTabSwitchKeepsTheErrorOfTheSameServerWithoutAFlash() = runTest {
+        val failure = DomainState.Error("A is down", serverBaseUrl = urlA, serverId = "A")
+        val gate = MutableStateFlow(true)
+        var visits = 0
+        val stream = flow<DomainState<String>> {
+            if (visits++ > 0) awaitCancellation() // the second poll is still on its way
+            emit(failure)
+        }
+        val seen = mutableListOf<DomainState<String>>()
+        val job = launch {
+            MainViewModel.guardedStream(gate, stream, flowOf("A"), flowOf(urlA)).collect { seen += it }
+        }
+        runCurrent()
+        val before = seen.size
+        gate.value = false
+        runCurrent()
+        gate.value = true
+        runCurrent()
+        assertEquals(2, visits)
+        assertEquals(failure, seen.last())
+        assertFalse("flash of Loading", seen.drop(before).any { it == DomainState.Loading })
+        job.cancel()
+    }
+
     /** Exactly the derivation in `UnraidRepository.activeBaseUrl`. */
     private fun activeBaseUrl(src: MutableStateFlow<ActiveServer?>) = src
-        .map { a -> if (a == null || a.apiKey.isBlank()) null else a.server.localUrl }
+        .map { a -> a?.server?.localUrl }
         .distinctUntilChanged()
 
     /**

@@ -41,12 +41,15 @@ sealed interface DomainState<out T> {
      * default keeps the meaning every producer had before it existed. For a
      * reason whose screen text replaces the server's wording (everything but
      * [ErrorReason.Unreachable] and [ErrorReason.ServerError]) the raw server
-     * text is kept in [detail].
+     * text is kept in [detail]. [serverBaseUrl] and [serverId] say whose failure
+     * this is, as in [Content] (#390).
      */
     data class Error(
         val message: String,
         val detail: String? = null,
         val reason: ErrorReason = ErrorReason.Unreachable,
+        val serverBaseUrl: String = "",
+        val serverId: String = "",
     ) : DomainState<Nothing>
 }
 

@@ -15,6 +15,14 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A server no longer starts with the error of the one before** — after
+  switching away from a server with a rejected key or one that was offline, the
+  next server said "Key rejected" or "Can't reach the server" for a second or
+  two. NOVA now shows that it is connecting until the new server has answered
+  (#390).
+
 ## [0.1.49-beta3] - 2026-12-28
 
 Beta: the third beta of the 0.1.49 cycle. It adds a Russian interface and fixes what the device test of beta2 found. Please look at these on a real phone. Edit a server with both addresses filled in and scroll to Save and Delete, also with the keyboard open. Switch to a server that is offline: the Overview must not show figures of the one before. Tap an alert while the notifications are open on "Archived". With a rejected API key, the settings icon must stay in the top bar. If you read Russian, set the phone to Russian and look for texts that are cut off.
