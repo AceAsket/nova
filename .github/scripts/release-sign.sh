@@ -124,7 +124,7 @@ sign() { # $1 = in.apk, $2 = out.apk
 	# Alignment: 4 bytes, and 16 KB for uncompressed native libraries where the
 	# build tools know -P (build-tools 35 and newer).
 	usage=$("$zipalign" 2>&1 || true)
-	if printf '%s\n' "$usage" | grep -q -- '-P <pagesize_kb>'; then
+	if grep -q -- '-P <pagesize_kb>' <<<"$usage"; then
 		align_args=(-c -P 16 -v 4)
 	else
 		echo "::warning::zipalign in $bt has no -P option; checking 4-byte alignment only."

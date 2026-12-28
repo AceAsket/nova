@@ -294,7 +294,7 @@ jobs:
             CERTS=$("$BT/apksigner" verify --print-certs "$APK") || { echo "::error::apksigner verify rejected $APK."; exit 1; }
             DIGESTS=$(printf '%s\n' "$CERTS" | grep 'certificate SHA-256 digest' || true)
             [ -n "$DIGESTS" ] || { echo "::error::No signer certificate digest in apksigner output for $APK."; exit 1; }
-            if printf '%s\n' "$DIGESTS" | grep -q "$PINNED"; then
+            if grep -q "$PINNED" <<<"$DIGESTS"; then
               echo "::error::$APK is signed with the release certificate; the release build must run without the signing key (ADR-0004)."
               exit 1
             fi
@@ -317,7 +317,7 @@ jobs:
           PINNED=$(grep -oE 'EXPECTED_CERT_SHA256="[0-9a-f]{64}"' .github/scripts/release-verify-bundle.sh | grep -oE '[0-9a-f]{64}' || true)
           [ "$(printf '%s\n' "$PINNED" | grep -c .)" = 1 ] || { echo "::error::Could not read the pinned upload-certificate digest from release-verify-bundle.sh."; exit 1; }
           DIGESTS=$(keytool -printcert -jarfile "$BUNDLE" 2>/dev/null | sed -nE 's/.*SHA256: *([0-9A-Fa-f:]+).*/\1/p' | tr -d ':' | tr 'A-F' 'a-f' | sort -u || true)
-          if printf '%s\n' "$DIGESTS" | grep -q "$PINNED"; then
+          if grep -q "$PINNED" <<<"$DIGESTS"; then
             echo "::error::$BUNDLE is signed with the upload key; the release build must run without the upload key (ADR-0004)."
             exit 1
           fi
