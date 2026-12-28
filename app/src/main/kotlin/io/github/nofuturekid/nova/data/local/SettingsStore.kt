@@ -49,6 +49,7 @@ private object Keys {
     val AlertsIntervalMin     = intPreferencesKey("alerts_interval_min")
     val AlertsLevel           = stringPreferencesKey("alerts_level")
     val AlertsUnmeteredOnly   = booleanPreferencesKey("alerts_unmetered_only")
+    val AppLock               = booleanPreferencesKey("app_lock")
 }
 
 /** Shared layout mode for the Docker / VMs / Array list views. Each
@@ -232,6 +233,15 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
             if (tag == null) prefs.remove(Keys.DismissedUpdateTag)
             else prefs[Keys.DismissedUpdateTag] = tag
         }
+    }
+
+    // ── App lock ──────────────────────────────────────────────────
+
+    /** Read and written by the AppLock only (ADR-0052). */
+    val appLockEnabled: Flow<Boolean> = ds.data.map { it[Keys.AppLock] ?: false }
+
+    suspend fun setAppLockEnabled(enabled: Boolean) {
+        ds.edit { it[Keys.AppLock] = enabled }
     }
 
     // ── Alert state ───────────────────────────────────────────────

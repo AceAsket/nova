@@ -52,6 +52,7 @@ It talks to your server through the official Unraid API (the Connect plugin's Gr
 - **VMs** — VM state with start / stop / pause / resume
 - **Multiple servers** — switch between them; each remembers its own local and remote address
 - **Alerts outside the app** — optional, off by default: NOVA checks your servers in the background and notifies you of new Unraid alerts and warnings and of an array that is not started or is degraded ([details](#alerts-outside-the-app))
+- **App lock** — optional, off by default: NOVA asks for your fingerprint, face or screen lock when it starts and after a minute in the background. It covers the screens; it does not encrypt anything ([ADR-0052](./docs/adr/0052-optional-app-lock.md))
 - **Live network speed** — upload/download on the Overview card (needs Unraid API 4.35.0 or newer); the NIC inventory sits under Settings → Network interfaces (vendor, model and link speed only with a third-party API plugin)
 - **Stay current** — the GitHub APK checks GitHub for new releases and shows a notice on the Overview; **Download** lets your browser fetch the file, and you open it to install (NOVA does not install updates itself; the F-Droid build is updated by F-Droid)
 

@@ -4,11 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -39,7 +40,8 @@ object Routes {
 @Composable
 fun AppNavGraph() {
     val navController = rememberNavController()
-    var sheetServer by remember { mutableStateOf<SheetTarget?>(null) }
+    // Not `remember`: the app lock takes this composition away, and an open form must be back after it.
+    var sheetServer by viewModel<ServerSheetViewModel>().target
 
     val demo: DemoEntryViewModel = hiltViewModel()
 
@@ -108,7 +110,12 @@ fun AppNavGraph() {
     }
 }
 
-private sealed interface SheetTarget {
+/** Which server form is open. Outlives the composition, but not the process. */
+internal class ServerSheetViewModel : ViewModel() {
+    val target = mutableStateOf<SheetTarget?>(null)
+}
+
+internal sealed interface SheetTarget {
     data object New : SheetTarget
     data class Edit(val server: Server) : SheetTarget
 }

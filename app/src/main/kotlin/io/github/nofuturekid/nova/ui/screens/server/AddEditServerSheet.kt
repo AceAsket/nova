@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import io.github.nofuturekid.nova.ui.components.UnraidIconButton
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidDims
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
+import java.util.UUID
 import javax.inject.Inject
 
 enum class TestState { Idle, Testing, Ok, Fail }
@@ -117,6 +119,15 @@ class AddEditServerViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var localTestJob: Job? = null
     private var remoteTestJob: Job? = null
+
+    private var opening: String? = null
+
+    /** [load], but once per [opening] of the sheet. */
+    fun open(server: Server?, opening: String) {
+        if (opening == this.opening) return
+        this.opening = opening
+        load(server)
+    }
 
     fun load(server: Server?) {
         // The same ViewModel serves successive sheet openings, even Add → Add.
@@ -363,7 +374,9 @@ fun AddEditServerSheet(
     // keying on server?.id skips reload on Add→Edit→Add and leaks the prior
     // session's state. The sheet leaves composition on dismiss, so a Unit key
     // re-runs exactly once per open with the freshly-passed server.
-    LaunchedEffect(Unit) { vm.load(server) }
+    // The app lock takes the sheet away and brings it back within one opening: what was typed stays.
+    val opening = rememberSaveable { UUID.randomUUID().toString() }
+    LaunchedEffect(Unit) { vm.open(server, opening) }
     val state by vm.state.collectAsState()
     var askDelete by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }

@@ -35,6 +35,15 @@
     <string name="api_key">API Key</string>
     <string name="api_modules">Unraid API modules</string>
     <string name="app">App</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_detail">NOVA asks for your fingerprint, face or screen lock when it starts and after a minute in the background.</string>
+    <string name="app_lock_no_screen_lock">This phone no longer has a screen lock, so NOVA can\'t check that it\'s you. Set up a PIN, pattern or password in Android\'s settings, then unlock NOVA.</string>
+    <string name="app_lock_scope">While this is on, NOVA is also hidden in recent apps and screenshots. The lock only covers the app\'s screens: it encrypts nothing, and alerts still appear as notifications.</string>
+    <string name="app_lock_turn_off">Turn off app lock</string>
+    <string name="app_lock_turn_on">Turn on app lock</string>
+    <string name="app_lock_unavailable">This needs a screen lock on your phone. Set up a PIN, pattern or password in Android\'s settings first.</string>
+    <string name="app_lock_unlock">Unlock NOVA</string>
+    <string name="app_locked">NOVA is locked</string>
     <string name="archive">Archive (mark read)</string>
     <string name="archive_all">Archive all</string>
     <string name="archived">Archived (%1$d)</string>
@@ -342,6 +351,7 @@
     <string name="open_array">Open the Array tab</string>
     <string name="open_notifications">Open notifications</string>
     <string name="open_port">Open port %1$s</string>
+    <string name="open_security_settings">Open security settings</string>
     <string name="open_web">Open Web UI</string>
     <string name="operation_failed">FAILED</string>
     <string name="operation_queued">QUEUED</string>
@@ -420,6 +430,7 @@
     <string name="save">Save</string>
     <string name="save_server_failed">Couldn\'t save the server. Please try again.</string>
     <string name="search_containers">Search containers</string>
+    <string name="security">Security</string>
     <string name="self_signed">This server presented a self-signed certificate. Trust it for the local connection?</string>
     <string name="send_test">Send test notification</string>
     <string name="server">Server</string>
@@ -514,6 +525,7 @@
     <string name="unarchive">Unarchive (restore to unread)</string>
     <string name="unexpected_error">Unexpected error</string>
     <string name="unknown_error">Unknown error</string>
+    <string name="unlock">Unlock</string>
     <string name="unlock_details">Unlock to see details</string>
     <string name="unraid">Unraid</string>
     <string name="unreachable">Check that the server is online and the address is correct.</string>
@@ -541,6 +553,7 @@
     <string name="uptime_hours">%1$dh %2$dm</string>
     <string name="uptime_minutes">%1$dm</string>
     <string name="uptime_short">&lt;1m</string>
+    <string name="use_screen_lock">Use screen lock</string>
     <string name="use_ssl">Use SSL (HTTPS)</string>
     <string name="used_gb">%1$.1f GB</string>
     <string name="used_percent">%1$d%% used</string>

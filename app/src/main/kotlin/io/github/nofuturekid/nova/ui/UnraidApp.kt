@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.repository.SettingsRepository
-import io.github.nofuturekid.nova.ui.nav.AppNavGraph
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import javax.inject.Inject
 
@@ -28,7 +27,7 @@ class ThemeViewModel @Inject constructor(
 }
 
 @Composable
-fun UnraidApp(theme: ThemeViewModel = hiltViewModel()) {
+fun UnraidApp(theme: ThemeViewModel = hiltViewModel(), content: @Composable () -> Unit) {
     val settings by theme.settings.collectAsState()
     UnraidTheme(
         accent = Color(settings.accentHex.toInt()),
@@ -36,7 +35,7 @@ fun UnraidApp(theme: ThemeViewModel = hiltViewModel()) {
         density = settings.density,
     ) {
         androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
-            AppNavGraph()
+            content()
         }
     }
 }

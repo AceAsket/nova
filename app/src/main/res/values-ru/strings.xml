@@ -34,6 +34,15 @@
     <string name="api_key">API-ключ</string>
     <string name="api_modules">Модули Unraid API</string>
     <string name="app">Приложение</string>
+    <string name="app_lock">Блокировка приложения</string>
+    <string name="app_lock_detail">NOVA запрашивает отпечаток пальца, распознавание лица или код блокировки экрана при запуске и после минуты в фоновом режиме.</string>
+    <string name="app_lock_no_screen_lock">На телефоне отключена блокировка экрана, поэтому NOVA не может убедиться, что это вы. Задайте PIN-код, графический ключ или пароль в настройках Android, затем разблокируйте NOVA.</string>
+    <string name="app_lock_scope">При включённой блокировке содержимое NOVA также скрыто в списке недавних приложений и на снимках экрана. Блокировка закрывает только экраны приложения: данные она не шифрует, а оповещения по-прежнему приходят в виде уведомлений.</string>
+    <string name="app_lock_turn_off">Отключить блокировку приложения</string>
+    <string name="app_lock_turn_on">Включить блокировку приложения</string>
+    <string name="app_lock_unavailable">Нужна блокировка экрана телефона. Сначала задайте PIN-код, графический ключ или пароль в настройках Android.</string>
+    <string name="app_lock_unlock">Разблокировать NOVA</string>
+    <string name="app_locked">NOVA заблокирована</string>
     <string name="archive">В архив и отметить прочитанным</string>
     <string name="archive_all">Архивировать все</string>
     <string name="archived">Архив (%1$d)</string>
@@ -341,6 +350,7 @@
     <string name="open_array">Открыть вкладку «Массив»</string>
     <string name="open_notifications">Открыть уведомления</string>
     <string name="open_port">Открыть порт %1$s</string>
+    <string name="open_security_settings">Настройки безопасности</string>
     <string name="open_web">Открыть веб-интерфейс</string>
     <string name="operation_failed">СБОЙ</string>
     <string name="operation_queued">В ОЧЕРЕДИ</string>
@@ -419,6 +429,7 @@
     <string name="save">Сохранить</string>
     <string name="save_server_failed">Не удалось сохранить сервер. Повторите попытку.</string>
     <string name="search_containers">Поиск контейнеров</string>
+    <string name="security">Безопасность</string>
     <string name="self_signed">Сервер предъявил самоподписанный сертификат. Доверять ему при локальном подключении?</string>
     <string name="send_test">Отправить пробное уведомление</string>
     <string name="server">Сервер</string>
@@ -513,6 +524,7 @@
     <string name="unarchive">Восстановить из архива и отметить непрочитанным</string>
     <string name="unexpected_error">Непредвиденная ошибка</string>
     <string name="unknown_error">Неизвестная ошибка</string>
+    <string name="unlock">Разблокировать</string>
     <string name="unlock_details">Разблокируйте устройство для просмотра</string>
     <string name="unraid">Unraid</string>
     <string name="unreachable">Проверьте, включён ли сервер и правильно ли указан его адрес.</string>
@@ -540,6 +552,7 @@
     <string name="uptime_hours">%1$d ч %2$d мин</string>
     <string name="uptime_minutes">%1$d мин</string>
     <string name="uptime_short">&lt;1 мин</string>
+    <string name="use_screen_lock">Код блокировки экрана</string>
     <string name="use_ssl">Использовать SSL (HTTPS)</string>
     <string name="used_gb">%1$.1f ГБ</string>
     <string name="used_percent">Занято %1$d%%</string>

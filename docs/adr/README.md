@@ -86,3 +86,4 @@ ADRs live under `docs/` so the CI docs-only bypass applies — pure-ADR PRs comp
 | [0049](./0049-google-play-third-distribution-channel.md) | Google Play as a third distribution channel | Accepted |
 | [0050](./0050-demo-mode.md) | A demo mode with fictional data | Proposed |
 | [0051](./0051-no-redirects-for-keyed-requests.md) | Never follow a redirect with the API key | Accepted |
+| [0052](./0052-optional-app-lock.md) | Offer an optional app lock that covers the screens, with platform APIs only | Accepted |

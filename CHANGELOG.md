@@ -65,6 +65,14 @@ release version + date and opens a fresh `[Unreleased]`.
   language change at once. A long graphics card name no longer squeezes its label
   in the VM details, and "Сохранить" in the server form stays in one piece
   (#391).
+### Added
+
+- **Optional app lock** — in Settings you can now have NOVA ask for your
+  fingerprint, face or the phone's PIN, pattern or password when it starts and
+  after a minute in the background. While it is on, NOVA is also hidden in the
+  recent apps and in screenshots. It is off by default and needs a screen lock
+  on the phone. It covers the app's screens only: it encrypts nothing, and
+  alerts still appear as notifications (#323).
 
 ## [0.1.49-beta3] - 2026-12-28
 

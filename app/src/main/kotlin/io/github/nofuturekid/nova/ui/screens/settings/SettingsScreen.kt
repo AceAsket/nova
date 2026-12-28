@@ -268,6 +268,8 @@ fun SettingsScreen(
 
             AlertsSection()
 
+            AppLockSection()
+
             // Updates section is direct-flavor-only (ADR-0040). The
             // `store` flavor (F-Droid + Play) hides the section entirely;
             // the underlying ViewModel methods stay compiled but dormant.
@@ -537,13 +539,14 @@ internal fun SettingRow(label: String, stacked: Boolean = false, content: @Compo
 }
 
 @Composable
-internal fun Toggle(value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(value: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     // M3 Switch (ADR-0030 F3): replaces the bespoke clickable Box thumb.
     // Brings the M3 look + free `Role.Switch`/toggleable a11y (TalkBack
     // announces "switch"); colours route through the P1-style helper.
     Switch(
         checked = value,
         onCheckedChange = onChange,
+        enabled = enabled,
         colors = unraidSwitchColors(),
     )
 }

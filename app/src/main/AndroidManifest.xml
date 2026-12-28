@@ -17,6 +17,8 @@
          only when the user switches alerts on; the request is part of the
          settings screen. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The optional app lock (ADR-0052). Granted without a question, used only by the system's prompt. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- WorkManager merges this in, NOVA never starts a foreground service.
          The remove marker keeps it out of the merged manifest. -->
     <uses-permission
