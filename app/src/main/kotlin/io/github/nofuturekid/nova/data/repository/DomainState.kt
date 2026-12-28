@@ -67,6 +67,12 @@ enum class ErrorReason {
      */
     HttpError,
 
+    /**
+     * Something answered with a success status, but not with data NOVA can read (#393, #217), for example
+     * the login page of a proxy. A connection that broke off on the way is [Unreachable].
+     */
+    Unreadable,
+
     /** The server answered UNAUTHENTICATED: it did not accept the API key. */
     KeyRejected,
 
@@ -91,5 +97,5 @@ enum class ErrorReason {
     ;
 
     /** True when the server itself cannot be used: the top bar shows it, other reasons leave the pill alone. */
-    val isConnectionProblem: Boolean get() = this == Unreachable || this == HttpError || this == KeyRejected
+    val isConnectionProblem: Boolean get() = this == Unreachable || this == HttpError || this == Unreadable || this == KeyRejected
 }

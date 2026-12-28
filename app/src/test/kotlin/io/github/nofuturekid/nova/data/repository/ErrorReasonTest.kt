@@ -141,6 +141,21 @@ class ErrorReasonTest {
         }
     }
 
+    // WHY (#393, #217): something answered, so "Can't reach the server" sends the user to the network. The null and
+    // the missing field are an answer of a real Unraid API that differs from what the app expects.
+    @Test fun aCompleteAnswerThatIsNotTheData_isUnreadable() = runTest {
+        val withoutState = """{"data":{"vms":{"domains":[{"id":"a","name":"b"}]}}}"""
+        val nullState = """{"data":{"vms":{"domains":[{"id":"a","name":"b","state":null}]}}}"""
+        for (body in listOf("<html>Login</html>", "Please log in", "[]", withoutState, nullState))
+            assertEquals(body, ErrorReason.Unreadable, reasonOf(reply(body, type = "text/html")))
+    }
+
+    // WHY: half an answer is a connection that broke off, not a wrong one.
+    @Test fun anAnswerThatBreaksOff_isUnreachable() = runTest {
+        assertEquals(ErrorReason.Unreachable, reasonOf(reply("""{"data":{"vms":""")))
+        assertEquals("nothing at all", ErrorReason.Unreachable, reasonOf(reply("")))
+    }
+
     // WHY: a status only decides when there is no GraphQL answer; the server's own reason is more exact.
     @Test fun aGraphQlBodyWinsOverItsHttpStatus() = runTest {
         val body = """{"errors":[{"message":"API key validation failed","extensions":{"code":"UNAUTHENTICATED"}}]}"""

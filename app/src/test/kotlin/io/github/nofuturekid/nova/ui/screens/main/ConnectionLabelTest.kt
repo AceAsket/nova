@@ -69,6 +69,13 @@ class ConnectionLabelTest {
         assertEquals("Remote · HTTP error", connectionLabel(overview, ConnectionMode.Remote))
     }
 
+    // WHY (#393): a proxy's login page is an answer, so neither "Offline" nor, with its status 200, "HTTP error" is true.
+    @Test fun anUnreadableAnswer_isNotCalledOffline() {
+        val overview = firstErrorOrAny(DomainState.Content(Unit), DomainState.Error("x", reason = ErrorReason.Unreadable))
+        assertEquals("Local · Invalid answer", connectionLabel(overview, ConnectionMode.Local))
+        assertEquals("Remote · Invalid answer", connectionLabel(overview, ConnectionMode.Remote))
+    }
+
     // WHY: a refused key is a different fix from an outage (edit the key, not the network); the pill says which.
     @Test fun keyRejected_isNamedOnThePill() {
         val rejected = DomainState.Error("API key validation failed", reason = ErrorReason.KeyRejected)

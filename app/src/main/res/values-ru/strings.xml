@@ -207,6 +207,7 @@
     <string name="enable_alerts_title">Получать оповещения в фоновом режиме?</string>
     <string name="enabled">Включён</string>
     <string name="enter_key">Сначала введите API-ключ</string>
+    <string name="error_answer">Сервер прислал неверный ответ</string>
     <string name="error_docker_hint">Включите Docker в веб-интерфейсе Unraid в разделе Settings → Docker.</string>
     <string name="error_docker_off">Docker отключён</string>
     <string name="error_http">Сервер вернул ошибку</string>
@@ -304,6 +305,8 @@
     <string name="memory_of">из %1$s</string>
     <string name="memory_percent">%1$d%% из %2$.0f ГБ</string>
     <string name="minutes_ago">%1$d мин назад</string>
+    <string name="mode_answer">%1$s · Ошибка ответа</string>
+    <string name="mode_answer_short">Ошибка ответа</string>
     <string name="mode_dark">Тёмная</string>
     <string name="mode_http">%1$s · Ошибка HTTP</string>
     <string name="mode_http_short">Ошибка HTTP</string>

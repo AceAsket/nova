@@ -71,7 +71,7 @@ class ConnectionFailureTextTest {
     // WHY: a login page of a proxy comes with status 200, so it is no HTTP error, and Apollo reports it
     // with another exception type than a broken connection.
     @Test fun aPageInsteadOfDataIsReadable() {
-        assertReadable("web page", failure("http://127.0.0.1:${server(http("200 OK", "<html>Login</html>"))}"))
+        assertReadable("web page", failure("http://127.0.0.1:${server(http("200 OK", "<html>Login</html>"))}"), ErrorReason.Unreadable)
     }
 
     @Test fun anHttpErrorNamesItsStatus() {

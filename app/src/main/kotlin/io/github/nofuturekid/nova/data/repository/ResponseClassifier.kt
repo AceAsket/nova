@@ -64,8 +64,9 @@ fun classifyResponse(
  * Why a domain query failed, by the response it got. The first matching rule wins
  * (the bodies behind them were recorded from Unraid 7.4.0, API 4.37.11):
  *  1. a transport exception: [ErrorReason.Unreachable], [ErrorReason.Redirected] when the
- *     server answered with a redirect, which the clients do not follow (ADR-0051), or
- *     [ErrorReason.HttpError] for any other HTTP status without a GraphQL body (#393);
+ *     server answered with a redirect, which the clients do not follow (ADR-0051),
+ *     [ErrorReason.HttpError] for any other HTTP status without a GraphQL body, or
+ *     [ErrorReason.Unreadable] for a complete answer that is not the expected data (#393);
  *  2. `UNAUTHENTICATED`: [ErrorReason.KeyRejected];
  *  3. `GRAPHQL_VALIDATION_FAILED` or "Cannot query field": [ErrorReason.ApiTooOld];
  *  4. `FORBIDDEN`: [ErrorReason.Forbidden];
@@ -79,7 +80,9 @@ fun classifyErrorReason(exception: ApolloException?, errors: List<Error>?): Erro
         return when {
             exception.redirectMessage() != null -> ErrorReason.Redirected
             exception is ApolloHttpException -> ErrorReason.HttpError
-            else -> ErrorReason.Unreachable
+            exception is ApolloNetworkException -> ErrorReason.Unreachable
+            // The answer arrived complete; Apollo could not parse it (see [plainMessage]).
+            else -> ErrorReason.Unreadable
         }
     }
     val list = errors.orEmpty()

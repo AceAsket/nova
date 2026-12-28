@@ -208,6 +208,7 @@
     <string name="enable_alerts_title">Get alerts outside the app?</string>
     <string name="enabled">Enabled</string>
     <string name="enter_key">Enter the API key first</string>
+    <string name="error_answer">The server sent an invalid answer</string>
     <string name="error_docker_hint">Turn it on in the Unraid web UI under Settings → Docker.</string>
     <string name="error_docker_off">Docker is turned off</string>
     <string name="error_http">The server answered with an error</string>
@@ -305,6 +306,8 @@
     <string name="memory_of">of %1$s</string>
     <string name="memory_percent">%1$d%% of %2$.0f GB</string>
     <string name="minutes_ago">%1$dm ago</string>
+    <string name="mode_answer">%1$s · Invalid answer</string>
+    <string name="mode_answer_short">Invalid answer</string>
     <string name="mode_dark">Dark</string>
     <string name="mode_http">%1$s · HTTP error</string>
     <string name="mode_http_short">HTTP error</string>

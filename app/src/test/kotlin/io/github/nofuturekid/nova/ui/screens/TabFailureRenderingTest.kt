@@ -88,6 +88,7 @@ class TabFailureRenderingTest {
         val titles = mapOf(
             ErrorReason.Unreachable to "Can't reach the server",
             ErrorReason.HttpError to "The server answered with an error",
+            ErrorReason.Unreadable to "The server sent an invalid answer",
             ErrorReason.KeyRejected to "The server didn't accept the API key",
             ErrorReason.Forbidden to "This API key can't read containers",
             ErrorReason.ApiTooOld to "This server's Unraid API is too old",

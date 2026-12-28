@@ -41,6 +41,10 @@ release version + date and opens a fresh `[Unreleased]`.
   your language; the technical text is behind "Show details"
   (#393, reported by @AceAsket).
 
+- **A web page instead of data is no longer called "Offline"** — when something
+  answers that is not the Unraid API, for example the login page of a proxy, the
+  status now says "Invalid answer" (#393).
+
 - **A certificate that Android does not trust is explained** — testing a remote
   address with such a certificate showed a technical message in English. NOVA now
   says what is wrong, in the tabs as well, and the alert check reports a

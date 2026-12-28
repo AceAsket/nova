@@ -131,7 +131,7 @@ class OverviewFailureTest {
         ErrorReason.entries.forEach { reason ->
             assertEquals(
                 reason.toString(),
-                reason in setOf(ErrorReason.Unreachable, ErrorReason.HttpError, ErrorReason.KeyRejected),
+                reason in setOf(ErrorReason.Unreachable, ErrorReason.HttpError, ErrorReason.Unreadable, ErrorReason.KeyRejected),
                 isOffline(DomainState.Content(1), error(reason)),
             )
         }
