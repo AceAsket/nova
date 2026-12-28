@@ -1,30 +1,47 @@
 package io.github.nofuturekid.nova.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.appResources
+import io.github.nofuturekid.nova.data.alerts.AlertNotifier
+import io.github.nofuturekid.nova.data.alerts.AlertScheduler
+import io.github.nofuturekid.nova.data.alerts.SettingsAlertStateStore
+import io.github.nofuturekid.nova.data.alerts.StallWatch
+import io.github.nofuturekid.nova.data.api.ApolloClientFactory
+import io.github.nofuturekid.nova.data.local.ApiKeyStore
+import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.model.Container
 import io.github.nofuturekid.nova.data.model.ContainerLiveStats
 import io.github.nofuturekid.nova.data.model.ContainerStatus
 import io.github.nofuturekid.nova.data.model.ContainerUpdateStatus
+import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
 import io.github.nofuturekid.nova.data.repository.DomainState
+import io.github.nofuturekid.nova.data.repository.ServerRepository
+import io.github.nofuturekid.nova.data.repository.UnraidRepository
 import io.github.nofuturekid.nova.data.local.LayoutMode
 import io.github.nofuturekid.nova.ui.screens.container.ContainerDetailSheet
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
+import io.github.nofuturekid.nova.ui.screens.server.AddEditServerSheet
+import io.github.nofuturekid.nova.ui.screens.server.AddEditServerViewModel
 import io.github.nofuturekid.nova.ui.screens.settings.SettingRow
 import io.github.nofuturekid.nova.ui.screens.vms.VmDetailSheet
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
@@ -47,6 +64,8 @@ private const val RUSSIAN = "ru-rRU-w360dp-h720dp-xxhdpi"
 @Config(sdk = [35], qualifiers = ENGLISH)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LargerTextTest {
+    @get:Rule val stallWatch = StallWatch()
+
     // Before the activity starts: a sheet is a window of its own and takes the scale from the system.
     @get:Rule(order = 0) val largerText = object : ExternalResource() {
         override fun before() = RuntimeEnvironment.setFontScale(1.3f)
@@ -151,6 +170,27 @@ class LargerTextTest {
             }
         }
         compose.onNodeWithText("1,15_ГиБ".unbroken(), useUnmergedTree = true).assertExists()
+    }
+
+    // WHY: "Сохранить" did not fit beside Delete and Cancel and ran down the button in pieces.
+    @Test @Config(qualifiers = RUSSIAN) fun theServerFormButtonsDoNotBreakInsideAWord() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val store = SettingsStore(ctx)
+        val servers = ServerRepository(
+            store, ApiKeyStore(ctx), AlertScheduler(ctx, store, SettingsAlertStateStore(store), AlertNotifier(ctx)),
+        )
+        val form = AddEditServerViewModel(servers, UnraidRepository(servers, ApolloClientFactory()))
+        val tower = Server("not-stored", "Tower", "tower.example", "https://tower.example", "")
+        compose.setContent {
+            UnraidTheme { AddEditServerSheet(server = tower, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = form) }
+        }
+        val labels = listOf(R.string.delete, R.string.cancel, R.string.save).map { appResources.getString(it) }
+        for (label in labels) {
+            compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+            assertReadable(label)
+        }
+        // Save stays at the right edge of the form, also on a line of its own.
+        assertEquals(340f, compose.onNodeWithText(labels.last()).getBoundsInRoot().right.value, 1f)
     }
 
     @Test @Config(qualifiers = RUSSIAN) fun theVersionRowDoesNotBreakInsideAWord() {

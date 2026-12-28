@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -552,7 +553,12 @@ fun AddEditServerSheet(
                 Spacer(Modifier.height(8.dp))
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // With larger text or longer words Cancel and Save move below Delete instead of breaking inside a word.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (server != null) {
                     UnraidButton(
                         onClick = { askDelete = true },
@@ -562,7 +568,11 @@ fun AddEditServerSheet(
                         leadingIcon = { UC.Trash(14.dp, t.danger) },
                     )
                 }
-                Spacer(Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                 UnraidButton(
                     onClick = requestClose,
                     label = res.getString(R.string.cancel),
@@ -579,6 +589,7 @@ fun AddEditServerSheet(
                     variant = BtnVariant.Filled,
                     enabled = canSave,
                 )
+                }
             }
             Spacer(Modifier.height(24.dp))
 

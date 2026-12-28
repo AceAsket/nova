@@ -63,7 +63,8 @@ release version + date and opens a fresh `[Unreleased]`.
   longer breaks inside the word, and container sizes use Russian units and the
   decimal comma. The last-check lines and the test result in Settings follow a
   language change at once. A long graphics card name no longer squeezes its label
-  in the VM details (#391).
+  in the VM details, and "Сохранить" in the server form stays in one piece
+  (#391).
 
 ## [0.1.49-beta3] - 2026-12-28
 
