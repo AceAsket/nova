@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.View
 import android.view.ViewGroup
+import android.view.inspector.WindowInspector
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -248,6 +249,42 @@ class MainActivityLockTest {
         assertFalse("a command must not wait behind the lock", shows(isDialog()))
         compose.onNode(hasText("Array", substring = true) and isSelectable()).assertIsSelected()
     }
+
+    /**
+     * WHY: on the way back Android can draw a dialog before `onStart`, and one that has drawn stays on
+     * screen until the opening animation ends, even if it is removed at once. An API key was readable
+     * that way. So while NOVA is away a dialog may have nothing to draw, whatever happens later.
+     */
+    @Test fun whileTheAppIsAwayADialogHasNothingToDraw() {
+        open(); unlock()
+        openStopArrayDialog()
+        val dialog = dialogWindow()
+        leave()
+        assertEquals(View.INVISIBLE, dialog.visibility)
+        app.restart().resume() // within the minute: everything as it was
+        assertEquals(View.VISIBLE, dialog.visibility)
+        assertTrue(shows(isDialog()))
+    }
+
+    @Test fun withoutTheLockADialogIsLeftAlone() {
+        store(lock = false, servers = listOf(demo))
+        open()
+        until("the app") { shows(settingsIcon) }
+        openStopArrayDialog()
+        leave()
+        assertEquals(View.VISIBLE, dialogWindow().visibility)
+    }
+
+    /** WHY: a second instance that is closed stops after this one has started again, and must not blank it. */
+    @Test fun aSecondInstanceLeavesTheDialogsOfTheFirstAlone() {
+        open(); unlock()
+        openStopArrayDialog()
+        val second = Robolectric.buildActivity(MainActivity::class.java).create(Bundle()).start().resume().visible()
+        second.pause().stop().destroy()
+        assertEquals(View.VISIBLE, dialogWindow().visibility)
+    }
+
+    private fun dialogWindow() = WindowInspector.getGlobalWindowViews().single { it.rootView !== activity.window.decorView }
 
     private fun openStopArrayDialog() {
         compose.onNode(hasText("Array", substring = true) and isSelectable()).performClick()

@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         appLock.onStart()
         showCurrent() // Now, not with the next frame: that one may still draw what was there before.
+        view.unhide()
         super.onStart()
     }
 
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         appLock.onStop()
         if (!auth.showsCredentialScreen) {
+            if (appLock.state.value == LockState.Unlocked) view.hide()
             auth.cancel()
             appLock.promptAgain()
         }
