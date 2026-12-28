@@ -1,0 +1,3 @@
+New: alerts from your servers while NOVA is closed (off by default), an app lock with fingerprint or PIN, automatic choice of the local or remote address, shares and parity history, a demo mode, German and Russian.
+NOVA says why something could not be loaded and hides buttons your API key cannot use.
+Fixed: the API key is not sent along with redirects, the server form scrolls, Resume works for paused containers.

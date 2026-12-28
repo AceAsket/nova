@@ -9,13 +9,35 @@ GitHub's auto "What's Changed" + compare link are appended below it
 (ADR-0010 / ADR-0031).
 
 Contributor rule: every PR that changes user-facing behaviour adds a
-bullet under `## [Unreleased]
+bullet under `## [Unreleased]` in the right group (`Added` / `Changed` /
+`Fixed`). The version-bump PR (ADR-0015) renames `[Unreleased]` to the
+release version + date and opens a fresh `[Unreleased]`.
 
-## [0.1.49-beta4] - 2026-12-28
+## [Unreleased]
 
-Beta: the fourth and last planned beta of the 0.1.49 cycle. It adds an app lock, an automatic choice between the local and the remote address, shares and parity history, and a German interface, and it fixes what the test of beta3 found. Please look at these on a real phone. Turn on the app lock, leave NOVA for more than a minute with a sheet or the server form open, and come back: nothing of the app may show before you unlock. If your server has both addresses, tap the status in the top bar, choose "Automatic", and switch between Wi-Fi and mobile data. Open "Shares" and "Parity history" below the disks. In the server form, drag up and down with the keyboard open: it must not close. If you read German, look for texts that are cut off or sound wrong.
+## [0.1.49] - 2026-12-28
+
+NOVA can now tell you about problems while it is closed, protect itself with your fingerprint or PIN, and choose between the local and the remote address of your server. It speaks German and Russian, shows your shares and the parity history, says why something could not be loaded, and has a demo mode to try it without a server. Alerts, the app lock and, if you already use NOVA, the automatic address are off until you switch them on.
+
+The four betas were tested on a real phone. Not tried there: unlocking with a fingerprint (the PIN was), and the automatic address between Wi-Fi and mobile data. Two messages about certificates can still be clearer (#395).
 
 ### Added
+
+- **Alerts outside the app (opt-in)** — Settings → Notifications → "Alerts from
+  your servers" lets NOVA check your servers in the background and tell you
+  about new Unraid alerts and warnings, and about an array that is not started
+  or is degraded. It is off by default; while it is off, NOVA does nothing in
+  the background. Switching it on asks for permission to show notifications
+  (Android 13 and later). You choose how often NOVA checks (every 15 minutes to
+  3 hours), whether warnings count or only alerts, and whether to check on
+  Wi-Fi only; "Send test notification" shows that it works, and each server's
+  last check is listed under the switch. The checks go only to your own
+  servers, with the API key you saved, and a read-only key is enough. They use
+  only https addresses with a trusted certificate: a server that has only an
+  http address is not checked, and the screen says so. The demo server is never
+  checked. Android decides when a check runs, so an alert can come late,
+  sometimes by an hour or more while the phone is idle. Phones whose maker stops
+  background work may need a setting changed; the section links to tips (#321).
 
 - **NOVA can choose the local or the remote address by itself** — tap the status
   in the top bar and pick "Automatic". NOVA then uses the local address when your
@@ -42,141 +64,11 @@ Beta: the fourth and last planned beta of the 0.1.49 cycle. It adds an app lock,
   permission is missing or the server is too old, only that section says so
   (#324).
 
-- **NOVA speaks German** — on a phone set to German, the whole app is now in
-  German, including notifications, warnings and dialogs. On Android 13 and later
-  you can choose the language for NOVA alone in the Android settings. Text that
-  comes from your server stays as the server sends it (#327).
-
-### Fixed
-
-- **A server no longer starts with the error of the one before** — after
-  switching away from a server with a rejected key or one that was offline, the
-  next server said "Key rejected" or "Can't reach the server" for a second or
-  two. NOVA now shows that it is connecting until the new server has answered
-  (#390).
-
-- **A server that answers with an HTTP error is no longer called "Offline"** —
-  the status now says "HTTP error", and the text names the code. For 401 and 403
-  it says that the server or a proxy in front of it refused access. A
-  connection that breaks off or cannot be secured is explained in plain words in
-  your language; the technical text is behind "Show details"
-  (#393, reported by @AceAsket).
-
-- **A web page instead of data is no longer called "Offline"** — when something
-  answers that is not the Unraid API, for example the login page of a proxy, the
-  status now says "Invalid answer" (#393).
-
-- **A certificate that Android does not trust is explained** — testing a remote
-  address with such a certificate showed a technical message in English. NOVA now
-  says what is wrong, in the tabs as well, and the alert check reports a
-  certificate problem instead of "could not be reached" (#391). A button such as
-  Stop or Restart says it too, instead of "can't reach the server" (#393).
-
-- **Scrolling no longer closes the server form** — dragging down to get back to
-  the top could close the form and throw away what you had typed. Dragging now
-  only scrolls. With unsaved changes, Close, Cancel, the back gesture and a tap
-  beside the form ask before they discard anything (#388).
-
-- **The keyboard no longer shows or learns your API key** — the key was masked on
-  the screen, but the keyboard could show it in its suggestions and remember it.
-  The field is now a password field, also while the key is visible. Pasting still
-  works (#389).
-
-- **Deleting a server asks first** — "Delete" in the server form removed the
-  entry and its API key at once. It now asks, and names the server (#392).
-
-- **Tapping Save twice no longer adds a server twice** — a quick second tap on
-  Save for a new server could create a second entry (#376).
-
-- **Larger text and Russian: several display defects** — with larger text the
-  bell shows "9+" again instead of "9", and in the container details the image
-  label and the "Volumes" tab are complete. In Russian, "Доступная версия" no
-  longer breaks inside the word, and container sizes use Russian units and the
-  decimal comma. The last-check lines and the test result in Settings follow a
-  language change at once. A long graphics card name no longer squeezes its label
-  in the VM details, and "Сохранить" in the server form stays in one piece
-  (#391). The memory figure in the container list is no longer cut off, and the
-  buttons of a running parity check go below each other when they need the room
-  (#327).
-
-## [0.1.49-beta3] - 2026-12-28
-
-Beta: the third beta of the 0.1.49 cycle. It adds a Russian interface and fixes what the device test of beta2 found. Please look at these on a real phone. Edit a server with both addresses filled in and scroll to Save and Delete, also with the keyboard open. Switch to a server that is offline: the Overview must not show figures of the one before. Tap an alert while the notifications are open on "Archived". With a rejected API key, the settings icon must stay in the top bar. If you read Russian, set the phone to Russian and look for texts that are cut off.
-
-### Added
-
-- Russian interface, including accessibility labels, server checks and Android notifications. NOVA follows the system language. On Android 13 and later you can also choose English or Russian in the app's Android settings. (#375, thanks @AceAsket)
-
-### Changed
-
-- In Settings, the theme, density and layout controls now sit below their labels. When adding or editing a server, you can scroll to Test and Save with the keyboard open in landscape. (#375, thanks @AceAsket)
-
-### Fixed
-
-- **Save, Test and Delete are always reachable in the server form** — on a phone
-  the filled-in form was taller than the screen and did not scroll, so a server
-  could not be saved or deleted by touch. It scrolls now, also above the
-  keyboard (#379) (#375, thanks @AceAsket).
-
-- **The Overview no longer shows another server's live figures** — after
-  switching to a server that could not load, CPU, memory, network and
-  temperature still showed the numbers of the server before it. They now stay
-  empty until the new server has sent its own, also when both entries use the
-  same address (#380).
-
-- **Tapping an alert always opens the unread notifications** — if the
-  notifications were still open on "Archived", NOVA stayed there and showed
-  "Nothing archived." instead of the alert (#383).
-
-- **Overview and Array show the same total capacity** — the Array tab counted
-  disk sizes too small, so a 2 TB disk was listed as 1.95 TB and the total did
-  not match the Overview. Sizes and used percentages of single disks are correct
-  now as well (#382).
-
-- **The settings icon stays in the top bar** — a long connection status such as
-  "Local · Key rejected" could squeeze it to a dot or push it out. The bell and
-  the settings icon now keep their size, also with larger text; the server name
-  and the status are shortened instead (#381).
-
-## [0.1.49-beta2] - 2026-12-27
-
-Beta: the second beta of the 0.1.49 cycle. It fixes what is listed below, and everything from 0.1.49-beta1 still wants testing. Please look at these on a real phone. With two servers, open a confirmation on one (for example "Stop array"), then tap a real alert from the other: the confirmation must close. Try a server that has only one address. Edit the address in the Add server sheet while a connection test is still running. Look at the first launch screen in landscape.
-
-### Fixed
-
-- **A confirmed action could reach the wrong server** — if a confirmation was
-  still open and you tapped an alert from another server, NOVA switched servers
-  but left the confirmation on screen, and confirming it acted on the other
-  server. Switching servers now closes open confirmations and container or VM
-  details, confirmations name the server, and an action only ever reaches the
-  server it was started on (#377) (#376, thanks @AceAsket).
-
-- **A server with only one address now uses it** — and shows the matching
-  connection mode. Changing the connection details also discards the result of an
-  earlier or still running connection test (#376, thanks @AceAsket).
-
-- **Array sizes are no longer rounded to whole terabytes** — Overview and Array
-  show small arrays in GB or MB and keep the fraction of a TB total
-  (#376, thanks @AceAsket).
-
-- **The first launch screen scrolls** — "Add server" and "Try the demo" stay
-  reachable in short windows (#376, thanks @AceAsket).
-
-## [0.1.49-beta1] - 2026-12-21
-
-Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. Alerts outside the app are off by default: switch them on under Settings, Notifications, allow notifications, and use "Send test notification". Try the demo server ("Try the demo" on the "No server configured" screen). Open the Array, Docker and VMs tabs of a server whose key is wrong or lacks a permission and check that the reason shown makes sense. With a read-only (VIEWER) key, the action buttons should be gone and "View only" shown. In the Add server sheet, "Test" should now reject a wrong key.
-
-### Added
-
-- **The Array, Docker and VMs tabs now say why they could not load** — instead of "Can't reach the
-  server" for every problem, they name the cause and
-  the next step: "The server didn't accept the API key" (check the key in this
-  server's settings), "This API key can't read containers" (it needs the
-  permission DOCKER:READ_ANY), "This server's Unraid API is too old" (it needs
-  Unraid API 4.30.0 or newer, which means Unraid 7.2.5 or newer), "Docker is
-  turned off" and "Virtual machines are turned off" (turn them on in the Unraid
-  web UI). The pill at the top reads "Key rejected" when the key was refused
-  (#247, #217).
+- **NOVA speaks German and Russian** — the whole app follows the language of
+  your phone, including notifications, warnings and dialogs. On Android 13 and
+  later you can choose the language for NOVA alone in the Android settings. Text
+  that comes from your server stays as the server sends it (#327; Russian: #375,
+  thanks @AceAsket).
 
 - **A demo mode to try NOVA without a server** — on the "No server configured"
   screen, tap "Try the demo" (or use "Try the demo" in the server list) to look
@@ -189,6 +81,16 @@ Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. 
   connects to anything and needs no API key; nothing is saved except that the
   demo entry exists, and removing it (the bin icon in the server list) throws
   everything away. Adding a real server while in the demo switches to it.
+
+- **The Array, Docker and VMs tabs now say why they could not load** — instead of "Can't reach the
+  server" for every problem, they name the cause and
+  the next step: "The server didn't accept the API key" (check the key in this
+  server's settings), "This API key can't read containers" (it needs the
+  permission DOCKER:READ_ANY), "This server's Unraid API is too old" (it needs
+  Unraid API 4.30.0 or newer, which means Unraid 7.2.5 or newer), "Docker is
+  turned off" and "Virtual machines are turned off" (turn them on in the Unraid
+  web UI). The pill at the top reads "Key rejected" when the key was refused
+  (#247, #217).
 
 - **NOVA hides the buttons your API key cannot use** — with a read-only key (the
   VIEWER role), the Docker, VMs and Array tabs and the container, VM and
@@ -207,22 +109,6 @@ Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. 
   hint and a "Which permissions?" link to the table of what each feature needs
   (#315, #316).
 
-- **Alerts outside the app (opt-in)** — Settings → Notifications → "Alerts from
-  your servers" lets NOVA check your servers in the background and tell you
-  about new Unraid alerts and warnings, and about an array that is not started
-  or is degraded. It is off by default; while it is off, NOVA does nothing in
-  the background. Switching it on asks for permission to show notifications
-  (Android 13 and later). You choose how often NOVA checks (every 15 minutes to
-  3 hours), whether warnings count or only alerts, and whether to check on
-  Wi-Fi only; "Send test notification" shows that it works, and each server's
-  last check is listed under the switch. The checks go only to your own
-  servers, with the API key you saved, and a read-only key is enough. They use
-  only https addresses with a trusted certificate: a server that has only an
-  http address is not checked, and the screen says so. The demo server is never
-  checked. Android decides when a check runs, so an alert can come late,
-  sometimes by an hour or more while the phone is idle. Phones whose maker stops
-  background work may need a setting changed; the section links to tips (#321).
-
 ### Changed
 
 - **Restarting a container is one step on newer servers** — on Unraid API 4.36.0
@@ -238,7 +124,23 @@ Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. 
   listed as before. A Docker tab with no containers now says "No containers"
   instead of showing only the search field (#217).
 
+- **Settings are easier to read on narrow screens** — the theme, density and
+  layout controls sit below their labels (#375, thanks @AceAsket).
+
 ### Fixed
+
+- **NOVA no longer sends your API key along when a server redirects it** — it
+  used to follow a redirect and take the key with it, to another address or from
+  https down to plain http. Now a redirect is not followed: the tab, **Test**
+  and the action message say "The server redirects to …" and name the address,
+  and you enter that address in the server's settings. This is what Unraid does
+  when you type an `http` address while its SSL setting is Yes or Strict: it
+  points to the `https` address, which is the one to enter (#354).
+
+- **The keyboard no longer shows or learns your API key** — the key was masked on
+  the screen, but the keyboard could show it in its suggestions and remember it.
+  The field is now a password field, also while the key is visible. Pasting still
+  works (#389).
 
 - **Resume on a paused container now works** — the Resume button in the Docker tab asked the
   server to start the container, which Docker refuses for a paused one, so the container stayed
@@ -251,19 +153,65 @@ Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. 
   shows "Offline" (and one that refused the key shows "Key rejected"); the tab
   that is affected explains what is off (#217).
 
-- **The update notice shows up as soon as you open the app** — if a new release
-  came out while NOVA was still open in the background, the Overview kept
-  showing nothing until you opened Settings. NOVA now looks for a newer release
-  every time you open it or come back to it, so the notice is on the first
-  screen.
+- **A server that answers with an HTTP error is no longer called "Offline"** —
+  the status now says "HTTP error", and the text names the code. For 401 and 403
+  it says that the server or a proxy in front of it refused access. A
+  connection that breaks off or cannot be secured is explained in plain words in
+  your language; the technical text is behind "Show details"
+  (#393, reported by @AceAsket).
 
-- **NOVA no longer sends your API key along when a server redirects it** — it
-  used to follow a redirect and take the key with it, to another address or from
-  https down to plain http. Now a redirect is not followed: the tab, **Test**
-  and the action message say "The server redirects to …" and name the address,
-  and you enter that address in the server's settings. This is what Unraid does
-  when you type an `http` address while its SSL setting is Yes or Strict: it
-  points to the `https` address, which is the one to enter (#354).
+- **A web page instead of data is no longer called "Offline"** — when something
+  answers that is not the Unraid API, for example the login page of a proxy, the
+  status now says "Invalid answer" (#393).
+
+- **A certificate that Android does not trust is explained** — testing a remote
+  address with such a certificate showed a technical message in English. NOVA now
+  says what is wrong, in the tabs as well, and the alert check reports a
+  certificate problem instead of "could not be reached" (#391). A button such as
+  Stop or Restart says it too, instead of "can't reach the server" (#393).
+
+- **The server form scrolls and keeps what you typed** — on a phone the
+  filled-in form was taller than the screen, so Save, Test and Delete could be
+  out of reach. It scrolls now, also above the keyboard, and scrolling does not
+  close it. With unsaved changes, Close, Cancel, the back gesture and a tap
+  beside the form ask before they discard anything (#379, #388) (#375, thanks
+  @AceAsket).
+
+- **Deleting a server asks first** — "Delete" in the server form removed the
+  entry and its API key at once. It now asks, and names the server (#392).
+
+- **Tapping Save twice no longer adds a server twice** — a quick second tap on
+  Save for a new server could create a second entry (#376).
+
+- **A server with only one address now uses it** — and shows the matching
+  connection mode. Changing the connection details also discards the result of an
+  earlier or still running connection test (#376, thanks @AceAsket).
+
+- **The Overview no longer shows another server's live figures** — after
+  switching to a server that could not load, CPU, memory, network and
+  temperature still showed the numbers of the server before it. They now stay
+  empty until the new server has sent its own, also when both entries use the
+  same address (#380).
+
+- **A server no longer starts with the error of the one before** — after
+  switching away from a server with a rejected key or one that was offline, the
+  next server said "Key rejected" or "Can't reach the server" for a second or
+  two. NOVA now shows that it is connecting until the new server has answered
+  (#390).
+
+- **Overview and Array show the same total capacity** — the Array tab counted
+  disk sizes too small, so a 2 TB disk was listed as 1.95 TB and the total did
+  not match the Overview. Sizes and used percentages of single disks are correct
+  now as well (#382).
+
+- **Array sizes are no longer rounded to whole terabytes** — Overview and Array
+  show small arrays in GB or MB and keep the fraction of a TB total
+  (#376, thanks @AceAsket).
+
+- **The settings icon stays in the top bar** — a long connection status such as
+  "Local · Key rejected" could squeeze it to a dot or push it out. The bell and
+  the settings icon now keep their size, also with larger text; the server name
+  and the status are shortened instead (#381).
 
 - **The Overview explains why it could not load and keeps its attention card** —
   when every part of the Overview failed, it always said "Can't reach the server".
@@ -279,6 +227,21 @@ Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. 
   healthy" or "0 configured" while NOVA does not know the numbers yet (not
   loaded, turned off, not allowed or not reachable). A server that really has
   none still shows 0 (#356).
+
+- **The update notice shows up as soon as you open the app** — if a new release
+  came out while NOVA was still open in the background, the Overview kept
+  showing nothing until you opened Settings. NOVA now looks for a newer release
+  every time you open it or come back to it, so the notice is on the first
+  screen.
+
+- **The first launch screen scrolls** — "Add server" and "Try the demo" stay
+  reachable in short windows (#376, thanks @AceAsket).
+
+- **Larger text: several display defects** — in the container details the image
+  label and the "Volumes" tab are complete, a long graphics card name no longer
+  squeezes its label in the VM details, the memory figure in the container list
+  is no longer cut off, and the buttons of a running parity check go below each
+  other when they need the room (#391, #327).
 
 ## [0.1.48] - 2026-11-13
 
