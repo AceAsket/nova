@@ -1,5 +1,6 @@
 package io.github.nofuturekid.nova.ui.components
 
+import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,7 +9,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,7 +32,11 @@ import io.github.nofuturekid.nova.ui.theme.UnraidDims
  * Colours route EXCLUSIVELY through the P1 helper [unraidTextFieldColors]
  * (same softFill container + accent/border/danger roles as the bespoke).
  * The container corner is kept at [UnraidDims.radField] via the M3 shape.
+ *
+ * [KeyboardType.Password] marks a secret, whether it is [obscured] or not: the keyboard must not suggest,
+ * correct or learn it (#389).
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun UnraidField(
     label: String,
@@ -44,6 +52,10 @@ fun UnraidField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     obscured: Boolean = false,
 ) {
+    val secret = keyboardType == KeyboardType.Password
+    InterceptPlatformTextInput(
+        interceptor = { request, next -> next.startInputMethod(if (secret) request.withoutLearning() else request) },
+    ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -63,6 +75,12 @@ fun UnraidField(
         shape = RoundedCornerShape(UnraidDims.radField),
         colors = unraidTextFieldColors(),
         visualTransformation = if (obscured) PasswordVisualTransformation() else visualTransformation,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = if (secret) false else null),
     )
+    }
+}
+
+/** Compose has no keyboard option for this flag, so it is added where the keyboard connects. */
+private fun PlatformTextInputMethodRequest.withoutLearning() = PlatformTextInputMethodRequest { info ->
+    createInputConnection(info).also { info.imeOptions = info.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
 }

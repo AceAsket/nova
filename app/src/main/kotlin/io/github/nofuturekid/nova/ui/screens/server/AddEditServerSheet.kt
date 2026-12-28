@@ -496,6 +496,7 @@ fun AddEditServerSheet(
                 value = state.apiKey,
                 onChange = vm::setApiKey,
                 leadingIcon = { UC.Lock(18.dp, t.muted) },
+                keyboardType = KeyboardType.Password,
                 obscured = !state.showKey,
                 trailing = {
                     UnraidIconButton(
