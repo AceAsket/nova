@@ -1,6 +1,7 @@
 package io.github.nofuturekid.nova.data.lock
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ import org.junit.rules.TemporaryFolder
 
 /** WHY: these rules decide whether somebody holding the unlocked phone sees the servers (ADR-0052). */
 class AppLockTest {
+    @get:Rule val stallWatch = StallWatch()
     @get:Rule val folder = TemporaryFolder()
 
     private val scope = CoroutineScope(Dispatchers.Default)

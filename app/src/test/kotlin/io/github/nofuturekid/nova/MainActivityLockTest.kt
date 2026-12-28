@@ -40,6 +40,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.EXTRA_SERVER_ID
 import io.github.nofuturekid.nova.data.alerts.EXTRA_TARGET
+import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.lock.LOCK_AFTER_MS
@@ -82,6 +83,7 @@ import java.time.Duration
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class MainActivityLockTest {
+    @get:Rule val stallWatch = StallWatch()
     @get:Rule val compose = createEmptyComposeRule()
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -261,6 +263,9 @@ class MainActivityLockTest {
         until("the form is back") { shows(hasText("Half-typed")) }
         // The next one starts empty.
         compose.onNode(hasContentDescription("Close")).performClick()
+        // Still known as unsaved input after the lock, so closing asks first (#388).
+        until("the question") { shows(hasText("Discard") and hasClickAction()) }
+        compose.onNode(hasText("Discard") and hasClickAction()).performClick()
         until("the form is closed") { !shows(isDialog()) }
         compose.onAllNodes(hasText("Add server") and hasClickAction()).onFirst().performClick()
         until("a new form") { shows(fields) }
