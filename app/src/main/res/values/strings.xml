@@ -383,6 +383,8 @@
     <string name="parity_running_label">Parity operation running</string>
     <string name="pause">Pause</string>
     <string name="pause_named">Pause %1$s</string>
+    <string name="percent">%1$d%%</string>
+    <string name="percent_decimal">%1$.1f%%</string>
     <string name="permission_needed">Needs %1$s</string>
     <string name="permissions_help">Which permissions?</string>
     <string name="permissions_needed">Needs %1$s and %2$s</string>
@@ -423,6 +425,7 @@
     <string name="reset_body">Hard reset — like the physical reset button. The VM restarts immediately without a clean shutdown; unsaved data may be lost.</string>
     <string name="reset_certificate">Reset certificate</string>
     <string name="reset_keys">Reset key storage</string>
+    <string name="reset_keys_confirm">Reset</string>
     <string name="reset_keys_failed">Couldn\'t reset key storage. Please try again.</string>
     <string name="reset_keys_title">Reset key storage?</string>
     <string name="reset_keys_warning">The saved API keys can\'t be read on this device any more. Resetting deletes the stored API keys of all servers; you will need to enter them again.</string>

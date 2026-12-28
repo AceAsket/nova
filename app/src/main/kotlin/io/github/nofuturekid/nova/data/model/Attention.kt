@@ -103,7 +103,7 @@ private fun arrayItems(array: ArrayInfo): List<AttentionItem> = when (array.stat
 private fun parityItems(array: ArrayInfo): List<AttentionItem> {
     val running = array.parity
     if (running != null) {
-        val percent = "${(running.progress * 100).toInt()}%"
+        val percent = appResources.getString(R.string.percent, (running.progress * 100).toInt())
         return listOf(
             if (running.paused) {
                 AttentionItem(

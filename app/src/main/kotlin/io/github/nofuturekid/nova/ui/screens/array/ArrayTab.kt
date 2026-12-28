@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -217,7 +218,7 @@ private fun ArrayContent(
                                 )
                                 Spacer(Modifier.weight(1f))
                                 Text(
-                                    "${(pc.progress * 100).toInt()}%",
+                                    res.getString(R.string.percent, (pc.progress * 100).toInt()),
                                     color = t.info,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMono),
                                 )
@@ -233,7 +234,11 @@ private fun ArrayContent(
                                 )
                             }
                             if (canControl) Spacer(Modifier.height(10.dp))
-                            if (canControl) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // With larger text the buttons go below each other instead of breaking inside a word.
+                            if (canControl) FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
                                 if (pc.paused) {
                                     UnraidButton(
                                         onClick = onResumeParity,
@@ -445,7 +450,7 @@ private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                 UnraidProgress(pct, color = if (errored) t.danger else typeColor, height = 4.dp)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "${(pct * 100).toInt()}% · ${formatTb(disk.sizeTb)}",
+                    "${res.getString(R.string.percent, (pct * 100).toInt())} · ${formatTb(disk.sizeTb)}",
                     color = t.muted,
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                 )
@@ -533,15 +538,15 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                 Spacer(Modifier.height(10.dp))
                 UnraidProgress(pct, color = if (errored) t.danger else typeColor, height = 5.dp)
                 Spacer(Modifier.height(6.dp))
-                Row {
+                FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         text = res.getString(R.string.size_used, formatTb(disk.usedTb)),
                         color = t.muted,
+                        modifier = Modifier.padding(end = 8.dp),
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                     )
-                    Spacer(Modifier.weight(1f))
                     Text(
-                        text = "${(pct * 100).toInt()}% · ${formatTb(disk.sizeTb)}",
+                        text = "${res.getString(R.string.percent, (pct * 100).toInt())} · ${formatTb(disk.sizeTb)}",
                         color = t.muted,
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                     )

@@ -56,9 +56,21 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.nofuturekid.nova.data.demo.DemoFixtures
+import io.github.nofuturekid.nova.data.model.ArrayState
+import io.github.nofuturekid.nova.data.model.ParityCheck
+import io.github.nofuturekid.nova.ui.components.ConfirmDialog
+import io.github.nofuturekid.nova.ui.components.ConfirmRequest
+import io.github.nofuturekid.nova.ui.screens.array.ArrayTab
+import io.github.nofuturekid.nova.ui.screens.main.MainTab
+import io.github.nofuturekid.nova.ui.screens.main.TabBar
 
 private const val ENGLISH = "en-rUS-w360dp-h720dp-xxhdpi"
 private const val RUSSIAN = "ru-rRU-w360dp-h720dp-xxhdpi"
+private const val GERMAN = "de-rDE-w360dp-h720dp-xxhdpi"
 
 /** WHY (#391): at font scale 1.3, a common setting, these texts were broken inside words or cut off on a 1080 px phone. */
 @RunWith(AndroidJUnit4::class)
@@ -116,6 +128,7 @@ class LargerTextTest {
 
     @Test fun theEnglishImageRowIsReadable() = assertImageRowIsReadable()
     @Test @Config(qualifiers = RUSSIAN) fun theRussianImageRowIsReadable() = assertImageRowIsReadable()
+    @Test @Config(qualifiers = GERMAN) fun theGermanImageRowIsReadable() = assertImageRowIsReadable()
 
     private fun assertTabsAreReadable() {
         showSheet()
@@ -126,12 +139,16 @@ class LargerTextTest {
 
     @Test fun theEnglishTabsAreReadable() = assertTabsAreReadable()
     @Test @Config(qualifiers = RUSSIAN) fun theRussianTabsAreReadable() = assertTabsAreReadable()
+    @Test @Config(qualifiers = GERMAN) fun theGermanTabsAreReadable() = assertTabsAreReadable()
 
     /** A number and its unit stay on one line. */
     private fun String.unbroken() = replace('_', '\u00A0')
 
     // WHY: the name of a passed-through graphics card is as long as an image name and squeezed its label the same way.
-    @Test @Config(qualifiers = RUSSIAN) fun aLongGraphicsCardNameLeavesItsLabelReadable() {
+    @Test @Config(qualifiers = RUSSIAN) fun aLongGraphicsCardNameLeavesItsRussianLabelReadable() = assertGraphicsCardIsReadable()
+    @Test @Config(qualifiers = GERMAN) fun aLongGraphicsCardNameLeavesItsGermanLabelReadable() = assertGraphicsCardIsReadable()
+
+    private fun assertGraphicsCardIsReadable() {
         val card = "NVIDIA GeForce RTX 4090 Founders Edition"
         compose.setContent {
             UnraidTheme {
@@ -149,6 +166,13 @@ class LargerTextTest {
     @Test @Config(qualifiers = RUSSIAN) fun containerSizesAreRussianInTheSheet() {
         showSheet()
         for (text in listOf("1,15_ГиБ", "из 31,3_ГиБ", "2,17_ГБ / 912_КБ", "206,5_МБ / 0_Б")) {
+            compose.onNodeWithText(text.unbroken(), useUnmergedTree = true).assertExists()
+        }
+    }
+
+    @Test @Config(qualifiers = GERMAN) fun containerSizesAreGermanInTheSheet() {
+        showSheet()
+        for (text in listOf("1,15_GiB", "von 31,3_GiB", "2,17_GB / 912_kB", "206,5_MB / 0_B")) {
             compose.onNodeWithText(text.unbroken(), useUnmergedTree = true).assertExists()
         }
     }
@@ -174,7 +198,10 @@ class LargerTextTest {
     }
 
     // WHY: "Сохранить" did not fit beside Delete and Cancel and ran down the button in pieces.
-    @Test @Config(qualifiers = RUSSIAN) fun theServerFormButtonsDoNotBreakInsideAWord() {
+    @Test @Config(qualifiers = RUSSIAN) fun theRussianServerFormButtonsDoNotBreakInsideAWord() = assertServerFormButtonsAreReadable()
+    @Test @Config(qualifiers = GERMAN) fun theGermanServerFormButtonsDoNotBreakInsideAWord() = assertServerFormButtonsAreReadable()
+
+    private fun assertServerFormButtonsAreReadable() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val store = SettingsStore(ctx)
         val servers = ServerRepository(
@@ -195,7 +222,10 @@ class LargerTextTest {
         assertEquals(340f, compose.onNodeWithText(labels.last()).getBoundsInRoot().right.value, 1f)
     }
 
-    @Test @Config(qualifiers = RUSSIAN) fun theVersionRowDoesNotBreakInsideAWord() {
+    @Test @Config(qualifiers = RUSSIAN) fun theRussianVersionRowDoesNotBreakInsideAWord() = assertVersionRowIsReadable()
+    @Test @Config(qualifiers = GERMAN) fun theGermanVersionRowDoesNotBreakInsideAWord() = assertVersionRowIsReadable()
+
+    private fun assertVersionRowIsReadable() {
         val label = appResources.getString(R.string.latest_version)
         val value = appResources.getString(R.string.up_to_date)
         compose.setContent {
@@ -207,5 +237,75 @@ class LargerTextTest {
         }
         assertReadable(label)
         assertReadable(value)
+    }
+
+    // WHY (#327): German words are the longest, and these buttons share a row or stand beside a heading.
+    @Test @Config(qualifiers = GERMAN) fun theGermanVmButtonsAreReadable() {
+        var state by mutableStateOf(VmState.Running)
+        compose.setContent {
+            UnraidTheme {
+                VmDetailSheet(
+                    vm = Vm("v1", "Windows 11", state, 4, 8, null), onDismiss = {}, onStart = {}, onResume = {},
+                    onPause = {}, onStop = {}, onForceStop = {}, onReboot = {}, onReset = {},
+                )
+            }
+        }
+        for (label in listOf(R.string.pause, R.string.stop, R.string.reboot, R.string.reset, R.string.force_stop)) {
+            assertReadable(appResources.getString(label))
+        }
+        compose.runOnIdle { state = VmState.Paused }
+        assertReadable(appResources.getString(R.string.resume))
+        compose.runOnIdle { state = VmState.Stopped }
+        assertReadable(appResources.getString(R.string.start))
+    }
+
+    @Test @Config(qualifiers = GERMAN) fun theGermanArrayStatusIsReadable() {
+        var array by mutableStateOf(DemoFixtures.array)
+        compose.setContent {
+            UnraidTheme {
+                ArrayTab(
+                    state = DomainState.Content(array), view = LayoutMode.List, onAddServer = {}, onStartArray = {}, onStopArray = {},
+                    onStartParity = {}, onPauseParity = {}, onResumeParity = {}, onCancelParity = {},
+                )
+            }
+        }
+        assertReadable(appResources.getString(R.string.started))
+        compose.runOnIdle { array = array.copy(state = ArrayState.Stopped) }
+        assertReadable(appResources.getString(R.string.array_stopped_label))
+        compose.runOnIdle { array = array.copy(state = ArrayState.Error) }
+        assertReadable(appResources.getString(R.string.disk_error))
+        compose.runOnIdle { array = array.copy(state = ArrayState.Parity, parity = ParityCheck(0.42f, 187.0, paused = false)) }
+        for (label in listOf(R.string.parity_operation, R.string.parity_in_progress, R.string.pause, R.string.cancel)) {
+            assertReadable(appResources.getString(label))
+        }
+    }
+
+    // WHY: a dialog shows the longest titles and buttons, and what it asks cannot be undone.
+    @Test @Config(qualifiers = GERMAN) fun theGermanDialogsAreReadable() {
+        val dialogs = listOf(
+            Triple(R.string.stop_array_title, R.string.stop_array_body, R.string.stop_array),
+            Triple(R.string.stop_parity_title, R.string.stop_parity_body, R.string.stop_operation),
+            Triple(R.string.reset_keys_title, R.string.reset_keys_warning, R.string.reset_keys_confirm),
+            Triple(R.string.delete_archived_title, R.string.delete_archived_body, R.string.delete_all),
+            Triple(R.string.delete_notification_title, R.string.delete_archived_body, R.string.delete),
+            Triple(R.string.discard_title, R.string.discard_body, R.string.discard),
+            Triple(R.string.force_stop_title, R.string.force_stop_body, R.string.force_stop),
+        )
+        fun text(id: Int) = appResources.getString(id, "Windows 11")
+        var shown by mutableStateOf(dialogs.first())
+        compose.setContent {
+            UnraidTheme {
+                ConfirmDialog(ConfirmRequest(text(shown.first), text(shown.second), text(shown.third), onConfirm = {}), onDismiss = {})
+            }
+        }
+        for (dialog in dialogs) {
+            compose.runOnIdle { shown = dialog }
+            for (id in dialog.toList() + R.string.cancel) assertReadable(text(id))
+        }
+    }
+
+    @Test @Config(qualifiers = GERMAN) fun theGermanTabBarIsReadable() {
+        compose.setContent { UnraidTheme { TabBar(active = MainTab.Overview, onChange = {}) } }
+        for (tab in MainTab.entries) assertReadable(appResources.getString(tab.label))
     }
 }

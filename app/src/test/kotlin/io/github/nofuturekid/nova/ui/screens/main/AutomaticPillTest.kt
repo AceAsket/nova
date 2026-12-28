@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,6 +29,8 @@ import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,5 +120,29 @@ class AutomaticPillTest {
         rule.onNodeWithText("Offline").assertIsDisplayed()
         rule.onNodeWithContentDescription("Remote · Offline, chosen automatically").assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").assertTouchWidthIsEqualTo(48.dp)
+    }
+
+    // WHY (#327): German is longer, and the menu is where the user learns why the local address is left out.
+    @Test @Config(qualifiers = "de-rDE-w360dp-h720dp-xxhdpi") fun theGermanMenuIsReadableWithLargerText() {
+        show(AutoStatus.LocalNotTrusted, width = 360.dp, fontScale = 1.3f)
+        rule.onNodeWithContentDescription("Extern, automatisch gewählt").assertIsDisplayed().performClick()
+        assertReadable("Automatisch")
+        assertReadable("Jetzt die externe Adresse: Das Zertifikat der lokalen ist nicht bestätigt. Wähle zu Hause „Lokal“, um es zu prüfen")
+        assertReadable("Lokal")
+    }
+
+    @Test @Config(qualifiers = "de-rDE-w360dp-h720dp-xxhdpi") fun theGermanPillIsReadableBeforeTheFirstCheckHasEnded() {
+        show(AutoStatus.Checking, state = DomainState.Loading, width = 360.dp, fontScale = 1.3f)
+        assertReadable("Automatisch")
+    }
+
+    private fun assertReadable(text: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val last = layout.lineCount - 1
+        assertFalse(text, layout.didOverflowHeight || layout.isLineEllipsized(last) || layout.getLineRight(last) > layout.size.width + 1)
+        for (line in 0 until last) assertTrue(text, text[layout.getLineEnd(line) - 1].isWhitespace())
     }
 }

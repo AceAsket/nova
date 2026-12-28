@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -139,7 +140,11 @@ fun ServerListScreen(
                             UC.Server(20.dp, if (active) t.accent else t.muted)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(s.name, color = t.text, style = MaterialTheme.typography.titleSmall)
                                 if (s.isDemo) Pill(res.getString(R.string.demo), tone = Tone.Warn, dot = true)
                                 if (active) Pill(res.getString(R.string.active), tone = Tone.Accent, dot = true)

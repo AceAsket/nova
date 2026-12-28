@@ -1,6 +1,6 @@
 # Translating NOVA
 
-NOVA follows the device language and falls back to English. On Android 13 and later, open Android Settings → Apps → NOVA → Language to set the language for NOVA alone. Older devices use the system preference list.
+NOVA is available in English, German and Russian. It follows the device language and falls back to English. On Android 13 and later, open Android Settings → Apps → NOVA → Language to set the language for NOVA alone. Older devices use the system preference list.
 
 ## Add a language
 
@@ -14,7 +14,7 @@ NOVA follows the device language and falls back to English. On Android 13 and la
 ./gradlew :app:testDirectDebugUnitTest :app:lintDirectDebug :app:assembleStoreDebug
 ```
 
-The catalog test compares resource names, nonempty translations and format arguments with English. The Android tests cover Russian plural rules, number formatting and the first-launch UI. A new locale with special grammatical rules should include a similar test.
+The catalog test compares resource names, nonempty translations and format arguments with English. The Android tests cover German and Russian plural rules, number formatting and the first-launch UI, and check at larger text that buttons, tabs and dialogs are not cut off. A new locale with special grammatical rules should include a similar test.
 
 ## Preview a translation
 

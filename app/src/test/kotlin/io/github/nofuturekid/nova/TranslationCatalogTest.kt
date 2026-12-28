@@ -30,7 +30,7 @@ class TranslationCatalogTest {
     @Test fun allAdvertisedLanguagesHaveCompleteResources() {
         val languages = parser.parse(res.resolve("xml/locales_config.xml")).documentElement.children()
             .map { it.getAttribute("android:name") }
-        assertTrue(languages.containsAll(listOf("en", "ru")))
+        assertTrue(languages.containsAll(listOf("en", "de", "ru")))
         val english = catalog("values")
         for (locale in languages.filterNot { it == "en" }) {
             val folder = if ('-' in locale) "values-b+" + locale.replace('-', '+') else "values-$locale"
@@ -42,7 +42,11 @@ class TranslationCatalogTest {
                 val items = if (plural) target.children() else listOf(target)
                 if (plural) {
                     val forms = items.map { it.getAttribute("quantity") }
-                    val required = if (locale == "ru") listOf("one", "few", "many", "other") else listOf("other")
+                    val required = when (locale) {
+                        "ru" -> listOf("one", "few", "many", "other")
+                        "de" -> listOf("one", "other")
+                        else -> listOf("other")
+                    }
                     assertTrue("$locale $key missing plural forms", forms.containsAll(required))
                 }
                 val expected = if (plural) source.children().single { it.getAttribute("quantity") == "other" } else source

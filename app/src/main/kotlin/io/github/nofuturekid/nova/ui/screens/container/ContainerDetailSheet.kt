@@ -392,7 +392,7 @@ private fun InfoTabContent(c: Container, liveStats: ContainerLiveStats?) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     StatBlock(
                         label = res.getString(R.string.cpu),
-                        value = live?.let { "%.1f%%".format(res.configuration.locales[0], it.cpuPercent) } ?: "—",
+                        value = live?.let { res.getString(R.string.percent_decimal, it.cpuPercent) } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
                     StatBlock(

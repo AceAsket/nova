@@ -122,6 +122,10 @@ class TopBarNarrowTest {
     @Config(qualifiers = "ru-rRU-w480dp-h720dp-xxhdpi")
     fun iconsKeepTheirSizeWithEveryRussianStatus() = checkEveryStatus()
 
+    @Test
+    @Config(qualifiers = "de-rDE-w480dp-h720dp-xxhdpi")
+    fun iconsKeepTheirSizeWithEveryGermanStatus() = checkEveryStatus()
+
     private fun assertStatus(text: String, state: DomainState<*>, mode: ConnectionMode, width: Dp, scale: Float) {
         set(Case(state, mode, width, scale, switch = true))
         val status = rule.onNodeWithText(text, useUnmergedTree = true)
@@ -170,5 +174,17 @@ class TopBarNarrowTest {
         assertStatus("Ошибка ответа", unreadable, ConnectionMode.Remote, 360.dp, 1.3f)
         assertStatus("Ключ отклонён", rejected, ConnectionMode.Local, 360.dp, 1.3f)
         assertStatus("Ключ отклонён", rejected, ConnectionMode.Remote, 360.dp, 1.3f)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w480dp-h720dp-xxhdpi")
+    fun theGermanReasonIsReadableOnASmallPhoneWithLargerText() {
+        show()
+        assertStatus("Extern · Offline", offline, ConnectionMode.Remote, 360.dp, 1f)
+        assertStatus("Extern · Offline", offline, ConnectionMode.Remote, 360.dp, 1.3f)
+        assertStatus("HTTP-Fehler", httpError, ConnectionMode.Remote, 360.dp, 1.3f)
+        assertStatus("Antwortfehler", unreadable, ConnectionMode.Remote, 360.dp, 1.3f)
+        assertStatus("Key abgelehnt", rejected, ConnectionMode.Local, 360.dp, 1.3f)
+        assertStatus("Key abgelehnt", rejected, ConnectionMode.Remote, 360.dp, 1.3f)
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalResources
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.appResources
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -86,19 +87,20 @@ data class AddEditUiState(
     val apiKey: String = "",
     val showKey: Boolean = false,
     val localTest: TestState = TestState.Idle,
-    val localTestMsg: String? = null,
+    // The results are worded when shown, so they follow a language change while the form is open.
+    val localTestMsg: (() -> String)? = null,
     // The first line of a successful test ("Connected · Unraid 7.4.0 · API 4.37.11"); the second is the message.
-    val localTestTitle: String? = null,
+    val localTestTitle: (() -> String)? = null,
     val remoteTest: TestState = TestState.Idle,
-    val remoteTestMsg: String? = null,
-    val remoteTestTitle: String? = null,
+    val remoteTestMsg: (() -> String)? = null,
+    val remoteTestTitle: (() -> String)? = null,
     // Fingerprint captured at Test, pinned on save (null until confirmed).
     val pendingLocalCertSha256: String? = null,
     // When non-null, the sheet shows the cert-trust confirm dialog.
     val certDialogSha256: String? = null,
     val certDialogPrevious: String? = null,
     // Shown above the buttons when Save fails.
-    val saveError: String? = null,
+    @StringRes val saveError: Int? = null,
     // True when the failure was in the device's key storage: offers "Reset key storage".
     val keyStorageFailed: Boolean = false,
     val showKeyResetDialog: Boolean = false,
@@ -212,7 +214,7 @@ class AddEditServerViewModel @Inject constructor(
         val url = EndpointUrl.compose(s.localHost, s.localSsl)
         if (url.isBlank()) return
         if (keyMissing(s)) {
-            _state.value = s.copy(localTest = TestState.Fail, localTestMsg = appResources.getString(R.string.enter_key))
+            _state.value = s.copy(localTest = TestState.Fail, localTestMsg = { appResources.getString(R.string.enter_key) })
             return
         }
         _state.value = s.copy(localTest = TestState.Testing, localTestMsg = null)
@@ -222,9 +224,9 @@ class AddEditServerViewModel @Inject constructor(
             ensureActive()
             when (out) {
                 is TestOutcome.Ok -> _state.value = _state.value.copy(
-                    localTest = TestState.Ok, localTestTitle = out.title, localTestMsg = out.detail,
+                    localTest = TestState.Ok, localTestTitle = { out.title }, localTestMsg = { out.detail },
                 )
-                is TestOutcome.Failed -> _state.value = _state.value.copy(localTest = TestState.Fail, localTestMsg = out.message)
+                is TestOutcome.Failed -> _state.value = _state.value.copy(localTest = TestState.Fail, localTestMsg = { out.message })
                 is TestOutcome.CertUntrusted -> _state.value = _state.value.copy(
                     localTest = TestState.Idle, certDialogSha256 = out.sha256, certDialogPrevious = null,
                 )
@@ -240,7 +242,7 @@ class AddEditServerViewModel @Inject constructor(
         val url = EndpointUrl.compose(s.remoteHost, s.remoteSsl)
         if (url.isBlank()) return
         if (keyMissing(s)) {
-            _state.value = s.copy(remoteTest = TestState.Fail, remoteTestMsg = appResources.getString(R.string.enter_key))
+            _state.value = s.copy(remoteTest = TestState.Fail, remoteTestMsg = { appResources.getString(R.string.enter_key) })
             return
         }
         _state.value = s.copy(remoteTest = TestState.Testing, remoteTestMsg = null)
@@ -251,11 +253,11 @@ class AddEditServerViewModel @Inject constructor(
             ensureActive()
             when (out) {
                 is TestOutcome.Ok -> _state.value = _state.value.copy(
-                    remoteTest = TestState.Ok, remoteTestTitle = out.title, remoteTestMsg = out.detail,
+                    remoteTest = TestState.Ok, remoteTestTitle = { out.title }, remoteTestMsg = { out.detail },
                 )
-                is TestOutcome.Failed -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = out.message)
-                is TestOutcome.CertUntrusted -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = appResources.getString(R.string.remote_untrusted))
-                is TestOutcome.CertChanged -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = appResources.getString(R.string.certificate_changed))
+                is TestOutcome.Failed -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = { out.message })
+                is TestOutcome.CertUntrusted -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = { appResources.getString(R.string.remote_untrusted) })
+                is TestOutcome.CertChanged -> _state.value = _state.value.copy(remoteTest = TestState.Fail, remoteTestMsg = { appResources.getString(R.string.certificate_changed) })
             }
         }
     }
@@ -286,7 +288,7 @@ class AddEditServerViewModel @Inject constructor(
     /** A failure is of no interest to a form that was opened in the meantime. */
     private fun fail(target: SheetTarget, message: Int, keyStorage: Boolean = false) {
         if (target !== opened) return
-        _state.value = _state.value.copy(saveError = appResources.getString(message), keyStorageFailed = keyStorage)
+        _state.value = _state.value.copy(saveError = message, keyStorageFailed = keyStorage)
     }
 
     private fun done(target: SheetTarget, onDone: () -> Unit) {
@@ -552,8 +554,8 @@ fun AddEditServerSheet(
                     title = res.getString(R.string.test_local),
                     state = state.localTest,
                     onTest = vm::testLocal,
-                    message = state.localTestMsg,
-                    okTitle = state.localTestTitle,
+                    message = state.localTestMsg?.invoke(),
+                    okTitle = state.localTestTitle?.invoke(),
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -562,15 +564,15 @@ fun AddEditServerSheet(
                     title = res.getString(R.string.test_remote),
                     state = state.remoteTest,
                     onTest = vm::testRemote,
-                    message = state.remoteTestMsg,
-                    okTitle = state.remoteTestTitle,
+                    message = state.remoteTestMsg?.invoke(),
+                    okTitle = state.remoteTestTitle?.invoke(),
                 )
             }
 
             Spacer(Modifier.height(8.dp))
 
             state.saveError?.let {
-                Text(text = it, color = t.danger, style = MaterialTheme.typography.labelSmall)
+                Text(text = res.getString(it), color = t.danger, style = MaterialTheme.typography.labelSmall)
                 if (state.keyStorageFailed) {
                     UnraidButton(
                         onClick = vm::requestKeyReset,
@@ -650,7 +652,7 @@ fun AddEditServerSheet(
                 request = if (state.showKeyResetDialog) ConfirmRequest(
                     title = res.getString(R.string.reset_keys_title),
                     body = res.getString(R.string.reset_keys_warning),
-                    confirmLabel = res.getString(R.string.reset),
+                    confirmLabel = res.getString(R.string.reset_keys_confirm),
                     tone = Tone.Danger,
                     onConfirm = { vm.confirmKeyReset(target, onSaved) },
                 ) else null,

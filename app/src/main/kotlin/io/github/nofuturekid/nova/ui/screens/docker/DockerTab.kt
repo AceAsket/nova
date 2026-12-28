@@ -402,10 +402,7 @@ private fun ContainerRow(
                 }
                 if (liveStats != null && c.status == ContainerStatus.Running) {
                     Spacer(Modifier.height(3.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(res.getString(R.string.cpu_percent, liveStats.cpuPercent),
                             color = t.muted, style = MaterialTheme.typography.labelSmall)
                         Text(localizedDockerSizes(memUsed(liveStats.memUsage), res),

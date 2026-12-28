@@ -332,8 +332,8 @@ sealed interface TestControl {
     data object Full : TestControl { override val text: String get() = appResources.getString(R.string.access_full) }
 
     /** Some controls: [areas] are the ones the key may use, e.g. "Docker", "VMs". */
-    data class Some(val areas: List<String>) : TestControl {
-        override val text: String get() = appResources.getString(R.string.access_partial, areas.joinToString(", "))
+    data class Some(val areas: List<Int>) : TestControl {
+        override val text: String get() = appResources.getString(R.string.access_partial, areas.joinToString(", ") { appResources.getString(it) })
     }
 
     companion object {
@@ -351,13 +351,13 @@ sealed interface TestControl {
                     fun ok(a: KeyAction) = all[a] == Access.Allowed
                     Some(
                         listOfNotNull(
-                            appResources.getString(R.string.array).takeIf { ok(KeyAction.ControlArray) },
-                            appResources.getString(R.string.docker).takeIf { ok(KeyAction.ControlDocker) },
-                            appResources.getString(R.string.vms).takeIf { ok(KeyAction.ControlVms) },
+                            R.string.array.takeIf { ok(KeyAction.ControlArray) },
+                            R.string.docker.takeIf { ok(KeyAction.ControlDocker) },
+                            R.string.vms.takeIf { ok(KeyAction.ControlVms) },
                             when {
-                                ok(KeyAction.UpdateNotifications) && ok(KeyAction.DeleteNotifications) -> appResources.getString(R.string.notifications)
-                                ok(KeyAction.UpdateNotifications) -> appResources.getString(R.string.access_archive)
-                                ok(KeyAction.DeleteNotifications) -> appResources.getString(R.string.access_delete)
+                                ok(KeyAction.UpdateNotifications) && ok(KeyAction.DeleteNotifications) -> R.string.notifications
+                                ok(KeyAction.UpdateNotifications) -> R.string.access_archive
+                                ok(KeyAction.DeleteNotifications) -> R.string.access_delete
                                 else -> null
                             },
                         ),
@@ -396,7 +396,15 @@ sealed interface TestOutcome {
                 else -> control.text ?: appResources.getString(R.string.ready_to_save)
             }
     }
-    data class Failed(val message: String) : TestOutcome
+    /** [message] is worded each time it is read, so the form can show it again after a language change. */
+    class Failed(private val words: () -> String) : TestOutcome {
+        constructor(message: String) : this({ message })
+
+        val message: String get() = words()
+        override fun equals(other: Any?) = other is Failed && other.message == message
+        override fun hashCode() = message.hashCode()
+        override fun toString() = "Failed(message=$message)"
+    }
     data class CertUntrusted(val sha256: String) : TestOutcome
     data class CertChanged(val pinned: String, val presented: String) : TestOutcome
 }
@@ -408,19 +416,19 @@ sealed interface TestOutcome {
  * that answered with an error NOVA does not classify shows that error's text.
  */
 internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detection) {
-    Detection.KeyRejected -> TestOutcome.Failed(appResources.getString(R.string.test_key_rejected))
+    Detection.KeyRejected -> TestOutcome.Failed { appResources.getString(R.string.test_key_rejected) }
     Detection.Failed -> {
         val cause = probe.cause
         when (val issue = cause?.certIssue()) {
             is CertIssue.Untrusted -> TestOutcome.CertUntrusted(issue.sha256)
             is CertIssue.Changed -> TestOutcome.CertChanged(issue.pinned, issue.presented)
             // The same sentence the tabs show, a redirect's target included (ADR-0051, #393).
-            null -> TestOutcome.Failed(
+            null -> TestOutcome.Failed {
                 cause?.plainMessage()
                     ?: cause?.failureMessage(appResources.getString(R.string.network_error))
                     ?: probe.failureText
-                    ?: appResources.getString(R.string.no_response),
-            )
+                    ?: appResources.getString(R.string.no_response)
+            }
         }
     }
     // Idle and Detecting are never returned by a probe; treat them as an answer without information.

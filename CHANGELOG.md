@@ -38,6 +38,11 @@ bullet under `## [Unreleased]
   permission is missing or the server is too old, only that section says so
   (#324).
 
+- **NOVA speaks German** — on a phone set to German, the whole app is now in
+  German, including notifications, warnings and dialogs. On Android 13 and later
+  you can choose the language for NOVA alone in the Android settings. Text that
+  comes from your server stays as the server sends it (#327).
+
 ### Fixed
 
 - **A server no longer starts with the error of the one before** — after
@@ -86,7 +91,9 @@ bullet under `## [Unreleased]
   decimal comma. The last-check lines and the test result in Settings follow a
   language change at once. A long graphics card name no longer squeezes its label
   in the VM details, and "Сохранить" in the server form stays in one piece
-  (#391).
+  (#391). The memory figure in the container list is no longer cut off, and the
+  buttons of a running parity check go below each other when they need the room
+  (#327).
 
 ## [0.1.49-beta3] - 2026-12-28
 

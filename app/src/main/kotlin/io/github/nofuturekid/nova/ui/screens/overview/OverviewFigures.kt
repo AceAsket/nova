@@ -77,7 +77,7 @@ internal fun vmFigures(vms: List<Vm>?): CountFigures =
 
 /** CPU headline: the load, or the placeholder while it is unknown. */
 internal fun cpuValue(cpuPercent: Double?): String =
-    cpuPercent?.let { "%.1f%%".format(appResources.configuration.locales[0], it) } ?: PLACEHOLDER
+    cpuPercent?.let { appResources.getString(R.string.percent_decimal, it) } ?: PLACEHOLDER
 
 /**
  * CPU sub line "8 cores · Ryzen 7 5800X": only the known parts. With nothing

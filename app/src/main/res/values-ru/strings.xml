@@ -382,6 +382,8 @@
     <string name="parity_running_label">Идёт операция с чётностью</string>
     <string name="pause">Пауза</string>
     <string name="pause_named">Приостановить %1$s</string>
+    <string name="percent">%1$d%%</string>
+    <string name="percent_decimal">%1$.1f%%</string>
     <string name="permission_needed">Требуется право %1$s</string>
     <string name="permissions_help">Какие права нужны?</string>
     <string name="permissions_needed">Требуются права %1$s и %2$s</string>
@@ -422,6 +424,7 @@
     <string name="reset_body">ВМ сразу перезапустится без завершения работы ОС, как при нажатии кнопки Reset. Возможна потеря несохранённых данных.</string>
     <string name="reset_certificate">Сбросить сертификат</string>
     <string name="reset_keys">Сбросить хранилище ключей</string>
+    <string name="reset_keys_confirm">Сброс</string>
     <string name="reset_keys_failed">Не удалось сбросить хранилище ключей. Повторите попытку.</string>
     <string name="reset_keys_title">Сбросить хранилище ключей?</string>
     <string name="reset_keys_warning">Устройство больше не может прочитать сохранённые API-ключи. При сбросе ключи всех серверов будут удалены. Их придётся ввести заново.</string>

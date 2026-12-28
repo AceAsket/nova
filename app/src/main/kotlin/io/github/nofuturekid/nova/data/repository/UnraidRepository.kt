@@ -1321,7 +1321,7 @@ class UnraidRepository @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        TestOutcome.Failed(e.message ?: appResources.getString(R.string.unknown_error))
+        TestOutcome.Failed { e.message ?: appResources.getString(R.string.unknown_error) }
     }
 
     /** Persist the presented cert as this server's pin and clear the prompt. The
