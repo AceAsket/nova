@@ -80,6 +80,7 @@
     <string name="capacity_tb">%1$s ТБ</string>
     <string name="cert_untrusted">Подтвердите доверие к сертификату для подключения</string>
     <string name="certificate_changed">Сертификат изменился</string>
+    <string name="certificate_refused">Устройство не доверяет сертификату сервера, или сертификат выдан для другого адреса. Самоподписанный сертификат подходит только для локального подключения.</string>
     <string name="changed_warning">Сертификат изменился. Доверяйте ему, только если сами заменили сертификат.</string>
     <string name="channel_alerts">Тревоги сервера</string>
     <string name="channel_alerts_description">Критические проблемы на серверах</string>

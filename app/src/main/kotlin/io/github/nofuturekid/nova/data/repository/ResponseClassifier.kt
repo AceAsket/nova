@@ -19,8 +19,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.InterruptedIOException
 import java.net.SocketException
 import java.net.UnknownHostException
+import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException
 import javax.net.ssl.SSLException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * Classification of an Apollo response. Apollo Kotlin 5's `execute()` does NOT
@@ -197,11 +199,22 @@ fun Throwable.isServerUnreachable(): Boolean {
 private const val MAX_CAUSE_DEPTH = 10
 
 /**
+ * True when the certificate check refused the server. [certIssue] knows only the exceptions of the
+ * app's own pinning check, which runs for a local address with "Trust self-signed certificate". Every
+ * other connection, the remote one always, is checked by Android, which throws its own (#391).
+ */
+internal fun Throwable.isCertificateRefused(): Boolean =
+    generateSequence(this) { it.cause }.take(MAX_CAUSE_DEPTH).any {
+        it is CertificateException || it is CertPathValidatorException || it is SSLPeerUnverifiedException
+    }
+
+/**
  * The sentence for a connection that failed (#393). What is neither "no connection" nor TLS broke
  * off on the way or could not be parsed; Apollo reports both alike, so the text names both.
  */
 private fun ApolloNetworkException.connectionMessage(): String = when {
     isServerUnreachable() -> UNREACHABLE_MESSAGE
+    isCertificateRefused() -> appResources.getString(R.string.certificate_refused)
     generateSequence<Throwable>(this) { it.cause }.take(MAX_CAUSE_DEPTH).any { it is SSLException } ->
         appResources.getString(R.string.tls_failed)
     else -> appResources.getString(R.string.connection_broken)

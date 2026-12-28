@@ -14,10 +14,10 @@ import io.github.nofuturekid.nova.data.local.ApiKeyStore
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.Notifications
 import io.github.nofuturekid.nova.data.model.Server
-import io.github.nofuturekid.nova.data.api.certIssue
 import io.github.nofuturekid.nova.data.repository.RespClass
 import io.github.nofuturekid.nova.data.repository.classifyResponse
 import io.github.nofuturekid.nova.data.repository.failureMessage
+import io.github.nofuturekid.nova.data.repository.isCertificateRefused
 import io.github.nofuturekid.nova.graphql.GetArrayQuery
 import io.github.nofuturekid.nova.graphql.GetNotificationsQuery
 import kotlinx.coroutines.CancellationException
@@ -120,7 +120,11 @@ class ApolloServerProbe internal constructor(
         )) {
             is RespClass.Cert -> Step.CertificateProblem
             // A transport failure says nothing about the server's view of us: try the next address.
-            is RespClass.Failed -> if (response.exception is ApolloNetworkException) Step.NoAnswer else Step.Failed(c.message)
+            is RespClass.Failed -> when {
+                response.exception?.isCertificateRefused() == true -> Step.CertificateProblem
+                response.exception is ApolloNetworkException -> Step.NoAnswer
+                else -> Step.Failed(c.message)
+            }
             RespClass.Empty -> Step.Failed(appResources.getString(R.string.empty_graphql))
             RespClass.Ok -> Step.Loaded(map(response.data!!))
         }
@@ -129,7 +133,7 @@ class ApolloServerProbe internal constructor(
     } catch (e: Exception) {
         // execute() reports transport problems in the response; this is the defensive path.
         when {
-            e.certIssue() != null -> Step.CertificateProblem
+            e.isCertificateRefused() -> Step.CertificateProblem
             e is ApolloNetworkException -> Step.NoAnswer
             else -> Step.Failed(e.failureMessage(appResources.getString(R.string.unexpected_error)))
         }

@@ -142,6 +142,23 @@ class TestConnectionOutcomeTest {
         assertEquals(TestOutcome.CertUntrusted("AB:CD"), test(untrusted, untrusted))
     }
 
+    // WHY (#391): the remote address is always checked by Android itself, whose refusal the app did not
+    // recognise, so Test showed "CertPathValidatorException: Trust anchor for certification path not found".
+    // It must stay a plain failure: a remote certificate can never be confirmed in the trust dialog.
+    @Test fun testConnectionExplainsACertificateThatAndroidRefuses() = runTest {
+        val text = "This device does not trust the server's certificate, or it was issued for another address. " +
+            "A self-signed certificate works only for the local address."
+        val anchor = java.security.cert.CertPathValidatorException("Trust anchor for certification path not found.")
+        val untrusted: () -> HttpResponse = {
+            throw javax.net.ssl.SSLHandshakeException(anchor.toString()).apply {
+                initCause(java.security.cert.CertificateException(anchor))
+            }
+        }
+        assertEquals(TestOutcome.Failed(text), test(untrusted, untrusted))
+        val otherHost: () -> HttpResponse = { throw javax.net.ssl.SSLPeerUnverifiedException("Hostname tower not verified") }
+        assertEquals(TestOutcome.Failed(text), test(otherHost, otherHost))
+    }
+
     // WHY: an error NOVA does not classify is shown with the server's own text, not as a success.
     @Test fun testConnectionShowsTheServersOwnErrorText() = runTest {
         assertEquals(TestOutcome.Failed("boom"), test(serverError, serverError))

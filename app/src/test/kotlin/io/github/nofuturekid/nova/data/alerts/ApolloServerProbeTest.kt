@@ -90,11 +90,11 @@ class ApolloServerProbeTest {
         },
     )
 
-    /** A client whose TLS check throws what the pinning trust manager throws for a changed certificate. */
-    private fun certFailingClient() = ApolloClient.Builder().serverUrl("http://127.0.0.1:1/graphql")
+    /** A client whose TLS check fails with [cause]; by default what the pinning trust manager throws for a changed certificate. */
+    private fun certFailingClient(cause: Exception = CertificateChangedException("AA", "BB")) = ApolloClient.Builder().serverUrl("http://127.0.0.1:1/graphql")
         .okHttpClient(
             OkHttpClient.Builder()
-                .addInterceptor { throw SSLHandshakeException("changed").apply { initCause(CertificateChangedException("AA", "BB")) } }
+                .addInterceptor { throw SSLHandshakeException("changed").apply { initCause(cause) } }
                 .build(),
         ).build()
 
@@ -173,6 +173,16 @@ class ApolloServerProbeTest {
         val failing = { _: String, _: TlsTrust -> certFailingClient() }
 
         val result = run(probe(client = failing), server("https://tower.local"), pin = "AA")
+
+        assertEquals(ProbeResult.CertificateProblem, result)
+    }
+
+    // WHY (#391): Android's own refusal (remote address) was recorded as "could not be reached", so the
+    // user looked for a network fault although the server was up.
+    @Test fun a_certificate_that_android_refuses_is_a_certificate_problem_too() {
+        val refused = java.security.cert.CertPathValidatorException("Trust anchor for certification path not found.")
+
+        val result = run(probe(client = { _, _ -> certFailingClient(refused) }), server("https://tower.local"))
 
         assertEquals(ProbeResult.CertificateProblem, result)
     }
