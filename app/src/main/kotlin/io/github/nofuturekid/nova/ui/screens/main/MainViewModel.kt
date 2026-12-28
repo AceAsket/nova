@@ -43,6 +43,8 @@ import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.AutoStatus
 import io.github.nofuturekid.nova.data.model.ConnectionMode
+import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.extensions.ExtensionRegistry
 import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
 import io.github.nofuturekid.nova.data.model.NotifType
@@ -81,6 +83,7 @@ data class MainUi(
     val arrayView: LayoutMode,
     /** Set when NOVA chose [connectionMode] (ADR-0053). */
     val auto: AutoStatus? = null,
+    val dockerFavorites: Set<String> = emptySet(),
 ) {
     private val displayedUrl = activeServer?.let {
         if (it.isDemo) DemoFixtures.BASE_URL else it.endpoint(connectionMode).url
@@ -106,6 +109,7 @@ class MainViewModel @Inject constructor(
     private val caps: CapabilityRepository,
     private val alertScheduler: AlertScheduler,
     private val pendingNavigation: PendingNavigation,
+    private val extensions: ExtensionRegistry = ExtensionRegistry(emptySet()),
 ) : ViewModel() {
 
     // ── Resilient action seam (triage #19, ADR-0037) ──────────────────
@@ -176,7 +180,7 @@ class MainViewModel @Inject constructor(
 
     // kotlinx combine has typed overloads only up to 5 flows; fold the
     // three per-view layout flows into one Triple so the outer combine
-    // stays at 4 args.
+    // stays at 5 args.
     private val layoutModes: kotlinx.coroutines.flow.Flow<Triple<LayoutMode, LayoutMode, LayoutMode>> =
         combine(settings.dockerView, settings.vmsView, settings.arrayView) { d, v, a -> Triple(d, v, a) }
 
@@ -185,8 +189,12 @@ class MainViewModel @Inject constructor(
         servers.connection,
         settings.settings,
         layoutModes,
-    ) { active, connection, s, layouts ->
-        MainUi(active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto)
+        settings.dockerFavorites,
+    ) { active, connection, s, layouts, favorites ->
+        MainUi(
+            active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto,
+            dockerFavorites = active?.let { favorites[it.id] }.orEmpty(),
+        )
     }
         .stateIn(
             scope = viewModelScope,
@@ -501,7 +509,15 @@ class MainViewModel @Inject constructor(
     fun resumeParityCheck(serverId: String?) = launchAction(serverId) { it.resumeParityCheck() }
     fun cancelParityCheck(serverId: String?) = launchAction(serverId) { it.cancelParityCheck() }
 
+    fun extensionState(serverId: String) = settings.extensions(serverId).map(extensions::resolve)
+    fun setOverviewLayout(serverId: String, layout: OverviewLayout) = viewModelScope.launch(actionExceptionHandler) {
+        settings.setOverviewLayout(serverId, layout)
+    }
+
     fun setDockerView(view: LayoutMode) = viewModelScope.launch { settings.setDockerView(view) }
+    fun toggleDockerFavorite(serverId: String?, name: String) = viewModelScope.launch(actionExceptionHandler) {
+        if (serverId != null) settings.toggleDockerFavorite(serverId, name)
+    }
     fun setVmsView(view: LayoutMode)    = viewModelScope.launch { settings.setVmsView(view) }
     fun setArrayView(view: LayoutMode)  = viewModelScope.launch { settings.setArrayView(view) }
 

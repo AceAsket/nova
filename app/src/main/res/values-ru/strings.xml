@@ -157,7 +157,7 @@
     <string name="delete_notification">Удалить уведомление</string>
     <string name="delete_notification_body">Уведомление «%1$s» будет удалено без возможности восстановления.</string>
     <string name="delete_notification_title">Удалить уведомление?</string>
-    <string name="delete_server_body">Запись о сервере и его API-ключ будут удалены из NOVA. На самом сервере ничего не изменится.</string>
+    <string name="delete_server_body">NOVA удалит профиль, ключ API, расширения и подключения к сервисам для этого сервера. На самом сервере ничего не изменится.</string>
     <string name="delete_server_title">Удалить %1$s?</string>
     <string name="demo">Демо</string>
     <string name="demo_array_message">Дисков с ошибками чтения в массиве нет.</string>
@@ -199,6 +199,11 @@
     <string name="disk_read_errors">Ошибки чтения диска</string>
     <string name="dismiss_update">Скрыть уведомление об обновлении</string>
     <string name="docker">Docker</string>
+    <string name="docker_favorite_add">Добавить %1$s в избранное</string>
+    <string name="docker_favorite_remove">Убрать %1$s из избранного</string>
+    <string name="docker_favorites_empty">В избранном пока пусто</string>
+    <string name="docker_favorites_hint">Отключите фильтр и нажмите на звёздочку рядом с контейнером, чтобы добавить его сюда.</string>
+    <string name="docker_favorites_only">Только избранное (%1$d)</string>
     <string name="download">Скачать</string>
     <string name="edit_named">Изменить %1$s</string>
     <string name="edit_server">Изменить сервер</string>
@@ -366,6 +371,11 @@
     <string name="operation_running">ВЫПОЛНЯЕТСЯ</string>
     <string name="operation_success">ГОТОВО</string>
     <string name="overview">Обзор</string>
+    <string name="overview_customize">Настроить обзор</string>
+    <string name="overview_down">Переместить «%1$s» вниз</string>
+    <string name="overview_hint">Перетаскивайте карточки или используйте стрелки. Оставьте хотя бы одну карточку. Настройки действуют только для этого сервера.</string>
+    <string name="overview_reset">Вернуть исходный вид</string>
+    <string name="overview_up">Переместить «%1$s» вверх</string>
     <string name="parity">Чётность</string>
     <string name="parity_cancelled">Отменена</string>
     <string name="parity_completed">Завершена</string>
@@ -427,7 +437,7 @@
     <string name="reset_keys_confirm">Сброс</string>
     <string name="reset_keys_failed">Не удалось сбросить хранилище ключей. Повторите попытку.</string>
     <string name="reset_keys_title">Сбросить хранилище ключей?</string>
-    <string name="reset_keys_warning">Устройство больше не может прочитать сохранённые API-ключи. При сбросе ключи всех серверов будут удалены. Их придётся ввести заново.</string>
+    <string name="reset_keys_warning">Устройство больше не может прочитать сохранённые ключи API. При сбросе ключи всех серверов и подключения расширений будут удалены. Их придётся ввести заново.</string>
     <string name="reset_title">Принудительно перезагрузить %1$s?</string>
     <string name="restart">Перезапустить</string>
     <string name="restart_body">Во время перезапуска контейнер ненадолго станет недоступен.</string>

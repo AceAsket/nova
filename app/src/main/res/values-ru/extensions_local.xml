@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_local_favorites">Избранное Docker</string>
+    <string name="ext_local_favorites_description">Состояние, нагрузка и обновления избранных контейнеров. Нажмите на контейнер для управления.</string>
+    <string name="ext_local_star_hint">Отметьте контейнеры звёздочкой в Docker, чтобы видеть их здесь.</string>
+    <string name="ext_local_missing_favorites">На сервере нет контейнеров с именами из избранного.</string>
+    <string name="ext_local_show_all">Показать все (%1$d)</string>
+    <string name="ext_local_disks">Мониторинг дисков</string>
+    <string name="ext_local_disks_description">Три самых горячих диска, предупреждения о температуре, спящие диски и ошибки массива.</string>
+    <string name="ext_local_no_disks">Нет данных о дисках</string>
+    <string name="ext_local_sleeping">Спят · %1$d</string>
+    <string name="ext_local_disk_errors">С ошибками · %1$d</string>
+    <string name="ext_local_critical">Перегрев · %1$d</string>
+    <string name="ext_local_warnings">Высокая температура · %1$d</string>
+    <string name="ext_local_celsius">%1$d °C</string>
+    <string name="ext_local_history">История нагрузки</string>
+    <string name="ext_local_history_description">Графики загрузки ЦП, памяти и скорости сети за последние 15 минут, пока открыт «Обзор».</string>
+    <string name="ext_local_rx">Приём %1$s</string>
+    <string name="ext_local_tx">Передача %1$s</string>
+    <string name="ext_local_span">Записано %1$d:%2$02d</string>
+    <string name="ext_local_peak">Пик %1$s</string>
+    <string name="ext_local_compose">Docker Compose</string>
+    <string name="ext_local_compose_description">Контейнеры по проектам. Можно запустить или остановить несколько контейнеров после подтверждения.</string>
+    <string name="ext_local_running">Запущено · %1$d из %2$d</string>
+    <string name="ext_local_start_count">Запустить (%1$d)</string>
+    <string name="ext_local_stop_count">Остановить (%1$d)</string>
+    <string name="ext_local_confirm_start">Запустить или возобновить эти контейнеры (%1$d)? NOVA отправит команды в порядке списка без учёта зависимостей Compose.</string>
+    <string name="ext_local_confirm_stop">Остановить работающие контейнеры (%1$d)? Сервисы могут стать недоступны. NOVA отправит команды в порядке списка.</string>
+    <string name="ext_local_working">Выполняются команды для контейнеров (%1$d)…</string>
+    <string name="ext_local_cancel_remaining">Отменить оставшиеся команды</string>
+    <string name="ext_local_finished">Команды обработаны. Проверьте состояние контейнеров после обновления.</string>
+    <string name="ext_local_changed">Данные или права доступа изменились. Оставшиеся команды отменены. Проверьте состояние контейнеров.</string>
+    <string name="ext_local_failed">Не удалось выполнить команду. Предыдущие изменения могли вступить в силу. Оставшиеся команды отменены.</string>
+</resources>

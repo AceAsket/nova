@@ -98,6 +98,10 @@ import io.github.nofuturekid.nova.ui.screens.container.ContainerDetailSheet
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
 import io.github.nofuturekid.nova.ui.screens.notifications.NotificationsSheet
 import io.github.nofuturekid.nova.ui.screens.overview.OverviewTab
+import io.github.nofuturekid.nova.extensions.ExtensionHost
+import io.github.nofuturekid.nova.extensions.ExtensionData
+import io.github.nofuturekid.nova.extensions.ExtensionActions
+import io.github.nofuturekid.nova.data.model.Access
 import io.github.nofuturekid.nova.ui.screens.update.UpdateBanner
 import io.github.nofuturekid.nova.ui.screens.update.UpdateDialog
 import io.github.nofuturekid.nova.ui.screens.vms.VmDetailSheet
@@ -120,6 +124,7 @@ fun MainScreen(
     onOpenSettings: () -> Unit,
     onAddServer: () -> Unit,
     vm: MainViewModel = hiltViewModel(),
+    onOpenExtensions: () -> Unit = {},
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -170,6 +175,11 @@ fun MainScreen(
     // Capture a value, not the live UI state, in every action callback. A notification
     // can switch servers while a sheet or confirmation is still on screen.
     val serverId = ui.activeServer?.id
+    val extensionState = androidx.compose.runtime.key(serverId) {
+        serverId?.let { id ->
+            remember(id) { vm.extensionState(id) }.collectAsStateWithLifecycle(initialValue = null).value
+        }
+    }
     androidx.compose.runtime.DisposableEffect(vm, serverId) {
         onDispose { vm.setDockerSheetOpen(false) }
     }
@@ -185,6 +195,7 @@ fun MainScreen(
     // composition on every tab switch, and rememberSaveable keeps the text
     // through rotation and process restarts too.
     var dockerQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var dockerFavoritesOnly by androidx.compose.runtime.saveable.rememberSaveable(serverId) { mutableStateOf(false) }
     var openVm by remember(serverId) { mutableStateOf<Vm?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
     var alertTaps by remember { mutableIntStateOf(0) }
@@ -280,27 +291,60 @@ fun MainScreen(
         ) {
             AnimatedContent(targetState = tab, label = "tab") { current ->
                 when (current) {
-                    MainTab.Overview -> OverviewTab(
-                        infoState = infoState,
-                        metricsState = metricsState,
-                        arrayState = arrayState,
-                        dockerState = dockerState,
-                        vmsState = vmsState,
-                        server = ui.activeServer,
-                        onAddServer = onAddServer,
-                        networkThroughput = (networkState as? DomainState.Content)?.value,
-                        temperature = (temperatureState as? DomainState.Content)?.value,
-                        cpuWarnC = displayThresholds?.cpuWarnC,
-                        cpuCritC = displayThresholds?.cpuCritC,
-                        notifications = (notificationsState as? DomainState.Content)?.value,
-                        displayThresholds = displayThresholds,
-                        onOpenAttention = { target ->
-                            when (target) {
-                                AttentionTarget.Array -> vm.setSelectedTab(MainTab.Array)
-                                AttentionTarget.Notifications -> showNotifications = true
-                            }
-                        },
-                    )
+                    MainTab.Overview -> androidx.compose.runtime.key(serverId) {
+                        if (serverId != null && extensionState == null) {
+                            io.github.nofuturekid.nova.ui.screens.LoadingState()
+                        } else {
+                            OverviewTab(
+                                infoState = infoState,
+                                metricsState = metricsState,
+                                arrayState = arrayState,
+                                dockerState = dockerState,
+                                vmsState = vmsState,
+                                server = ui.activeServer,
+                                onAddServer = onAddServer,
+                                networkThroughput = (networkState as? DomainState.Content)?.value,
+                                temperature = (temperatureState as? DomainState.Content)?.value,
+                                cpuWarnC = displayThresholds?.cpuWarnC,
+                                cpuCritC = displayThresholds?.cpuCritC,
+                                notifications = (notificationsState as? DomainState.Content)?.value,
+                                displayThresholds = displayThresholds,
+                                layout = extensionState?.layout,
+                                extensions = if (extensionState != null && serverId != null) ExtensionHost(
+                                    extensionState,
+                                    ExtensionData(
+                                        serverId = serverId, isDemo = ui.activeServer?.isDemo == true,
+                                        info = (infoState as? DomainState.Content)?.value,
+                                        metrics = (metricsState as? DomainState.Content)?.value,
+                                        array = (arrayState as? DomainState.Content)?.value,
+                                        containers = (dockerState as? DomainState.Content)?.value,
+                                        vms = (vmsState as? DomainState.Content)?.value,
+                                        network = (networkState as? DomainState.Content)?.value,
+                                        temperature = (temperatureState as? DomainState.Content)?.value,
+                                        thresholds = displayThresholds,
+                                        notifications = (notificationsState as? DomainState.Content)?.value,
+                                        favorites = ui.dockerFavorites, stats = dockerLiveStats,
+                                        canControlDocker = capabilities.target?.serverId == serverId &&
+                                            dockerAccess == Access.Allowed,
+                                    ),
+                                    ExtensionActions(
+                                        openDocker = { vm.setSelectedTab(MainTab.Docker) },
+                                        openArray = { vm.setSelectedTab(MainTab.Array) },
+                                        openContainer = { setOpenContainer(it) },
+                                        openServers = onOpenServerList,
+                                    ),
+                                    onOpenExtensions,
+                                ) else null,
+                                onSaveLayout = { layout -> if (serverId != null) vm.setOverviewLayout(serverId, layout) },
+                                onOpenAttention = { target ->
+                                    when (target) {
+                                        AttentionTarget.Array -> vm.setSelectedTab(MainTab.Array)
+                                        AttentionTarget.Notifications -> showNotifications = true
+                                    }
+                                },
+                            )
+                        }
+                    }
                     MainTab.Array    -> ArrayTab(
                         state = arrayState,
                         view = ui.arrayView,
@@ -357,6 +401,10 @@ fun MainScreen(
                         view = ui.dockerView,
                         query = dockerQuery,
                         onQueryChange = { dockerQuery = it },
+                        favorites = ui.dockerFavorites,
+                        favoritesOnly = dockerFavoritesOnly,
+                        onFavoritesOnlyChange = { dockerFavoritesOnly = it },
+                        onToggleFavorite = { vm.toggleDockerFavorite(serverId, it) },
                         onAddServer = onAddServer,
                         stats = dockerLiveStats,
                         onOpenContainer = { setOpenContainer(it) },

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,11 @@ import io.github.nofuturekid.nova.data.alerts.ServerAlertState
 import io.github.nofuturekid.nova.data.alerts.normalizeAlertInterval
 import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.ConnectionMode
+import io.github.nofuturekid.nova.data.model.OverviewLayout
+import io.github.nofuturekid.nova.data.model.OverviewCard
+import io.github.nofuturekid.nova.extensions.CardManifest
+import io.github.nofuturekid.nova.extensions.MAX_INSTALLED
+import io.github.nofuturekid.nova.extensions.parseManifest
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.ui.theme.Density
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
@@ -31,6 +37,9 @@ import javax.inject.Singleton
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("unraid_prefs")
 
 private object Keys {
+    fun overviewLayout(serverId: String) = stringPreferencesKey("overview_layout_$serverId")
+    fun enabledExtensions(serverId: String) = stringSetPreferencesKey("enabled_extensions_$serverId")
+    fun importedCards(serverId: String) = stringSetPreferencesKey("imported_cards_$serverId")
     val Servers             = stringPreferencesKey("servers_json")
     val ActiveServer        = stringPreferencesKey("active_server_id")
     val ConnMode            = stringPreferencesKey("connection_mode")
@@ -50,6 +59,8 @@ private object Keys {
     val AlertsLevel           = stringPreferencesKey("alerts_level")
     val AlertsUnmeteredOnly   = booleanPreferencesKey("alerts_unmetered_only")
     val AppLock               = booleanPreferencesKey("app_lock")
+
+    fun dockerFavorites(serverId: String) = stringSetPreferencesKey("docker_favorites_$serverId")
 }
 
 /** Shared layout mode for the Docker / VMs / Array list views. Each
@@ -71,6 +82,12 @@ data class ServerSnapshot(
 
 /** Stored in place of a [ConnectionMode] name. */
 private const val AUTOMATIC = "Automatic"
+
+data class ExtensionPreferences(
+    val enabled: Set<String> = emptySet(),
+    val imported: List<CardManifest> = emptyList(),
+    val layout: String? = null,
+)
 
 @Singleton
 class SettingsStore internal constructor(private val ds: DataStore<Preferences>) {
@@ -166,6 +183,23 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     val vmsView: Flow<LayoutMode>    = layoutFlow(Keys.VmsView)
     val arrayView: Flow<LayoutMode>  = layoutFlow(Keys.ArrayView)
 
+    // Docker replaces the container ID on update. Names are unique within a server,
+    // and saved server IDs stay the same when switching between local and remote.
+    val dockerFavorites: Flow<Map<String, Set<String>>> = ds.data.map { prefs ->
+        decodeServers(prefs).associate { it.id to prefs[Keys.dockerFavorites(it.id)].orEmpty() }
+    }
+
+    suspend fun toggleDockerFavorite(serverId: String, name: String) {
+        ds.edit { prefs ->
+            // A tap queued before server removal must not recreate its preferences.
+            if (decodeServers(prefs).none { it.id == serverId }) return@edit
+            val key = Keys.dockerFavorites(serverId)
+            val current = prefs[key].orEmpty()
+            val next = if (name in current) current - name else current + name
+            if (next.isEmpty()) prefs.remove(key) else prefs[key] = next
+        }
+    }
+
     val settings: Flow<AppSettings> = ds.data.map { prefs ->
         AppSettings(
             accentHex = prefs[Keys.AccentHex] ?: 0xFF22D3A4,
@@ -183,7 +217,95 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     }
 
     suspend fun setServers(list: List<Server>) {
-        ds.edit { it[Keys.Servers] = json.encodeToString(list) }
+        ds.edit { prefs ->
+            val retained = list.mapTo(mutableSetOf()) { it.id }
+            decodeServers(prefs).forEach {
+                if (it.id !in retained) {
+                    prefs.remove(Keys.overviewLayout(it.id))
+                    prefs.remove(Keys.enabledExtensions(it.id))
+                    prefs.remove(Keys.importedCards(it.id))
+                    prefs.remove(Keys.dockerFavorites(it.id))
+                }
+            }
+            prefs[Keys.Servers] = json.encodeToString(list)
+        }
+    }
+
+    private fun imported(prefs: Preferences, serverId: String) =
+        prefs[Keys.importedCards(serverId)].orEmpty().mapNotNull { raw ->
+            runCatching { parseManifest(raw) }.getOrNull()
+        }.distinctBy { it.id }.sortedBy { it.id }
+
+    fun extensions(serverId: String): Flow<ExtensionPreferences> = ds.data.map { prefs ->
+        ExtensionPreferences(
+            prefs[Keys.enabledExtensions(serverId)].orEmpty(),
+            imported(prefs, serverId),
+            prefs[Keys.overviewLayout(serverId)],
+        )
+    }
+
+    fun overviewLayout(serverId: String): Flow<OverviewLayout> = extensions(serverId).map {
+        OverviewLayout.decode(it.layout, OverviewCard.entries + it.enabled.sorted().map(OverviewCard::extension))
+    }
+
+    suspend fun enableExtension(serverId: String, id: String, enabled: Boolean) {
+        ds.edit { prefs ->
+            if (decodeServers(prefs).none { it.id == serverId }) return@edit
+            if (id.startsWith("json.") && imported(prefs, serverId).none { it.key == id }) return@edit
+            val key = Keys.enabledExtensions(serverId)
+            val current = prefs[key].orEmpty()
+            val next = if (enabled) current + id else current - id
+            if (next.isEmpty()) prefs.remove(key) else prefs[key] = next
+            if (enabled) {
+                // Turning a previously hidden card back on makes it visible at its old position.
+                val layout = Keys.overviewLayout(serverId)
+                val cardId = OverviewCard.extension(id).id
+                prefs[layout]?.let { raw ->
+                    prefs[layout] = raw.split(',').joinToString(",") { if (it == "-$cardId") cardId else it }
+                }
+            }
+        }
+    }
+
+    /** A first install stays off until explicitly enabled. Replacements must be newer. */
+    suspend fun installExtension(serverId: String, manifest: CardManifest) {
+        val checked = parseManifest(json.encodeToString(manifest))
+        ds.edit { prefs ->
+            require(decodeServers(prefs).any { it.id == serverId })
+            val list = imported(prefs, serverId)
+            val existing = list.find { it.id == checked.id }
+            require(if (existing == null) list.size < MAX_INSTALLED else checked.revision > existing.revision)
+            prefs[Keys.importedCards(serverId)] = (list.filterNot { it.id == checked.id } + checked)
+                .mapTo(mutableSetOf()) { json.encodeToString(it) }
+            val key = Keys.enabledExtensions(serverId)
+            prefs[key] = prefs[key].orEmpty() - checked.key
+        }
+    }
+
+    suspend fun uninstallExtension(serverId: String, id: String) {
+        ds.edit { prefs ->
+            val list = imported(prefs, serverId)
+            if (list.none { it.key == id }) return@edit
+            val remaining = list.filterNot { it.key == id }.mapTo(mutableSetOf()) { json.encodeToString(it) }
+            val key = Keys.importedCards(serverId)
+            if (remaining.isEmpty()) prefs.remove(key) else prefs[key] = remaining
+            val enabled = Keys.enabledExtensions(serverId)
+            prefs[enabled] = prefs[enabled].orEmpty() - id
+            val layout = Keys.overviewLayout(serverId)
+            prefs[layout]?.let { raw ->
+                prefs[layout] = raw.split(',').filterNot { it.removePrefix("-") == OverviewCard.extension(id).id }
+                    .joinToString(",")
+            }
+        }
+    }
+
+    suspend fun setOverviewLayout(serverId: String, layout: OverviewLayout) {
+        ds.edit { prefs ->
+            if (decodeServers(prefs).none { it.id == serverId }) return@edit
+            val key = Keys.overviewLayout(serverId)
+            val encoded = layout.encodeKeepingDisabled(prefs[key])
+            if (encoded == OverviewLayout().encode()) prefs.remove(key) else prefs[key] = encoded
+        }
     }
 
     suspend fun setActiveServer(id: String?) {

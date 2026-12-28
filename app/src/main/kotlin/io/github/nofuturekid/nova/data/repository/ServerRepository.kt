@@ -1,6 +1,9 @@
 package io.github.nofuturekid.nova.data.repository
 
+import io.github.nofuturekid.nova.extensions.services.clearServiceConnections
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -124,10 +127,10 @@ class ServerRepository internal constructor(
         store.setActiveServer(DemoFixtures.SERVER_ID)
     }
 
-    suspend fun delete(id: String) {
+    suspend fun delete(id: String) = withContext(NonCancellable) {
         val current = store.servers.first().filter { it.id != id }
         store.setServers(current)
-        keys.remove(id)
+        clearServiceConnections(keys, id)
         store.clearPin(id)
         store.clearAlertState(id)
         if (store.activeServerId.first() == id) {

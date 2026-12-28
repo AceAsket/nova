@@ -1,0 +1,13 @@
+query GetExtensionUps {
+    upsDevices {
+        name
+        status
+        battery { chargeLevel estimatedRuntime }
+        power { loadPercentage }
+    }
+}
+
+# The allowed file and the bounded tail are fixed, never supplied by a user or imported card.
+query GetExtensionSyslog {
+    logFile(path: "syslog", lines: 200) { content }
+}

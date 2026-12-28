@@ -22,6 +22,9 @@ import io.github.nofuturekid.nova.data.model.Temperature
 import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.repository.DomainState
+import io.github.nofuturekid.nova.extensions.server.SystemLogLine
+import io.github.nofuturekid.nova.extensions.server.UpsReading
+import io.github.nofuturekid.nova.extensions.server.logTail
 import io.github.nofuturekid.nova.data.repository.ProbeOutcome
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.di.ApplicationScope
@@ -97,6 +100,26 @@ class DemoUnraid internal constructor(
     // ── Streams ──────────────────────────────────────────────────────
 
     fun infoStream(): Flow<DomainState<ServerInfo>> = flowOf(content(DemoFixtures.info))
+    internal fun upsStream(): Flow<DomainState<List<UpsReading>>> =
+        flowOf(content(listOf(UpsReading.from("APC Back-UPS 1500", "ONLINE", 98, 26, 2490))))
+
+    internal fun syslogOnce(): Flow<DomainState<List<SystemLogLine>>> = flowOf(
+        content(
+            logTail(
+                """
+                Jun 18 08:15:01 Tower kernel: md: recovery thread: check started
+                Jun 18 08:15:03 Tower emhttpd: spinning up /dev/sdc
+                Jun 18 08:15:05 Tower kernel: eth0: link up 2500 Mbps full duplex
+                Jun 18 08:16:22 Tower nginx: [error] upstream timed out
+                Jun 18 08:16:24 Tower dockerd: Container media-server started
+                Jun 18 08:17:30 Tower apcupsd: Warning: power failure
+                Jun 18 08:17:42 Tower apcupsd: Mains returned
+                Jun 18 08:21:02 Tower mover: finished
+                """.trimIndent(),
+            ),
+        ),
+    )
+
     fun displayStream(): Flow<DomainState<DisplayThresholds>> = flowOf(content(DemoFixtures.thresholds))
     fun metricsStream(): Flow<DomainState<LiveMetrics>> = ticking(DemoMetrics::live)
     fun networkThroughputStream(): Flow<DomainState<NetworkThroughput>> = ticking(DemoMetrics::network)

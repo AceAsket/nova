@@ -3,6 +3,7 @@ package io.github.nofuturekid.nova.ui.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Cancel
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Terminal
@@ -57,6 +59,8 @@ import androidx.compose.foundation.layout.size
  * for the cases we use here (1.8 stroke, rounded line caps).
  */
 object UC {
+    @Composable fun Star(filled: Boolean, size: Dp = 20.dp, tint: Color = Color.Unspecified) =
+        Ico(if (filled) Icons.Filled.Star else Icons.Outlined.StarBorder, size, tint)
     @Composable fun Server(   size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Dns,            size, tint)
     @Composable fun Dashboard(size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Dashboard,      size, tint)
     @Composable fun Disk(     size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Storage,        size, tint)

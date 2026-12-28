@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extensions_title">Расширения</string>
+    <string name="ext_manage_hint">Дополнительные карточки для этого сервера</string>
+    <string name="ext_nova_data">Данные NOVA</string>
+    <string name="ext_endpoint_data">Запросы по HTTPS вручную</string>
+    <string name="ext_json_version">JSON v%1$d · %2$s</string>
+    <string name="ext_enabled">%1$s · Включено %2$d из %3$d</string>
+    <string name="ext_hint">Карточки появятся в обзоре. Нажмите «Настроить обзор», чтобы переместить или скрыть их.</string>
+    <string name="ext_builtin">Встроенные</string>
+    <string name="ext_installed">Импортированные карточки</string>
+    <string name="ext_add">Добавить JSON-карточку</string>
+    <string name="ext_file">Из файла</string>
+    <string name="ext_link">По ссылке</string>
+    <string name="ext_sample">Пример</string>
+    <string name="ext_hidden">Скрыто в обзоре. Чтобы показать, выключите и снова включите.</string>
+    <string name="ext_data_url">Адрес данных JSON</string>
+    <string name="ext_manifest_url">Прямая ссылка на JSON-файл</string>
+    <string name="ext_url_hint">Только HTTPS. Без паролей, токенов, параметров и перенаправлений.</string>
+    <string name="ext_fetch">Получить данные</string>
+    <string name="ext_fetch_error">Не удалось прочитать ответ JSON. Проверьте адрес и подключение.</string>
+    <string name="ext_offline">В деморежиме сетевые запросы отключены.</string>
+    <string name="ext_preview">Предпросмотр</string>
+    <string name="ext_install">Установить</string>
+    <string name="ext_upgrade">Обновить</string>
+    <string name="ext_permission">Карточка только для чтения. Без скриптов и доступа к ключам API. Включите её после установки.</string>
+    <string name="ext_manual">Адрес данных вы укажете в обзоре. Каждый запрос запускается вручную.</string>
+    <string name="ext_invalid">Не удалось импортировать карточку. Проверьте источник, формат и размер файла (до 32 КиБ).</string>
+    <string name="ext_stale">Уже установлена эта или более новая версия.</string>
+    <string name="ext_limit">На одном сервере может быть до 16 импортированных карточек.</string>
+    <string name="ext_remove">Удалить «%1$s»</string>
+    <string name="ext_remove_body">Карточка и её позиция в обзоре будут удалены для этого сервера.</string>
+    <string name="ext_write_error">Не удалось сохранить изменения для этого сервера.</string>
+</resources>

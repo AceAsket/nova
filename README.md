@@ -46,6 +46,7 @@ It talks to your server through the official Unraid API (the Connect plugin's Gr
 
 ## What you can do
 
+- [**Extensions**](docs/extensions.md) — Choose optional cards for each server in Settings → Extensions. Try nine built-in modules or import a read-only JSON card. Start with **Try example** on the demo profile.
 - **Overview** — array capacity, CPU & memory live, container/VM counts, parity-check progress at a glance
 - **Array** — disk-by-disk status, temperatures, capacity, start/stop the array; user shares with the used and free space of their disks, and the parity history (date, duration, speed, result, errors)
 - **Docker** — every container with status; start / stop / restart / pause, jump straight to a container's Web UI, see which have image updates and update one — or all — in a tap
@@ -62,7 +63,7 @@ It talks to your server through the official Unraid API (the Connect plugin's Gr
 NOVA surfaces what Unraid's GraphQL API exposes today. A few things commonly asked for aren't there yet — most because the upstream API hasn't added them:
 
 - **Plugin updates** — NOVA shows installed plugins and the install-job history, but Unraid's API doesn't expose "update available" status the way it does for Docker containers. Tracking: [unraid/api#2012](https://github.com/unraid/api/issues/2012).
-- **SMB / NFS settings of shares**, **UPS**, **disk SMART**, **parity-check scheduling** — not yet surfaced.
+- **SMB / NFS settings of shares**, **disk SMART**, **parity-check scheduling** — not yet surfaced.
 
 If something on this list (or off it) matters to you, an issue or a 👍 on an existing one is the best signal.
 
@@ -203,6 +204,7 @@ Unraid® is a registered trademark of Lime Technology, Inc. NOVA is an independe
 ## Privacy & data handling
 
 - **Full policy:** <https://github.com/hellwand/nova/blob/main/docs/privacy/POLICY.md>
+- **Optional extensions** contact services you configure. Separate service credentials are encrypted locally. Imported JSON cards can read selected numeric values. They cannot run scripts or select a network address.
 - **Your API key stays on your device.** It's encrypted at rest using Android Keystore via Google's Tink library, and explicitly excluded from cloud backup / device-transfer.
 - **No analytics, no telemetry, no tracking services.** The app talks to your Unraid server's API; in the GitHub (`direct`) build it also asks GitHub's API for app updates (at app start, when the app returns from the background or you come back to the main screen from Settings or the server list, when you open Settings, or on "Check now"); and it loads container icons from the URLs your own server supplies (often GitHub or a CDN).
 - **Background checks only if you switch them on.** With "Alerts from your servers" on, NOVA asks your own servers, in the background and over verified https only, for their unread alerts and warnings and their array state, as often as you chose. Nothing else is contacted for it, and with the switch off nothing runs in the background. See [Alerts outside the app](#alerts-outside-the-app).
