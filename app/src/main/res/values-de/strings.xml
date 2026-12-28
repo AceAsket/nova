@@ -199,6 +199,11 @@
     <string name="disk_read_errors">Lesefehler auf einem Laufwerk</string>
     <string name="dismiss_update">Update ausblenden</string>
     <string name="docker">Docker</string>
+    <string name="docker_favorite_add">%1$s zu Favoriten hinzufügen</string>
+    <string name="docker_favorite_remove">%1$s aus Favoriten entfernen</string>
+    <string name="docker_favorites_empty">Noch keine Favoriten</string>
+    <string name="docker_favorites_hint">Schalte den Filter aus und tippe auf den Stern neben einem Container, um ihn hier hinzuzufügen.</string>
+    <string name="docker_favorites_only">Nur Favoriten (%1$d)</string>
     <string name="download">Herunterladen</string>
     <string name="edit_named">%1$s bearbeiten</string>
     <string name="edit_server">Server bearbeiten</string>

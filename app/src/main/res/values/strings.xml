@@ -200,6 +200,11 @@
     <string name="disk_read_errors">Disk read errors</string>
     <string name="dismiss_update">Dismiss update</string>
     <string name="docker">Docker</string>
+    <string name="docker_favorite_add">Add %1$s to favorites</string>
+    <string name="docker_favorite_remove">Remove %1$s from favorites</string>
+    <string name="docker_favorites_empty">No favorites yet</string>
+    <string name="docker_favorites_hint">Turn off the filter and tap the star next to a container to add it here.</string>
+    <string name="docker_favorites_only">Favorites only (%1$d)</string>
     <string name="download">Download</string>
     <string name="edit_named">Edit %1$s</string>
     <string name="edit_server">Edit server</string>

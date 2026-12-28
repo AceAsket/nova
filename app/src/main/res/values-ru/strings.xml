@@ -199,6 +199,11 @@
     <string name="disk_read_errors">Ошибки чтения диска</string>
     <string name="dismiss_update">Скрыть уведомление об обновлении</string>
     <string name="docker">Docker</string>
+    <string name="docker_favorite_add">Добавить %1$s в избранное</string>
+    <string name="docker_favorite_remove">Убрать %1$s из избранного</string>
+    <string name="docker_favorites_empty">В избранном пока пусто</string>
+    <string name="docker_favorites_hint">Отключите фильтр и нажмите на звёздочку рядом с контейнером, чтобы добавить его сюда.</string>
+    <string name="docker_favorites_only">Только избранное (%1$d)</string>
     <string name="download">Скачать</string>
     <string name="edit_named">Изменить %1$s</string>
     <string name="edit_server">Изменить сервер</string>
