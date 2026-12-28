@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Bundle
+import android.os.Looper
 import android.os.Parcel
 import android.os.SystemClock
 import android.provider.Settings
@@ -13,6 +14,7 @@ import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -32,22 +35,29 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.nofuturekid.nova.data.alerts.EXTRA_SERVER_ID
 import io.github.nofuturekid.nova.data.alerts.EXTRA_TARGET
 import io.github.nofuturekid.nova.data.alerts.StallWatch
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
+import io.github.nofuturekid.nova.data.local.ApiKeyStore
+import io.github.nofuturekid.nova.data.local.FakeAndroidKeyStore
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.lock.LOCK_AFTER_MS
 import io.github.nofuturekid.nova.data.lock.LockState
 import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.ui.lock.endsTheAttempt
+import io.github.nofuturekid.nova.ui.nav.ServerSheetViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -270,6 +280,63 @@ class MainActivityLockTest {
         compose.onAllNodes(hasText("Add server") and hasClickAction()).onFirst().performClick()
         until("a new form") { shows(fields) }
         compose.onAllNodes(hasText("Half-typed")).assertCountEquals(0)
+    }
+
+    /**
+     * WHY: the save can end after the app has left the screen. The form is then closed, but the lock still
+     * finds it in the composition. The next form must not take it for its own: it showed the first server
+     * under the second one's Edit, and Delete named the second and removed the first.
+     */
+    @Test fun aSaveThatEndsInTheBackgroundLeavesNothingToTheNextForm() {
+        FakeAndroidKeyStore.install()
+        val first = Server("lock-first", "Server A", "first.example", "https://first.example", "")
+        try {
+            store(lock = true, servers = listOf(first, other))
+            open(); unlock()
+            compose.onAllNodes(hasText("Server A") and hasClickAction()).onFirst().performClick()
+            until("the server list") { shows(hasContentDescription("Edit Server A")) }
+            compose.onNode(hasContentDescription("Edit Server A")).performClick()
+            val fields = hasSetTextAction() and hasAnyAncestor(isDialog())
+            until("the first form") { shows(fields and hasText("Server A")) }
+            compose.onAllNodes(fields).onFirst().performTextReplacement("Renamed")
+            compose.onAllNodes(fields).onLast().performTextReplacement("example")
+            compose.waitForIdle()
+
+            compose.mainClock.autoAdvance = false // no frame from here on: the app leaves with the form on screen
+            compose.onNode(hasText("Save") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+            leave()
+            val sheet = ViewModelProvider(activity)[ServerSheetViewModel::class.java]
+            untilWithoutAFrame { sheet.target.value == null }
+            idle(LOCK_AFTER_MS); app.restart()
+            assertOnlyTheLockScreen()
+            compose.mainClock.autoAdvance = true
+            app.resume()
+            until("NOVA asks") { question() != null }
+            answer(Activity.RESULT_OK)
+            until("the list with the new name") { shows(hasContentDescription("Edit Renamed")) }
+
+            compose.onNode(hasContentDescription("Edit Server B")).performClick()
+            until("the second form") { shows(hasText("Delete") and hasClickAction()) }
+            compose.waitForIdle()
+            compose.onAllNodes(fields).onFirst().assertTextContains("Server B")
+            compose.onNode(hasText("Delete") and hasClickAction()).performScrollTo().performClick()
+            until("the question") { shows(hasText("Delete Server B?")) }
+            compose.onAllNodes(hasText("Delete") and hasClickAction()).onLast().performClick()
+            until("the form is closed") { !shows(isDialog()) }
+            assertEquals(listOf("Renamed"), runBlocking { store.servers.first() }.map { it.name })
+        } finally {
+            runBlocking { ApiKeyStore(ctx).remove(first.id) }
+            FakeAndroidKeyStore.uninstall()
+        }
+    }
+
+    private fun untilWithoutAFrame(cond: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (!cond()) {
+            assertTrue("timed out", System.nanoTime() < end)
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
     }
 
     private fun alertOf(server: Server) = Intent(Intent.ACTION_MAIN)

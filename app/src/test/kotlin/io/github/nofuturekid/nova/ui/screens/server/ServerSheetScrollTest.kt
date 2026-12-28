@@ -47,6 +47,7 @@ import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
+import io.github.nofuturekid.nova.ui.nav.SheetTarget
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
@@ -103,11 +104,12 @@ class ServerSheetScrollTest {
             override fun build(baseUrl: String, apiKey: String, trust: TlsTrust) =
                 ApolloClient.Builder().serverUrl("$baseUrl/graphql").httpEngine(offline).build()
         }
+        val target = SheetTarget(tower)
         form = AddEditServerViewModel(servers, UnraidRepository(servers, factory))
         compose.setContent {
             UnraidTheme {
                 AddEditServerSheet(
-                    server = tower, onDismiss = { dismissed = true }, onSaved = { saved = true },
+                    target = target, onDismiss = { dismissed = true }, onSaved = { saved = true },
                     onDeleted = { deleted = true }, vm = form,
                 )
             }

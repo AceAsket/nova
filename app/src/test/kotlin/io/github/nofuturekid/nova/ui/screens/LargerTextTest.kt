@@ -38,6 +38,7 @@ import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
 import io.github.nofuturekid.nova.data.local.LayoutMode
+import io.github.nofuturekid.nova.ui.nav.SheetTarget
 import io.github.nofuturekid.nova.ui.screens.container.ContainerDetailSheet
 import io.github.nofuturekid.nova.ui.screens.docker.DockerTab
 import io.github.nofuturekid.nova.ui.screens.server.AddEditServerSheet
@@ -181,8 +182,9 @@ class LargerTextTest {
         )
         val form = AddEditServerViewModel(servers, UnraidRepository(servers, ApolloClientFactory()))
         val tower = Server("not-stored", "Tower", "tower.example", "https://tower.example", "")
+        val target = SheetTarget(tower)
         compose.setContent {
-            UnraidTheme { AddEditServerSheet(server = tower, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = form) }
+            UnraidTheme { AddEditServerSheet(target = target, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = form) }
         }
         val labels = listOf(R.string.delete, R.string.cancel, R.string.save).map { appResources.getString(it) }
         for (label in labels) {

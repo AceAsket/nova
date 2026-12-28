@@ -25,6 +25,7 @@ import io.github.nofuturekid.nova.data.local.ApiKeyStore
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
+import io.github.nofuturekid.nova.ui.nav.SheetTarget
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
@@ -56,6 +57,7 @@ class ApiKeyKeyboardTest {
         val servers = ServerRepository(
             store, ApiKeyStore(ctx), AlertScheduler(ctx, store, SettingsAlertStateStore(store), AlertNotifier(ctx)),
         )
+        val target = SheetTarget(null)
         form = AddEditServerViewModel(servers, UnraidRepository(servers, ApolloClientFactory()))
         compose.setContent {
             InterceptPlatformTextInput(
@@ -64,7 +66,7 @@ class ApiKeyKeyboardTest {
                     awaitCancellation()
                 },
             ) {
-                UnraidTheme { AddEditServerSheet(server = null, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = form) }
+                UnraidTheme { AddEditServerSheet(target = target, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = form) }
             }
         }
         compose.waitForIdle()

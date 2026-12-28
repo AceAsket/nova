@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -41,7 +39,7 @@ object Routes {
 fun AppNavGraph() {
     val navController = rememberNavController()
     // Not `remember`: the app lock takes this composition away, and an open form must be back after it.
-    var sheetServer by viewModel<ServerSheetViewModel>().target
+    val sheets = viewModel<ServerSheetViewModel>()
 
     val demo: DemoEntryViewModel = hiltViewModel()
 
@@ -59,14 +57,14 @@ fun AppNavGraph() {
             MainScreen(
                 onOpenServerList = { navController.navigate(Routes.ServerList) },
                 onOpenSettings = { navController.navigate(Routes.Settings) },
-                onAddServer = { sheetServer = SheetTarget.New },
+                onAddServer = { sheets.open(null) },
             )
         }
         composable(Routes.ServerList) {
             ServerListScreen(
                 onBack = { navController.popBackStack() },
-                onAdd = { sheetServer = SheetTarget.New },
-                onEdit = { sheetServer = SheetTarget.Edit(it) },
+                onAdd = { sheets.open(null) },
+                onEdit = { sheets.open(it) },
             )
         }
         composable(Routes.Settings) {
@@ -89,33 +87,22 @@ fun AppNavGraph() {
     }
     }
 
-    when (val target = sheetServer) {
-        SheetTarget.New -> AddEditServerSheet(
-            server = null,
-            onDismiss = { sheetServer = null },
-            onSaved = { sheetServer = null },
-            onDeleted = { sheetServer = null },
-        )
-        is SheetTarget.Edit -> if (target.server.isDemo) DemoServerSheet(
-            onDismiss = { sheetServer = null },
-            onRemoved = { sheetServer = null },
-            vm = demo,
-        ) else AddEditServerSheet(
-            server = target.server,
-            onDismiss = { sheetServer = null },
-            onSaved = { sheetServer = null },
-            onDeleted = { sheetServer = null },
-        )
-        null -> Unit
+    sheets.target.value?.let { target ->
+        val close = { sheets.close(target) }
+        if (target.server?.isDemo == true) DemoServerSheet(onDismiss = close, onRemoved = close, vm = demo)
+        else AddEditServerSheet(target = target, onDismiss = close, onSaved = close, onDeleted = close)
     }
 }
 
 /** Which server form is open. Outlives the composition, but not the process. */
 internal class ServerSheetViewModel : ViewModel() {
     val target = mutableStateOf<SheetTarget?>(null)
+
+    fun open(server: Server?) { target.value = SheetTarget(server) }
+
+    /** Closes [opened], but not a form that was opened after it: a save can end late. */
+    fun close(opened: SheetTarget) { if (target.value === opened) target.value = null }
 }
 
-internal sealed interface SheetTarget {
-    data object New : SheetTarget
-    data class Edit(val server: Server) : SheetTarget
-}
+/** One opening of the server form, for [server] or, when null, a new one. Not a data class: every opening is its own. */
+class SheetTarget(val server: Server?)

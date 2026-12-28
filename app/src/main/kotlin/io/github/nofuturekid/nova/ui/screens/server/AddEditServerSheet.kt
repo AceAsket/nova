@@ -34,7 +34,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,10 +67,10 @@ import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidButton
 import io.github.nofuturekid.nova.ui.components.UnraidField
 import io.github.nofuturekid.nova.ui.components.UnraidIconButton
+import io.github.nofuturekid.nova.ui.nav.SheetTarget
 import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidDims
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
-import java.util.UUID
 import javax.inject.Inject
 
 enum class TestState { Idle, Testing, Ok, Fail }
@@ -114,27 +113,30 @@ class AddEditServerViewModel @Inject constructor(
     private val _state = MutableStateFlow(AddEditUiState())
     val state: StateFlow<AddEditUiState> = _state.asStateFlow()
 
-    private var existingId: String = ""
+    /** The opening whose server the form shows and writes to; null once that is saved or deleted. */
+    private var opened: SheetTarget? = null
     private var loaded = AddEditUiState()
     private var loadJob: Job? = null
     private var localTestJob: Job? = null
     private var remoteTestJob: Job? = null
 
-    private var opening: String? = null
+    private val _writing = MutableStateFlow(false)
 
-    /** [load], but once per [opening] of the sheet. */
-    fun open(server: Server?, opening: String) {
-        if (opening == this.opening) return
-        this.opening = opening
-        load(server)
+    /** True while a save, delete or key reset runs. */
+    val writing: StateFlow<Boolean> = _writing.asStateFlow()
+
+    /** Fills the form, once per opening: the app lock brings the sheet back with what was typed. */
+    fun open(target: SheetTarget) {
+        if (target === opened) return
+        opened = target
+        load(target.server)
     }
 
-    fun load(server: Server?) {
+    private fun load(server: Server?) {
         // The same ViewModel serves successive sheet openings, even Add → Add.
         loadJob?.cancel()
         localTestJob?.cancel()
         remoteTestJob?.cancel()
-        existingId = server?.id ?: ""
         loaded = AddEditUiState()
         _state.value = loaded
         loadJob = viewModelScope.launch {
@@ -195,8 +197,7 @@ class AddEditServerViewModel @Inject constructor(
     /** Forget the captured certificate for this server (deliberate rotation).
      *  The next local connect re-runs first-use and re-prompts. */
     fun resetCertificate() {
-        val id = existingId
-        if (id.isBlank()) return
+        val id = opened?.server?.id ?: return
         // State first: a Save tapped before the store write finishes must not re-pin.
         _state.value = afterCertReset(_state.value.invalidateLocalTest())
         loaded = afterCertReset(loaded) // Stored at once, so it is not an unsaved change.
@@ -272,52 +273,69 @@ class AddEditServerViewModel @Inject constructor(
         _state.value = _state.value.copy(certDialogSha256 = null, certDialogPrevious = null)
     }
 
-    fun save(onDone: () -> Unit) {
-        val s = _state.value
-        if (s.name.isBlank()) return
-        _state.value = s.copy(saveError = null, keyStorageFailed = false)
-        viewModelScope.launch { trySave(s, onDone) }
+    /**
+     * Runs [block] for [target], unless the form shows another opening by now.
+     */
+    private fun write(target: SheetTarget, block: suspend () -> Unit) {
+        if (target !== opened) return
+        _writing.value = true
+        viewModelScope.launch { try { block() } finally { _writing.value = false } }
     }
 
-    private suspend fun trySave(s: AddEditUiState, onDone: () -> Unit) {
+    /** A failure is of no interest to a form that was opened in the meantime. */
+    private fun fail(target: SheetTarget, message: Int, keyStorage: Boolean = false) {
+        if (target !== opened) return
+        _state.value = _state.value.copy(saveError = appResources.getString(message), keyStorageFailed = keyStorage)
+    }
+
+    private fun done(target: SheetTarget, onDone: () -> Unit) {
+        // The buttons stay on the screen until the next frame; a tap there must find nothing to write to.
+        if (target === opened) opened = null
+        onDone()
+    }
+
+    fun save(target: SheetTarget, onDone: () -> Unit) {
+        val s = _state.value
+        if (s.name.isBlank()) return
+        write(target) {
+            _state.value = _state.value.copy(saveError = null, keyStorageFailed = false)
+            trySave(target, s, onDone)
+        }
+    }
+
+    private suspend fun trySave(target: SheetTarget, s: AddEditUiState, onDone: () -> Unit) {
         try {
-            persist(s)
+            persist(target, s)
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiKeyStore.KeyStorageException) {
-            _state.value = _state.value.copy(
-                saveError = appResources.getString(R.string.store_key_failed),
-                keyStorageFailed = true,
-            )
-            return
+            return fail(target, R.string.store_key_failed, keyStorage = true)
         } catch (_: Exception) {
-            _state.value = _state.value.copy(saveError = appResources.getString(R.string.save_server_failed))
-            return
+            return fail(target, R.string.save_server_failed)
         }
-        onDone()
+        done(target, onDone)
     }
 
     fun requestKeyReset() { _state.value = _state.value.copy(showKeyResetDialog = true) }
     fun dismissKeyReset() { _state.value = _state.value.copy(showKeyResetDialog = false) }
 
     /** Explicit user-confirmed recovery: wipe all stored keys, then retry the save once. */
-    fun confirmKeyReset(onDone: () -> Unit) {
+    fun confirmKeyReset(target: SheetTarget, onDone: () -> Unit) {
         val s = _state.value
-        _state.value = s.copy(showKeyResetDialog = false, saveError = null, keyStorageFailed = false)
-        viewModelScope.launch {
+        write(target) {
+            _state.value = s.copy(showKeyResetDialog = false, saveError = null, keyStorageFailed = false)
             try {
                 servers.resetKeyStorage()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.value = _state.value.copy(saveError = appResources.getString(R.string.reset_keys_failed))
-                return@launch
+                return@write fail(target, R.string.reset_keys_failed)
             }
-            trySave(s, onDone)
+            trySave(target, s, onDone)
         }
     }
 
-    private suspend fun persist(s: AddEditUiState) {
+    private suspend fun persist(target: SheetTarget, s: AddEditUiState) {
         val localUrl = EndpointUrl.compose(s.localHost, s.localSsl)
         val remoteUrl = EndpointUrl.compose(s.remoteHost, s.remoteSsl)
         val hostname = EndpointUrl.normalizeHost(s.localHost).ifBlank { EndpointUrl.normalizeHost(s.remoteHost) }
@@ -327,7 +345,7 @@ class AddEditServerViewModel @Inject constructor(
         // when trust is off.
         servers.upsert(
             Server(
-                id = existingId,
+                id = target.server?.id.orEmpty(),
                 name = s.name.trim(),
                 hostname = hostname,
                 localUrl = localUrl,
@@ -339,11 +357,11 @@ class AddEditServerViewModel @Inject constructor(
         )
     }
 
-    fun delete(onDone: () -> Unit) {
-        if (existingId.isBlank()) { onDone(); return }
-        viewModelScope.launch {
-            servers.delete(existingId)
-            onDone()
+    fun delete(target: SheetTarget, onDone: () -> Unit) {
+        val server = target.server ?: return
+        write(target) {
+            servers.delete(server.id)
+            done(target, onDone)
         }
     }
 
@@ -362,21 +380,17 @@ class AddEditServerViewModel @Inject constructor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditServerSheet(
-    server: Server?,
+    target: SheetTarget,
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
     onDeleted: () -> Unit,
     vm: AddEditServerViewModel = hiltViewModel(),
 ) {
     val res = LocalResources.current
-    // Keyed on Unit, not server?.id: the shared (NavGraph-scoped) ViewModel
-    // is reused across opens, and an Add sheet's key is always null, so
-    // keying on server?.id skips reload on Add→Edit→Add and leaks the prior
-    // session's state. The sheet leaves composition on dismiss, so a Unit key
-    // re-runs exactly once per open with the freshly-passed server.
-    // The app lock takes the sheet away and brings it back within one opening: what was typed stays.
-    val opening = rememberSaveable { UUID.randomUUID().toString() }
-    LaunchedEffect(Unit) { vm.open(server, opening) }
+    val server = target.server
+    // The ViewModel is shared by all openings, so it is told which one this is. The server and the identity
+    // of the opening are one object: an old identity cannot come with another server.
+    LaunchedEffect(target) { vm.open(target) }
     val state by vm.state.collectAsState()
     var askDelete by remember { mutableStateOf(false) }
     var askDiscard by remember { mutableStateOf(false) }
@@ -597,7 +611,7 @@ fun AddEditServerSheet(
                     (state.localHost.isNotBlank() || state.remoteHost.isNotBlank()) &&
                     state.apiKey.isNotBlank()
                 UnraidButton(
-                    onClick = { vm.save(onSaved) },
+                    onClick = { vm.save(target, onSaved) },
                     label = res.getString(R.string.save),
                     variant = BtnVariant.Filled,
                     enabled = canSave,
@@ -613,7 +627,7 @@ fun AddEditServerSheet(
                     confirmLabel = res.getString(R.string.delete),
                     tone = Tone.Danger,
                     icon = { UC.Trash(22.dp, t.danger) },
-                    onConfirm = { askDelete = false; vm.delete(onDeleted) },
+                    onConfirm = { askDelete = false; vm.delete(target, onDeleted) },
                 ) else null,
                 onDismiss = { askDelete = false },
             )
@@ -635,7 +649,7 @@ fun AddEditServerSheet(
                     body = res.getString(R.string.reset_keys_warning),
                     confirmLabel = res.getString(R.string.reset),
                     tone = Tone.Danger,
-                    onConfirm = { vm.confirmKeyReset(onSaved) },
+                    onConfirm = { vm.confirmKeyReset(target, onSaved) },
                 ) else null,
                 onDismiss = vm::dismissKeyReset,
             )

@@ -23,6 +23,7 @@ import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
+import io.github.nofuturekid.nova.ui.nav.SheetTarget
 import io.github.nofuturekid.nova.ui.screens.NoServerState
 import io.github.nofuturekid.nova.ui.screens.main.connectionLabel
 import io.github.nofuturekid.nova.ui.screens.overview.arrayFigures
@@ -57,10 +58,11 @@ class RussianResourcesTest {
         val settings = SettingsStore(context)
         val alerts = AlertScheduler(context, settings, SettingsAlertStateStore(settings), AlertNotifier(context))
         val servers = ServerRepository(settings, ApiKeyStore(context), alerts)
+        val target = SheetTarget(null)
         val vm = AddEditServerViewModel(servers, UnraidRepository(servers, ApolloClientFactory()))
         compose.setContent {
             UnraidTheme {
-                AddEditServerSheet(server = null, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = vm)
+                AddEditServerSheet(target = target, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = vm)
             }
         }
         compose.runOnIdle {

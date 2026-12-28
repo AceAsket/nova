@@ -19,6 +19,7 @@ import io.github.nofuturekid.nova.data.local.ApiKeyStore
 import io.github.nofuturekid.nova.data.local.SettingsStore
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
+import io.github.nofuturekid.nova.ui.nav.SheetTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -115,7 +116,7 @@ class ConnectionCheckTest {
         form.testRemote()
         runCurrent()
         assertEquals(2, started)
-        form.load(null)
+        form.open(SheetTarget(null))
         advanceUntilIdle()
         assertEquals(AddEditUiState(), form.state.value)
     }
