@@ -1,0 +1,11 @@
+// Build the fork's Store APK alongside upstream NOVA, without changing its namespace.
+// ./gradlew -I gradle/standalone.init.gradle :app:assembleStoreRelease
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.pluginManager.withPlugin('com.android.application') {
+            project.extensions.getByName('androidComponents').finalizeDsl { dsl ->
+                dsl.productFlavors.getByName('store').applicationIdSuffix = '.localized'
+            }
+        }
+    }
+}
