@@ -106,7 +106,7 @@ _Toolchain raised in the 0.1.28 cycle — see ADR-0023 (AGP-9) / ADR-0024
   (Android-Keystore-wrapped keyset; `security-crypto` removed, ADR-0024)
 - Coil **3.6.3** for AsyncImage
 - okhttp **5.5.1**, kotlinx.coroutines **1.11.0**, serialization **1.13.0**
-- Renovate (gradle + github-actions, monthly, no auto-merge; `renovate.json`); Dependabot only for security alerts and security updates (ADR-0025)
+- Renovate (gradle + github-actions, weekly, no auto-merge; `renovate.json` on top of the preset of [repo-standards](https://github.com/nofuturekid/repo-standards)); Dependabot only for security alerts and security updates (ADR-0025)
 - Distribution flavors `direct` (GitHub APK; update check enabled, updates are downloaded in the browser, ADR-0046) and `store` (the F-Droid build; updater disabled at runtime via `BuildConfig.HAS_UPDATER = false`) — ADR-0040
 - Tests: JUnit 4; Robolectric 4.17 + Roborazzi 1.78 only for the store screenshots (`-PnovaScreenshots`); Gradle wrapper pinned by `distributionSha256Sum`
 
