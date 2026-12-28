@@ -44,6 +44,10 @@ release version + date and opens a fresh `[Unreleased]`.
   and do not wake sleeping disks. A key with the VIEWER role can read both; if a
   permission is missing or the server is too old, only that section says so
   (#324).
+- **Scrolling no longer closes the server form** — dragging down to get back to
+  the top could close the form and throw away what you had typed. Dragging now
+  only scrolls. With unsaved changes, Close, Cancel, the back gesture and a tap
+  beside the form ask before they discard anything (#388).
 
 ## [0.1.49-beta3] - 2026-12-28
 

@@ -169,6 +169,9 @@
     <string name="description">Description</string>
     <string name="dhcp">DHCP</string>
     <string name="disabled">Disabled</string>
+    <string name="discard">Discard</string>
+    <string name="discard_body">What you changed has not been saved.</string>
+    <string name="discard_title">Discard changes?</string>
     <string name="disk_error">Disk error</string>
     <string name="disk_io">Disk I/O (total)</string>
     <string name="disk_read_errors">Disk read errors</string>

@@ -2,19 +2,26 @@ package io.github.nofuturekid.nova.ui.screens.server
 
 import android.content.Context
 import android.view.View
+import androidx.activity.ComponentDialog
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -42,6 +49,9 @@ import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -109,11 +119,19 @@ class ServerSheetScrollTest {
     }
 
     @After fun tearDown() {
-        runBlocking { servers.delete(tower.id) }
+        whileTheScreenRuns { servers.delete(tower.id) }
         FakeAndroidKeyStore.uninstall()
     }
 
     private fun until(what: () -> Boolean) = compose.waitUntil(10_000) { compose.waitForIdle(); what() }
+
+    // A store write that the form started may still need this thread. Blocking it here would hang the test run.
+    private fun whileTheScreenRuns(block: suspend () -> Unit) {
+        val job = CoroutineScope(Dispatchers.IO).async { block() }
+        until { job.isCompleted }
+        runBlocking { job.await() }
+    }
+
     private fun button(label: String) = compose.onNodeWithText(label)
 
     // The stored servers outlive a test class, so entries of other tests may be there too: look only at this one.
@@ -146,6 +164,95 @@ class ServerSheetScrollTest {
         button("Delete").assertIsDisplayed()
         swipeUntilShown("Edit server") { sheet.performTouchInput { swipeDown(centerY, centerY + 600f) } }
         assertFalse("the drag closed the sheet", dismissed)
+    }
+
+    private fun typeAndGoToTheButtons() {
+        compose.runOnIdle { form.setName("Renamed") }
+        button("Save").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun dragDown(fromPx: Float, distancePx: Float) {
+        compose.onNode(isDialog()).performTouchInput { swipeDown(fromPx, fromPx + distancePx, durationMillis = 250) }
+        compose.waitForIdle()
+    }
+
+    private fun assertStillEditing() {
+        assertFalse("the drag closed the form and lost the input", dismissed)
+        compose.onNodeWithText("Renamed").performScrollTo().assertIsDisplayed()
+    }
+
+    // WHY (#388): the way back to the top is longer than the form, so one stroke reaches the top and goes
+    // on. What is left of it must not move the sheet. Same distances as on the phone where it closed.
+    @Test fun oneLongStrokeFromTheButtonsBackToTheTopKeepsTheForm() {
+        typeAndGoToTheButtons()
+        dragDown(1300f, 700f)
+        dragDown(1300f, 700f)
+        assertStillEditing()
+    }
+
+    @Test fun aShortStrokeAtTheTopKeepsTheForm() {
+        compose.runOnIdle { form.setName("Renamed") }
+        button("Edit server").assertIsDisplayed()
+        dragDown(700f, 300f)
+        assertStillEditing()
+    }
+
+    @Test fun strokesWithTheKeyboardOpenKeepTheForm() {
+        val root = ShadowDialog.getShownDialogs().last().window!!.decorView
+        compose.runOnIdle { openKeyboard(root, 900) }
+        typeAndGoToTheButtons()
+        repeat(3) { dragDown(500f, 700f) }
+        button("Edit server").assertIsDisplayed()
+        dragDown(300f, 300f)
+        assertStillEditing()
+    }
+
+    private val waysToClose = mapOf<String, () -> Unit>(
+        "close button" to { compose.onNodeWithContentDescription("Close").performScrollTo().performClick() },
+        "Cancel" to { button("Cancel").performScrollTo().performClick() },
+        "back" to { compose.runOnIdle { (ShadowDialog.getShownDialogs().first() as ComponentDialog).onBackPressedDispatcher.onBackPressed() } },
+        // The tall form covers the area beside the sheet, so use its accessibility action.
+        "tap beside the sheet" to { compose.onNodeWithContentDescription("Close sheet").performSemanticsAction(SemanticsActions.OnClick) },
+    )
+
+    // WHY (#388): closing the form throws the input away, so it takes a second, deliberate step.
+    private fun closingAsksFirst(way: String) {
+        compose.runOnIdle { form.setName("Renamed") }
+        waysToClose.getValue(way)()
+        button("Discard changes?").assertIsDisplayed()
+        assertFalse("$way closed the form without asking", dismissed)
+        compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog() and hasAnyDescendant(hasText("Discard changes?")))).performClick()
+        button("Discard changes?").assertDoesNotExist()
+        assertStillEditing()
+        waysToClose.getValue(way)()
+        button("Discard").performClick()
+        until { dismissed }
+        assertEquals("nothing was saved", "Tower", storedName())
+    }
+
+    @Test fun theCloseButtonAsksBeforeDiscarding() = closingAsksFirst("close button")
+    @Test fun cancelAsksBeforeDiscarding() = closingAsksFirst("Cancel")
+    @Test fun backAsksBeforeDiscarding() = closingAsksFirst("back")
+    @Test fun aTapBesideTheSheetAsksBeforeDiscarding() = closingAsksFirst("tap beside the sheet")
+
+    private fun closesAtOnce(way: String) {
+        // A change that was taken back is no change.
+        compose.runOnIdle { form.setName("Renamed"); form.setName("Tower") }
+        waysToClose.getValue(way)()
+        until { dismissed }
+        button("Discard changes?").assertDoesNotExist()
+    }
+
+    @Test fun theCloseButtonClosesAnUnchangedFormAtOnce() = closesAtOnce("close button")
+    @Test fun cancelClosesAnUnchangedFormAtOnce() = closesAtOnce("Cancel")
+    @Test fun backClosesAnUnchangedFormAtOnce() = closesAtOnce("back")
+    @Test fun aTapBesideTheSheetClosesAnUnchangedFormAtOnce() = closesAtOnce("tap beside the sheet")
+
+    // WHY: "Reset certificate" is stored at once. Asking to discard it would promise something untrue.
+    @Test fun aCertificateResetIsNotAnUnsavedChange() {
+        compose.runOnIdle { form.resetCertificate() }
+        waysToClose.getValue("Cancel")()
+        until { dismissed }
     }
 
     private fun swipeUntilShown(label: String, swipe: () -> Unit) {

@@ -3,10 +3,10 @@ package io.github.nofuturekid.nova.ui.screens.server
 import androidx.compose.ui.platform.LocalResources
 import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.appResources
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -107,6 +112,7 @@ class AddEditServerViewModel @Inject constructor(
     val state: StateFlow<AddEditUiState> = _state.asStateFlow()
 
     private var existingId: String = ""
+    private var loaded = AddEditUiState()
     private var loadJob: Job? = null
     private var localTestJob: Job? = null
     private var remoteTestJob: Job? = null
@@ -117,14 +123,15 @@ class AddEditServerViewModel @Inject constructor(
         localTestJob?.cancel()
         remoteTestJob?.cancel()
         existingId = server?.id ?: ""
-        _state.value = AddEditUiState()
+        loaded = AddEditUiState()
+        _state.value = loaded
         loadJob = viewModelScope.launch {
             val local = EndpointUrl.parse(server?.localUrl.orEmpty(), defaultSsl = false)
             val remote = EndpointUrl.parse(server?.remoteUrl.orEmpty(), defaultSsl = true)
             val pin = server?.id?.let { servers.pinFor(it) }
             val key = server?.id?.let { servers.apiKeyFor(it) }.orEmpty()
             ensureActive()
-            _state.value = AddEditUiState(
+            loaded = AddEditUiState(
                 name = server?.name.orEmpty(),
                 localHost = local.host,
                 localSsl = local.ssl,
@@ -135,8 +142,17 @@ class AddEditServerViewModel @Inject constructor(
                 pendingLocalCertSha256 = pin,
                 apiKey = key,
             )
+            _state.value = loaded
         }
     }
+
+    /** What Save would store. */
+    private fun AddEditUiState.input() = listOf(
+        name, localHost, localSsl, remoteHost, remoteSsl, trustSelfSignedLocal, apiKey, pendingLocalCertSha256,
+    )
+
+    /** True when closing the form now would lose something the user entered or confirmed. */
+    fun hasUnsavedChanges(): Boolean = _state.value.input() != loaded.input()
 
     // Cancel the request itself so returning to the original URL after an
     // edit cannot revive its result or certificate prompt.
@@ -171,6 +187,7 @@ class AddEditServerViewModel @Inject constructor(
         if (id.isBlank()) return
         // State first: a Save tapped before the store write finishes must not re-pin.
         _state.value = afterCertReset(_state.value.invalidateLocalTest())
+        loaded = afterCertReset(loaded) // Stored at once, so it is not an unsaved change.
         viewModelScope.launch { servers.clearLocalCertPin(id) }
     }
 
@@ -347,7 +364,17 @@ fun AddEditServerSheet(
     // re-runs exactly once per open with the freshly-passed server.
     LaunchedEffect(Unit) { vm.load(server) }
     val state by vm.state.collectAsState()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var askDiscard by remember { mutableStateOf(false) }
+    val requestClose = { if (vm.hasUnsavedChanges()) askDiscard = true else onDismiss() }
+    // A tap beside the sheet asks here before it hides the sheet.
+    val mayChangeTo = remember(vm) {
+        { value: SheetValue ->
+            val ask = value == SheetValue.Hidden && vm.hasUnsavedChanges()
+            if (ask) askDiscard = true
+            !ask
+        }
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = mayChangeTo)
     val t = UnraidTheme.colors
 
     ModalBottomSheet(
@@ -355,7 +382,12 @@ fun AddEditServerSheet(
         sheetState = sheetState,
         containerColor = t.surface2,
         dragHandle = null,
+        // Dragging only scrolls the form: a sheet that follows the finger closes and loses the input (#388).
+        sheetGesturesEnabled = false,
+        // The sheet's own back handling hides it without asking.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
+        BackHandler(onBack = requestClose)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -364,15 +396,6 @@ fun AddEditServerSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
-            // drag handle
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .width(36.dp)
-                        .height(4.dp)
-                        .background(t.muted.copy(alpha = UnraidAlpha.grabber), RoundedCornerShape(2.dp)),
-                )
-            }
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -381,7 +404,7 @@ fun AddEditServerSheet(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = onDismiss, contentDescription = res.getString(R.string.close))
+                UnraidIconButton(icon = { UC.X(20.dp, t.text) }, onClick = requestClose, contentDescription = res.getString(R.string.close))
             }
             Spacer(Modifier.height(12.dp))
 
@@ -539,7 +562,7 @@ fun AddEditServerSheet(
                 }
                 Spacer(Modifier.weight(1f))
                 UnraidButton(
-                    onClick = onDismiss,
+                    onClick = requestClose,
                     label = res.getString(R.string.cancel),
                     variant = BtnVariant.Text,
                     tone = Tone.Neutral,
@@ -556,6 +579,17 @@ fun AddEditServerSheet(
                 )
             }
             Spacer(Modifier.height(24.dp))
+
+            ConfirmDialog(
+                request = if (askDiscard) ConfirmRequest(
+                    title = res.getString(R.string.discard_title),
+                    body = res.getString(R.string.discard_body),
+                    confirmLabel = res.getString(R.string.discard),
+                    tone = Tone.Danger,
+                    onConfirm = onDismiss,
+                ) else null,
+                onDismiss = { askDiscard = false },
+            )
 
             ConfirmDialog(
                 request = if (state.showKeyResetDialog) ConfirmRequest(

@@ -168,6 +168,9 @@
     <string name="description">Описание</string>
     <string name="dhcp">DHCP</string>
     <string name="disabled">Выключен</string>
+    <string name="discard">Не сохранять</string>
+    <string name="discard_body">Внесённые изменения не сохранены.</string>
+    <string name="discard_title">Закрыть без сохранения?</string>
     <string name="disk_error">Ошибка диска</string>
     <string name="disk_io">Всего прочитано и записано</string>
     <string name="disk_read_errors">Ошибки чтения диска</string>
