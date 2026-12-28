@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_local_favorites">Docker-Favoriten</string>
+    <string name="ext_local_favorites_description">Zeigt Status, Auslastung und Updates deiner Favoriten. Tippe auf einen Container, um ihn zu steuern.</string>
+    <string name="ext_local_star_hint">Markiere Container in Docker mit einem Stern, um sie hier zu sehen.</string>
+    <string name="ext_local_missing_favorites">Auf diesem Server wurden keine markierten Container gefunden.</string>
+</resources>

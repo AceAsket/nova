@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_local_favorites">Docker favorites</string>
+    <string name="ext_local_favorites_description">See starred containers, live usage and updates. Tap a container to open its controls.</string>
+    <string name="ext_local_star_hint">Mark containers with a star in Docker to see them here.</string>
+    <string name="ext_local_missing_favorites">No starred containers found on this server.</string>
+</resources>

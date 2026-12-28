@@ -83,6 +83,7 @@ data class MainUi(
     val arrayView: LayoutMode,
     /** Set when NOVA chose [connectionMode] (ADR-0053). */
     val auto: AutoStatus? = null,
+    val dockerFavorites: Set<String> = emptySet(),
 ) {
     private val displayedUrl = activeServer?.let {
         if (it.isDemo) DemoFixtures.BASE_URL else it.endpoint(connectionMode).url
@@ -188,9 +189,11 @@ class MainViewModel @Inject constructor(
         servers.connection,
         settings.settings,
         layoutModes,
-    ) { active, connection, s, layouts ->
+        settings.dockerFavorites,
+    ) { active, connection, s, layouts, favorites ->
         MainUi(
             active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto,
+            dockerFavorites = active?.let { favorites[it.id] }.orEmpty(),
         )
     }
         .stateIn(
@@ -513,6 +516,9 @@ class MainViewModel @Inject constructor(
     }
 
     fun setDockerView(view: LayoutMode) = viewModelScope.launch { settings.setDockerView(view) }
+    fun toggleDockerFavorite(serverId: String?, name: String) = viewModelScope.launch(actionExceptionHandler) {
+        if (serverId != null) settings.toggleDockerFavorite(serverId, name)
+    }
     fun setVmsView(view: LayoutMode)    = viewModelScope.launch { settings.setVmsView(view) }
     fun setArrayView(view: LayoutMode)  = viewModelScope.launch { settings.setArrayView(view) }
 

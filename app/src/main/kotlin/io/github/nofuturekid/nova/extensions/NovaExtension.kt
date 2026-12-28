@@ -13,6 +13,7 @@ import io.github.nofuturekid.nova.data.model.Notifications
 import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Temperature
 import io.github.nofuturekid.nova.data.model.Vm
+import io.github.nofuturekid.nova.data.repository.ErrorReason
 
 /** Compiled-in, reviewed implementations only. Imported cards use a separate data-only renderer. */
 interface NovaExtension {
@@ -33,6 +34,7 @@ data class ExtensionData(
     val metrics: LiveMetrics? = null,
     val array: ArrayInfo? = null,
     val containers: List<Container>? = null,
+    val dockerFailure: ErrorReason? = null,
     val vms: List<Vm>? = null,
     val network: NetworkThroughput? = null,
     val temperature: Temperature? = null,

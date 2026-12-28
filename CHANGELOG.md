@@ -18,6 +18,7 @@ release version + date and opens a fresh `[Unreleased]`.
 ### Added
 
 - Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top.
+- **Docker favorites** — Star and filter containers per server. Add the optional favorites card under Settings → Extensions.
 
 ## [0.1.49] - 2026-12-28
 

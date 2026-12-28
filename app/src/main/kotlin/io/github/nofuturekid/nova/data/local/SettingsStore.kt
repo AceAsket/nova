@@ -56,6 +56,7 @@ private object Keys {
     val AlertsUnmeteredOnly   = booleanPreferencesKey("alerts_unmetered_only")
     val AppLock               = booleanPreferencesKey("app_lock")
 
+    fun dockerFavorites(serverId: String) = stringSetPreferencesKey("docker_favorites_$serverId")
 }
 
 /** Shared layout mode for the Docker / VMs / Array list views. Each
@@ -177,6 +178,23 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     val vmsView: Flow<LayoutMode>    = layoutFlow(Keys.VmsView)
     val arrayView: Flow<LayoutMode>  = layoutFlow(Keys.ArrayView)
 
+    // Docker replaces the container ID on update. Names are unique within a server,
+    // and saved server IDs stay the same when switching between local and remote.
+    val dockerFavorites: Flow<Map<String, Set<String>>> = ds.data.map { prefs ->
+        decodeServers(prefs).associate { it.id to prefs[Keys.dockerFavorites(it.id)].orEmpty() }
+    }
+
+    suspend fun toggleDockerFavorite(serverId: String, name: String) {
+        ds.edit { prefs ->
+            // A tap queued before server removal must not recreate its preferences.
+            if (decodeServers(prefs).none { it.id == serverId }) return@edit
+            val key = Keys.dockerFavorites(serverId)
+            val current = prefs[key].orEmpty()
+            val next = if (name in current) current - name else current + name
+            if (next.isEmpty()) prefs.remove(key) else prefs[key] = next
+        }
+    }
+
     val settings: Flow<AppSettings> = ds.data.map { prefs ->
         AppSettings(
             accentHex = prefs[Keys.AccentHex] ?: 0xFF22D3A4,
@@ -200,6 +218,7 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
                 if (it.id !in retained) {
                     prefs.remove(Keys.overviewLayout(it.id))
                     prefs.remove(Keys.enabledExtensions(it.id))
+                    prefs.remove(Keys.dockerFavorites(it.id))
                 }
             }
             prefs[Keys.Servers] = json.encodeToString(list)

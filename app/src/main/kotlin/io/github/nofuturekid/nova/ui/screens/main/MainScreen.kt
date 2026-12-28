@@ -195,6 +195,7 @@ fun MainScreen(
     // composition on every tab switch, and rememberSaveable keeps the text
     // through rotation and process restarts too.
     var dockerQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var dockerFavoritesOnly by androidx.compose.runtime.saveable.rememberSaveable(serverId) { mutableStateOf(false) }
     var openVm by remember(serverId) { mutableStateOf<Vm?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
     var alertTaps by remember { mutableIntStateOf(0) }
@@ -317,12 +318,13 @@ fun MainScreen(
                                         metrics = (metricsState as? DomainState.Content)?.value,
                                         array = (arrayState as? DomainState.Content)?.value,
                                         containers = (dockerState as? DomainState.Content)?.value,
+                                        dockerFailure = (dockerState as? DomainState.Error)?.reason,
                                         vms = (vmsState as? DomainState.Content)?.value,
                                         network = (networkState as? DomainState.Content)?.value,
                                         temperature = (temperatureState as? DomainState.Content)?.value,
                                         thresholds = displayThresholds,
                                         notifications = (notificationsState as? DomainState.Content)?.value,
-                                        stats = dockerLiveStats,
+                                        favorites = ui.dockerFavorites, stats = dockerLiveStats,
                                         dockerAccess = if (capabilities.target?.serverId == serverId) dockerAccess else Access.Unknown,
                                     ),
                                     ExtensionActions(
@@ -399,6 +401,10 @@ fun MainScreen(
                         view = ui.dockerView,
                         query = dockerQuery,
                         onQueryChange = { dockerQuery = it },
+                        favorites = ui.dockerFavorites,
+                        favoritesOnly = dockerFavoritesOnly,
+                        onFavoritesOnlyChange = { dockerFavoritesOnly = it },
+                        onToggleFavorite = { vm.toggleDockerFavorite(serverId, it) },
                         onAddServer = onAddServer,
                         stats = dockerLiveStats,
                         onOpenContainer = { setOpenContainer(it) },
