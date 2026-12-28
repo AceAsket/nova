@@ -83,8 +83,9 @@ else
   green_pr_run "$SHA"
 fi
 
-# (d) The tree CI built must equal the tagged commit's tree (holds under strict
-# branch protection; an up-to-date PR head has the tree of its merged commit).
+# (d) The tree CI built must equal the tagged commit's tree. On the direct path
+# the run is on the tagged commit itself (fast-forward landing); on the
+# squash-era path an up-to-date PR head has the tree of its squash commit.
 RUN_TREE=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$RUN_HEAD_SHA" --jq '.tree.sha')
 TAG_TREE=$(git rev-parse "$SHA^{tree}")
 [ "$RUN_TREE" = "$TAG_TREE" ] \
