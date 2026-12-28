@@ -20,6 +20,7 @@ import io.github.nofuturekid.nova.data.alerts.AlertSettings
 import io.github.nofuturekid.nova.data.alerts.DEFAULT_ALERT_LEVEL
 import io.github.nofuturekid.nova.data.alerts.ServerAlertState
 import io.github.nofuturekid.nova.data.alerts.normalizeAlertInterval
+import io.github.nofuturekid.nova.data.connection.normalizeWakeMac
 import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Server
@@ -50,6 +51,7 @@ private object Keys {
     val AlertsLevel           = stringPreferencesKey("alerts_level")
     val AlertsUnmeteredOnly   = booleanPreferencesKey("alerts_unmetered_only")
     val AppLock               = booleanPreferencesKey("app_lock")
+    fun wakeMac(serverId: String) = stringPreferencesKey("wake_mac_$serverId")
 }
 
 /** Shared layout mode for the Docker / VMs / Array list views. Each
@@ -182,8 +184,31 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
         )
     }
 
+    internal val wakeAddresses: Flow<Map<String, String>> = ds.data.map { prefs ->
+        decodeServers(prefs).filterNot { it.isDemo }.mapNotNull { server ->
+            prefs[Keys.wakeMac(server.id)]?.let { server.id to it }
+        }.toMap()
+    }
+
+    internal suspend fun setWakeAddress(serverId: String, input: String?): Boolean {
+        val mac = if (input == null) null else normalizeWakeMac(input) ?: return false
+        var saved = false
+        ds.edit { prefs ->
+            if (decodeServers(prefs).none { it.id == serverId && !it.isDemo }) return@edit
+            val key = Keys.wakeMac(serverId)
+            if (mac == null) prefs.remove(key) else prefs[key] = mac
+            saved = true
+        }
+        return saved
+    }
+
     suspend fun setServers(list: List<Server>) {
-        ds.edit { it[Keys.Servers] = json.encodeToString(list) }
+        ds.edit { prefs ->
+            // Drop MACs atomically with the server, including removal of the last entry.
+            val remaining = list.filterNot { it.isDemo }.map { it.id }.toSet()
+            decodeServers(prefs).filterNot { it.id in remaining }.forEach { prefs.remove(Keys.wakeMac(it.id)) }
+            prefs[Keys.Servers] = json.encodeToString(list)
+        }
     }
 
     suspend fun setActiveServer(id: String?) {

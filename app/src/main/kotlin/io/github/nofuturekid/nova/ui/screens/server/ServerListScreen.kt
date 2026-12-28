@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import io.github.nofuturekid.nova.data.connection.WakeOnLan
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.endpoint
@@ -60,18 +61,24 @@ data class ServerListUi(
     val servers: List<Server>,
     val activeId: String?,
     val mode: ConnectionMode = ConnectionMode.Local,
+    val wakeAddresses: Map<String, String> = emptyMap(),
 )
 
 @HiltViewModel
 class ServerListViewModel @Inject constructor(
     private val repo: ServerRepository,
+    private val wake: WakeOnLan,
 ) : ViewModel() {
 
-    val state: StateFlow<ServerListUi> = combine(repo.servers, repo.activeServer, repo.connectionMode) { all, active, mode ->
-        ServerListUi(all, active?.id, mode)
+    val state: StateFlow<ServerListUi> = combine(
+        repo.servers, repo.activeServer, repo.connectionMode, wake.addresses,
+    ) { all, active, mode, addresses ->
+        ServerListUi(all, active?.id, mode, addresses)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ServerListUi(emptyList(), null))
 
     fun pick(id: String) = viewModelScope.launch { repo.setActive(id) }
+    internal suspend fun saveWakeAddress(id: String, mac: String?) = wake.save(id, mac)
+    internal suspend fun sendWakePacket(id: String, mac: String) = wake.send(id, mac)
 }
 
 @Composable
@@ -155,6 +162,14 @@ fun ServerListScreen(
                                 color = t.muted,
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                             )
+                            if (!s.isDemo) {
+                                WakeAction(
+                                    serverName = s.name,
+                                    address = ui.wakeAddresses[s.id],
+                                    onSave = { vm.saveWakeAddress(s.id, it) },
+                                    onSend = { vm.sendWakePacket(s.id, it) },
+                                )
+                            }
                         }
                         UnraidIconButton(
                             icon = { if (s.isDemo) UC.Trash(16.dp, t.muted) else UC.Edit(16.dp, t.muted) },
