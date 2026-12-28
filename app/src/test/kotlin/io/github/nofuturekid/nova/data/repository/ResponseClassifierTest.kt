@@ -8,7 +8,6 @@ import io.github.nofuturekid.nova.data.api.CertificateChangedException
 import io.github.nofuturekid.nova.data.api.CertificateUntrustedException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -189,7 +188,7 @@ class ResponseClassifierTest {
 
     // WHY: a redirect is what Unraid sends to an http request when SSL is Yes or Strict (nginx `return 302`).
     // The user must be told where it points, as the address to enter; the message names the target and
-    // the advice, and stays out of the "Offline" class of failures.
+    // the advice.
     @Test fun redirect_namesTheTargetAndTheAdvice() {
         val err = redirect(302, "https://192-168-1-100.abc123.myunraid.net:8443/graphql?x=1").toQueryError("Network error")
         assertEquals(ErrorReason.Redirected, err.reason)
@@ -198,7 +197,6 @@ class ResponseClassifierTest {
             err.message,
         )
         assertEquals("the raw text stays behind Show details", "HTTP error 302", err.detail)
-        assertFalse("a redirect must not turn the pill to Offline", err.reason.isConnectionProblem)
     }
 
     // WHY: only the origin is shown. A path says nothing the user can act on, a query can carry tokens, and a

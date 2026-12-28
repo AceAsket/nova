@@ -2,6 +2,9 @@ package io.github.nofuturekid.nova.ui.screens.overview
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,6 +22,9 @@ import io.github.nofuturekid.nova.extensions.ExtensionEntry
 import io.github.nofuturekid.nova.extensions.ExtensionHost
 import io.github.nofuturekid.nova.extensions.ExtensionState
 import io.github.nofuturekid.nova.extensions.NovaExtension
+import io.github.nofuturekid.nova.data.model.Temperature
+import io.github.nofuturekid.nova.data.model.TemperatureStatus
+import io.github.nofuturekid.nova.data.model.TemperatureUnit
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import org.junit.Assert.assertEquals
@@ -124,6 +130,20 @@ class OverviewFailureTest {
         assertFalse(rule.exists("Can't reach the server"))
     }
 
+    // WHY (#396): "46°C" here and "47 °C" elsewhere; one form, with a space that never breaks the line.
+    @Test fun temperaturesAreWrittenWithASpace() {
+        show {
+            OverviewTab(
+                infoState = DomainState.Content(DemoFixtures.info), metricsState = DomainState.Loading,
+                arrayState = DomainState.Loading, dockerState = DomainState.Loading, vmsState = DomainState.Loading,
+                server = null, onAddServer = {},
+                temperature = Temperature(true, 46.0, 38.0, TemperatureUnit.Celsius, TemperatureStatus.Normal),
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("46\u00A0°C"))
+        rule.onNodeWithText("CPU 46\u00A0°C  ·  System 38\u00A0°C").assertExists()
+    }
+
     // WHY: #217. Docker and VMs switched off, the server answers and the array has a problem: the
     // user must still see "Needs attention". A stopped array is the problem here.
     @Test fun dockerAndVmsOff_keepsTheNeedsAttentionCard() {
@@ -162,7 +182,10 @@ class OverviewFailureTest {
         ErrorReason.entries.forEach { reason ->
             assertEquals(
                 reason.toString(),
-                reason in setOf(ErrorReason.Unreachable, ErrorReason.HttpError, ErrorReason.Unreadable, ErrorReason.KeyRejected),
+                reason in setOf(
+                    ErrorReason.Unreachable, ErrorReason.CertificateUnconfirmed, ErrorReason.HttpError,
+                    ErrorReason.Unreadable, ErrorReason.Redirected, ErrorReason.KeyRejected,
+                ),
                 isOffline(DomainState.Content(1), error(reason)),
             )
         }

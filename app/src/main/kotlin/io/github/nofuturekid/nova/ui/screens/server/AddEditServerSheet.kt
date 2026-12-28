@@ -226,7 +226,15 @@ class AddEditServerViewModel @Inject constructor(
                 is TestOutcome.Ok -> _state.value = _state.value.copy(
                     localTest = TestState.Ok, localTestTitle = { out.title }, localTestMsg = { out.detail },
                 )
-                is TestOutcome.Failed -> _state.value = _state.value.copy(localTest = TestState.Fail, localTestMsg = { out.message })
+                is TestOutcome.Failed -> _state.value = _state.value.copy(
+                    localTest = TestState.Fail,
+                    // Without the switch a self-signed certificate is simply refused: name the switch (#395).
+                    localTestMsg = if (out.certificateRefused && !s.trustSelfSignedLocal) {
+                        { appResources.getString(R.string.certificate_refused_local, appResources.getString(R.string.trust_self_signed)) }
+                    } else {
+                        { out.message }
+                    },
+                )
                 is TestOutcome.CertUntrusted -> _state.value = _state.value.copy(
                     localTest = TestState.Idle, certDialogSha256 = out.sha256, certDialogPrevious = null,
                 )

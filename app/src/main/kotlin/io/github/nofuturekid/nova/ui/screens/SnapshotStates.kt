@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +74,8 @@ data class ErrorTexts(val title: String, val body: String)
  * [subject] is null where a screen has none (generic wording).
  */
 fun errorTexts(reason: ErrorReason, subject: ErrorSubject?, message: String): ErrorTexts = when (reason) {
-    ErrorReason.Unreachable -> ErrorTexts(appResources.getString(R.string.error_unreachable), message)
+    ErrorReason.Unreachable, ErrorReason.CertificateUnconfirmed ->
+        ErrorTexts(appResources.getString(R.string.error_unreachable), message)
     // [message] names the status code and what it means (#393).
     ErrorReason.HttpError -> ErrorTexts(appResources.getString(R.string.error_http), message)
     ErrorReason.Unreadable -> ErrorTexts(appResources.getString(R.string.error_answer), message)
@@ -109,6 +111,9 @@ fun errorTexts(reason: ErrorReason, subject: ErrorSubject?, message: String): Er
     ErrorReason.ServerError -> ErrorTexts(if (subject == null) appResources.getString(R.string.error_load_generic)
             else appResources.getString(R.string.error_load, appResources.getString(subject.noun)), message)
 }
+
+/** Asks for the certificate question again; null where no screen can show it. */
+val LocalReviewCertificate = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 fun ErrorState(
@@ -164,6 +169,16 @@ fun ErrorState(
                     textAlign = TextAlign.Center,
                 )
             }
+        }
+        val review = LocalReviewCertificate.current
+        if (reason == ErrorReason.CertificateUnconfirmed && review != null) {
+            Spacer(Modifier.height(16.dp))
+            UnraidButton(
+                onClick = review,
+                label = res.getString(R.string.review_certificate),
+                variant = BtnVariant.Tonal,
+                tone = Tone.Accent,
+            )
         }
         if (onRetry != null) {
             Spacer(Modifier.height(16.dp))

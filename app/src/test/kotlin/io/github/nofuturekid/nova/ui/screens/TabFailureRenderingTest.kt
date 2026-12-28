@@ -87,6 +87,7 @@ class TabFailureRenderingTest {
     @Test fun eachReason_rendersItsTitle() {
         val titles = mapOf(
             ErrorReason.Unreachable to "Can't reach the server",
+            ErrorReason.CertificateUnconfirmed to "Can't reach the server",
             ErrorReason.HttpError to "The server answered with an error",
             ErrorReason.Unreadable to "The server sent an invalid answer",
             ErrorReason.KeyRejected to "The server didn't accept the API key",

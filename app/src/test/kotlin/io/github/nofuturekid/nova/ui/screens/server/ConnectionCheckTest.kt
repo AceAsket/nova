@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.http.HttpRequest
 import com.apollographql.apollo.api.http.HttpResponse
+import com.apollographql.apollo.exception.ApolloNetworkException
 import com.apollographql.apollo.network.http.HttpEngine
 import io.github.nofuturekid.nova.data.alerts.AlertNotifier
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
@@ -38,6 +39,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
 
 /** Drive the real form and probe with delayed HTTP replies on the same virtual clock. */
 @RunWith(AndroidJUnit4::class)
@@ -48,7 +51,17 @@ class ConnectionCheckTest {
 
     private var started = 0
 
-    private fun withForm(check: TestScope.(AddEditServerViewModel) -> Unit) = runTest {
+    private val unconfirmed = { IOException("First server", CertificateUntrustedException("AA:BB")) }
+
+    /** What Android's own certificate check throws. */
+    private val refused = {
+        ApolloNetworkException("x", platformCause = SSLHandshakeException("x").apply { initCause(CertificateException()) })
+    }
+
+    private fun withForm(
+        failure: () -> Exception = unconfirmed,
+        check: TestScope.(AddEditServerViewModel) -> Unit,
+    ) = runTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val store = SettingsStore(ctx)
         val alerts = AlertScheduler(ctx, store, SettingsAlertStateStore(store), AlertNotifier(ctx))
@@ -58,7 +71,7 @@ class ConnectionCheckTest {
             override suspend fun execute(request: HttpRequest): HttpResponse {
                 started++
                 delay(100)
-                throw IOException("First server", CertificateUntrustedException("AA:BB"))
+                throw failure()
             }
             override fun close() {}
         }
@@ -81,6 +94,25 @@ class ConnectionCheckTest {
             client.close()
             Dispatchers.resetMain()
         }
+    }
+
+    // WHY (#395): at the local address with the switch off, the refusal has to name the switch; a remote
+    // address has no such switch, so its text stays.
+    @Test fun refusedSelfSignedCertificate_namesTheSwitch_forTheLocalAddressOnly() = withForm(refused) { form ->
+        form.setTrustSelfSigned(false)
+        form.testLocal()
+        form.testRemote()
+        advanceUntilIdle()
+        assertEquals(
+            "This device does not trust the server's certificate, or it was issued for another address. " +
+                "If the certificate is self-signed, switch on \"Trust self-signed certificate\" and test again.",
+            form.state.value.localTestMsg?.invoke(),
+        )
+        assertEquals(
+            "This device does not trust the server's certificate, or it was issued for another address. " +
+                "A self-signed certificate works only for the local address.",
+            form.state.value.remoteTestMsg?.invoke(),
+        )
     }
 
     @Test fun changingRemoteTwice_discardsOldReply_butKeepsLocalCheck() = withForm { form ->

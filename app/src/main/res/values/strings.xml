@@ -103,6 +103,7 @@
     <string name="cert_untrusted">Certificate not trusted — confirm it to connect</string>
     <string name="certificate_changed">Certificate changed</string>
     <string name="certificate_refused">This device does not trust the server\'s certificate, or it was issued for another address. A self-signed certificate works only for the local address.</string>
+    <string name="certificate_refused_local">This device does not trust the server\'s certificate, or it was issued for another address. If the certificate is self-signed, switch on \"%1$s\" and test again.</string>
     <string name="changed_warning">The certificate changed. Only trust this if you changed it yourself.</string>
     <string name="channel_alerts">Server alerts</string>
     <string name="channel_alerts_description">Critical problems on your servers</string>
@@ -129,6 +130,7 @@
     <string name="clear_search">Clear search</string>
     <string name="cli">CLI</string>
     <string name="close">Close</string>
+    <string name="close_sheet">Close sheet</string>
     <string name="collapsed">Collapsed</string>
     <string name="compact">Compact</string>
     <string name="compose">Compose</string>
@@ -268,6 +270,7 @@
     <string name="installed_version">Installed version</string>
     <string name="interface_connected">CONNECTED</string>
     <string name="interface_disconnected">DISCONNECTED</string>
+    <string name="interface_unknown">UNKNOWN</string>
     <string name="interface_down">DOWN</string>
     <string name="interface_up">UP</string>
     <string name="interfaces">Interfaces</string>
@@ -321,6 +324,8 @@
     <string name="mode_offline">%1$s · Offline</string>
     <string name="mode_rejected">%1$s · Key rejected</string>
     <string name="mode_offline_short">Offline</string>
+    <string name="mode_redirect">%1$s · Redirect</string>
+    <string name="mode_redirect_short">Redirect</string>
     <string name="mode_rejected_short">Key rejected</string>
     <string name="mode_system">System</string>
     <string name="model">Model</string>
@@ -448,6 +453,7 @@
     <string name="resume">Resume</string>
     <string name="resume_named">Resume %1$s</string>
     <string name="retry">Try again</string>
+    <string name="review_certificate">Review certificate</string>
     <string name="running_count_label">running</string>
     <string name="save">Save</string>
     <string name="save_server_failed">Couldn\'t save the server. Please try again.</string>

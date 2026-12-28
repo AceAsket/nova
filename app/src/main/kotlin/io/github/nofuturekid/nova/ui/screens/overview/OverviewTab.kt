@@ -580,11 +580,12 @@ private fun StatCard(
     }
 }
 
+// With the space in front, one that never breaks the line: "46 °C", as everywhere else.
 private fun unitSymbol(unit: TemperatureUnit): String = when (unit) {
-    TemperatureUnit.Celsius    -> "°C"
-    TemperatureUnit.Fahrenheit -> "°F"
-    TemperatureUnit.Kelvin     -> "K"
-    TemperatureUnit.Rankine    -> "°R"
+    TemperatureUnit.Celsius    -> "\u00A0°C"
+    TemperatureUnit.Fahrenheit -> "\u00A0°F"
+    TemperatureUnit.Kelvin     -> "\u00A0K"
+    TemperatureUnit.Rankine    -> "\u00A0°R"
     TemperatureUnit.Unknown    -> ""
 }
 

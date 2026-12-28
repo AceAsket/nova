@@ -386,6 +386,8 @@ class MainViewModel @Inject constructor(
 
     fun dismissCertPrompt() = unraid.dismissCertPrompt()
 
+    fun reviewCertificate() = unraid.reviewCertificate()
+
     init {
         // Alerts outside the app (ADR-0048): repair a cancelled schedule. With alerts off this only
         // reads one setting; WorkManager is not touched.

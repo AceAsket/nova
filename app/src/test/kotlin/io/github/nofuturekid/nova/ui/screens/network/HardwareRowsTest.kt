@@ -19,6 +19,12 @@ class HardwareRowsTest {
         vendor = vendor, model = model, speed = speed, virtual = virtual,
     )
 
+    // WHY (#396): "UNKNOWN" stood untranslated beside the translated "active".
+    @Test @org.robolectric.annotation.Config(qualifiers = "de-rDE")
+    fun anUnknownState_isTranslated() {
+        assertEquals("UNBEKANNT", interfaceStateLabel("UNKNOWN"))
+    }
+
     @Test fun nothing_known_hides_the_section() {
         assertTrue(hardwareRows(iface()).isEmpty())
     }

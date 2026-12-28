@@ -147,7 +147,7 @@ class KeyedClientRedirectTest {
     }
 
     // WHY: a redirect that is not followed is the answer the tab gets; it must reach the user as its own
-    // reason that names the target. It is no outage: the pill must not say Offline (isConnectionProblem).
+    // reason that names the target. It is no outage: the pill says so in its own words, not Offline (ConnectionLabelTest).
     @Test fun a_redirect_reaches_the_user_as_its_own_reason_with_the_target() {
         val elsewhere = peer(200)
         val redirecting = peer(302, location = "${elsewhere.url}/graphql")
@@ -156,7 +156,6 @@ class KeyedClientRedirectTest {
 
         assertEquals(ErrorReason.Redirected, error.reason)
         assertTrue(error.message, error.message.contains("The server redirects to ${elsewhere.url}."))
-        assertFalse(error.reason.isConnectionProblem)
     }
 
     // WHY: nothing may change for the many servers that do not redirect.

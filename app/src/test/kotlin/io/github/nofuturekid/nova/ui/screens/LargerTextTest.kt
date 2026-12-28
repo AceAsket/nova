@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -34,6 +35,11 @@ import io.github.nofuturekid.nova.data.model.ContainerUpdateStatus
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.VmState
+import io.github.nofuturekid.nova.data.lock.AppLock
+import io.github.nofuturekid.nova.ui.screens.settings.AppLockSection
+import io.github.nofuturekid.nova.ui.screens.settings.AppLockViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ServerRepository
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
@@ -57,6 +63,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.nofuturekid.nova.ui.lock.LocalAuthenticate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
@@ -143,6 +151,18 @@ class LargerTextTest {
 
     /** A number and its unit stay on one line. */
     private fun String.unbroken() = replace('_', '\u00A0')
+
+    // WHY (#396): the German explanation of the app lock ran right up to its switch.
+    @Test @Config(qualifiers = GERMAN) fun theAppLockTextKeepsAwayFromItsSwitch() {
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<Context>())
+        val lock = AppLockViewModel(AppLock(store, CoroutineScope(Dispatchers.Unconfined)) { 0L })
+        compose.setContent {
+            UnraidTheme { CompositionLocalProvider(LocalAuthenticate provides { _, _ -> }) { AppLockSection(lock) } }
+        }
+        val text = compose.onNodeWithText(appResources.getString(R.string.app_lock_detail), useUnmergedTree = true).getBoundsInRoot()
+        val toggle = compose.onNode(isToggleable()).getBoundsInRoot()
+        assertTrue("the text ends at ${text.right}, the switch starts at ${toggle.left}", toggle.left - text.right >= 8.dp)
+    }
 
     // WHY: the name of a passed-through graphics card is as long as an image name and squeezed its label the same way.
     @Test @Config(qualifiers = RUSSIAN) fun aLongGraphicsCardNameLeavesItsRussianLabelReadable() = assertGraphicsCardIsReadable()

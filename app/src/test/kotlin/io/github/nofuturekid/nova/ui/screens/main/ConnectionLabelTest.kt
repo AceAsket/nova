@@ -43,10 +43,9 @@ class ConnectionLabelTest {
     }
 
     // WHY: the same holds when nothing else has loaded yet, and for every reason that is not about the connection.
-    // A redirect is one of them: the server answered, so "Offline" would send the user to the network.
     @Test fun failuresThatAreNotTheConnection_leaveThePillAlone() {
         listOf(
-            ErrorReason.Forbidden, ErrorReason.ApiTooOld, ErrorReason.ServiceOff, ErrorReason.Redirected, ErrorReason.ServerError,
+            ErrorReason.Forbidden, ErrorReason.ApiTooOld, ErrorReason.ServiceOff, ErrorReason.ServerError,
         ).forEach {
             assertEquals("$it", "Local", connectionLabel(DomainState.Error("x", reason = it), ConnectionMode.Local))
         }
@@ -74,6 +73,14 @@ class ConnectionLabelTest {
         val overview = firstErrorOrAny(DomainState.Content(Unit), DomainState.Error("x", reason = ErrorReason.Unreadable))
         assertEquals("Local · Invalid answer", connectionLabel(overview, ConnectionMode.Local))
         assertEquals("Remote · Invalid answer", connectionLabel(overview, ConnectionMode.Remote))
+    }
+
+    // WHY (#396): a redirect loads nothing, so the pill must not look healthy; the server answered, so not "Offline".
+    @Test fun redirect_isNotHealthy_andNotCalledOffline() {
+        val redirected = DomainState.Error("The server redirects", reason = ErrorReason.Redirected)
+        val overview = firstErrorOrAny(DomainState.Content(Unit), redirected)
+        assertEquals("Local · Redirect", connectionLabel(overview, ConnectionMode.Local))
+        assertEquals("Remote · Redirect", connectionLabel(overview, ConnectionMode.Remote))
     }
 
     // WHY: a refused key is a different fix from an outage (edit the key, not the network); the pill says which.

@@ -102,6 +102,7 @@
     <string name="cert_untrusted">Zertifikat nicht vertrauenswürdig. Bestätige es, um die Verbindung herzustellen.</string>
     <string name="certificate_changed">Zertifikat geändert</string>
     <string name="certificate_refused">Dieses Gerät vertraut dem Zertifikat des Servers nicht, oder es wurde für eine andere Adresse ausgestellt. Ein selbstsigniertes Zertifikat funktioniert nur für die lokale Adresse.</string>
+    <string name="certificate_refused_local">Dieses Gerät vertraut dem Zertifikat des Servers nicht, oder es wurde für eine andere Adresse ausgestellt. Ist das Zertifikat selbstsigniert, aktiviere „%1$s“ und teste erneut.</string>
     <string name="changed_warning">Das Zertifikat hat sich geändert. Vertraue ihm nur, wenn du es selbst geändert hast.</string>
     <string name="channel_alerts">Serveralarme</string>
     <string name="channel_alerts_description">Kritische Probleme auf deinen Servern</string>
@@ -128,6 +129,7 @@
     <string name="clear_search">Suche löschen</string>
     <string name="cli">CLI</string>
     <string name="close">Schließen</string>
+    <string name="close_sheet">Ansicht schließen</string>
     <string name="collapsed">Eingeklappt</string>
     <string name="compact">Kompakt</string>
     <string name="compose">Compose</string>
@@ -267,6 +269,7 @@
     <string name="installed_version">Installierte Version</string>
     <string name="interface_connected">VERBUNDEN</string>
     <string name="interface_disconnected">GETRENNT</string>
+    <string name="interface_unknown">UNBEKANNT</string>
     <string name="interface_down">INAKTIV</string>
     <string name="interface_up">AKTIV</string>
     <string name="interfaces">Schnittstellen</string>
@@ -320,6 +323,8 @@
     <string name="mode_offline">%1$s · Offline</string>
     <string name="mode_rejected">%1$s · Key abgelehnt</string>
     <string name="mode_offline_short">Offline</string>
+    <string name="mode_redirect">%1$s · Weiterleitung</string>
+    <string name="mode_redirect_short">Weiterleitung</string>
     <string name="mode_rejected_short">Key abgelehnt</string>
     <string name="mode_system">System</string>
     <string name="model">Modell</string>
@@ -447,6 +452,7 @@
     <string name="resume">Fortsetzen</string>
     <string name="resume_named">%1$s fortsetzen</string>
     <string name="retry">Erneut versuchen</string>
+    <string name="review_certificate">Zertifikat prüfen</string>
     <string name="running_count_label">aktiv</string>
     <string name="save">Speichern</string>
     <string name="save_server_failed">Der Server konnte nicht gespeichert werden. Versuche es noch einmal.</string>

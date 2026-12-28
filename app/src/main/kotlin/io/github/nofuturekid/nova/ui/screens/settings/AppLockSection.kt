@@ -58,7 +58,7 @@ fun AppLockSection(vm: AppLockViewModel = hiltViewModel()) {
     SectionLabel(res.getString(R.string.security))
     UnraidCard(padding = UnraidTheme.tokens.pad) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(res.getString(R.string.app_lock), color = t.text, style = MaterialTheme.typography.labelLarge)
                     Text(res.getString(R.string.app_lock_detail), color = t.muted, style = MaterialTheme.typography.bodySmall)

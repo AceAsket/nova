@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -88,6 +89,8 @@ import io.github.nofuturekid.nova.ui.components.BtnVariant
 import io.github.nofuturekid.nova.ui.components.ConfirmDialog
 import io.github.nofuturekid.nova.ui.components.ConfirmRequest
 import io.github.nofuturekid.nova.ui.components.Pill
+import io.github.nofuturekid.nova.ui.screens.LocalReviewCertificate
+import io.github.nofuturekid.nova.data.model.EndpointUrl
 import io.github.nofuturekid.nova.ui.components.Tone
 import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidButton
@@ -117,7 +120,6 @@ enum class MainTab(val id: String, val label: Int) {
     Vms("vms", R.string.vms),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     onOpenServerList: () -> Unit,
@@ -125,6 +127,21 @@ fun MainScreen(
     onAddServer: () -> Unit,
     vm: MainViewModel = hiltViewModel(),
     onOpenExtensions: () -> Unit = {},
+) {
+    // What the error screen of any tab calls to see the certificate question again (#395).
+    CompositionLocalProvider(LocalReviewCertificate provides { vm.reviewCertificate() }) {
+        MainContent(onOpenServerList, onOpenSettings, onAddServer, vm, onOpenExtensions)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainContent(
+    onOpenServerList: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onAddServer: () -> Unit,
+    vm: MainViewModel,
+    onOpenExtensions: () -> Unit,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -713,7 +730,7 @@ private fun DomainState<*>.isConnectionError(): Boolean =
  * stays visible ("Local · Offline"): a bare "Offline" hid which address
  * was failing (#217). With two addresses the pill is also a switch. A
  * rejected key says so ("Local · Key rejected"), and so does a server that
- * answers with an HTTP error or with something unreadable (#393); any other failure of one
+ * answers with an HTTP error, something unreadable (#393) or a redirect (#396); any other failure of one
  * domain leaves the pill alone, because the server itself answered.
  */
 
@@ -722,7 +739,9 @@ internal fun connectionLabel(state: DomainState<*>, connection: ConnectionMode):
     return when (state) {
         is DomainState.NoServer -> appResources.getString(R.string.no_server)
         is DomainState.Error -> when (state.reason) {
-            ErrorReason.Unreachable -> appResources.getString(R.string.mode_offline, mode)
+            ErrorReason.Unreachable, ErrorReason.CertificateUnconfirmed ->
+                appResources.getString(R.string.mode_offline, mode)
+            ErrorReason.Redirected -> appResources.getString(R.string.mode_redirect, mode)
             ErrorReason.HttpError -> appResources.getString(R.string.mode_http, mode)
             ErrorReason.Unreadable -> appResources.getString(R.string.mode_answer, mode)
             ErrorReason.KeyRejected -> appResources.getString(R.string.mode_rejected, mode)
@@ -735,7 +754,8 @@ internal fun connectionLabel(state: DomainState<*>, connection: ConnectionMode):
 /** [connectionLabel] without the mode, for a top bar too narrow for both; null when there is nothing to leave out. */
 private fun shortConnectionLabel(state: DomainState<*>): String? =
     when ((state as? DomainState.Error)?.reason) {
-        ErrorReason.Unreachable -> appResources.getString(R.string.mode_offline_short)
+        ErrorReason.Unreachable, ErrorReason.CertificateUnconfirmed -> appResources.getString(R.string.mode_offline_short)
+        ErrorReason.Redirected -> appResources.getString(R.string.mode_redirect_short)
         ErrorReason.HttpError -> appResources.getString(R.string.mode_http_short)
         ErrorReason.Unreadable -> appResources.getString(R.string.mode_answer_short)
         ErrorReason.KeyRejected -> appResources.getString(R.string.mode_rejected_short)
@@ -838,7 +858,8 @@ internal fun TopBar(
                     }
                     if (server != null) {
                         Text(
-                            text = server.hostname,
+                            // The address in use, as in the server list (ADR-0053); the demo has none.
+                            text = EndpointUrl.normalizeHost(endpoint?.url.orEmpty()).ifEmpty { server.hostname },
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             color = t.muted,

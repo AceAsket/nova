@@ -848,6 +848,9 @@ class UnraidRepository @Inject constructor(
     /** Pull-to-refresh: every domain stream refetches when this fires. */
     private val refreshNudge = Nudge()
 
+    /** The user asks to see the certificate question again: the streams it ended start over. */
+    private val certificateNudge = Nudge()
+
     fun notificationsStream(intervalMs: Long = POLL_NOTIFICATIONS_MS): Flow<DomainState<Notifications>> =
         domainStream(intervalMs, notificationsNudge) { client, baseUrl ->
             fetch(client, GetNotificationListQuery()) { data -> data.toNotifications() }.withBaseUrl(baseUrl)
@@ -905,21 +908,29 @@ class UnraidRepository @Inject constructor(
                 }
                 val url = active.endpoint.url
                 val client = buildClient(active)
-                try {
-                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) {
-                        if (active.automatic) automaticFetch { fetch(client, url) } else fetch(client, url)
-                    }
-                } catch (e: Throwable) {
-                    val issue = e.certIssue()
-                    if (issue != null) {
+                while (true) {
+                    // Read before fetching, so a request made while the fetch runs is not lost.
+                    val asked = certificateNudge.count.value
+                    try {
+                        pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) {
+                            if (active.automatic) automaticFetch { fetch(client, url) } else fetch(client, url)
+                        }
+                    } catch (e: Throwable) {
+                        val issue = e.certIssue() ?: throw e
                         _certPrompt.value = when (issue) {
                             is CertIssue.Untrusted -> CertPrompt(active.server.id, active.server.name, issue.sha256, null)
                             is CertIssue.Changed -> CertPrompt(active.server.id, active.server.name, issue.presented, issue.pinned)
                         }
-                        emit(DomainState.Error(appResources.getString(R.string.cert_untrusted)))
-                    } else {
-                        throw e
+                        emit(
+                            DomainState.Error(
+                                appResources.getString(R.string.cert_untrusted),
+                                reason = ErrorReason.CertificateUnconfirmed,
+                            ),
+                        )
                     }
+                    // The stream rests until the user asks for the question again. The new attempt
+                    // makes the same certificate check; only the confirmation in the dialog trusts it.
+                    certificateNudge.count.first { it != asked }
                 }
             }.map { it.ofServer(active) }
         }
@@ -1364,11 +1375,13 @@ class UnraidRepository @Inject constructor(
 
     /**
      * Dismiss the certificate prompt without trusting. The affected server's
-     * streams stay in their error state (they already ended) and do NOT restart
-     * until the active server or connection mode changes again (e.g. the user
-     * toggles Local/Remote or re-selects the server). This is the intended
-     * "not now" behaviour — only trusting the cert (which writes a pin and thus
-     * re-emits activeWithKey) resumes polling.
+     * streams stay in their error state and ask the server nothing until the
+     * active server or connection mode changes, or the user asks to see the
+     * question again ([reviewCertificate]). Only trusting the cert (which writes
+     * a pin and thus re-emits activeWithKey) resumes polling.
      */
     fun dismissCertPrompt() { _certPrompt.value = null }
+
+    /** Asks the server again, which raises the question again. Trusts nothing. */
+    fun reviewCertificate() { certificateNudge.fire() }
 }

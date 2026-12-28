@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -54,6 +55,17 @@ import org.robolectric.annotation.Config
 class GermanResourcesTest {
     @get:Rule val stallWatch = StallWatch()
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    // WHY (#396): the library's German says "Tabelle schließen" (close table) for a bottom sheet. The app
+    // overrides the library's string by its name, which a library update could rename.
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun closingASheetIsNotCalledClosingATable() {
+        compose.setContent {
+            UnraidTheme { androidx.compose.material3.ModalBottomSheet(onDismissRequest = {}) { androidx.compose.material3.Text("x") } }
+        }
+        compose.onNodeWithContentDescription("Ansicht schließen").assertExists()
+        compose.onNodeWithContentDescription("Tabelle schließen").assertDoesNotExist()
+    }
 
     @Test fun firstLaunchUsesGerman() {
         compose.setContent { UnraidTheme { NoServerState(onAdd = {}) } }

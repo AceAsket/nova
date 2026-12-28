@@ -62,6 +62,12 @@ enum class ErrorReason {
     Unreachable,
 
     /**
+     * A self-signed certificate at the local address waits for the user's confirmation, or has
+     * changed (ADR-0041). The screen offers to ask again (#395).
+     */
+    CertificateUnconfirmed,
+
+    /**
      * The server, or a proxy in front of it, answered with an HTTP error status instead of GraphQL
      * (#393). Not "Offline", but nothing can be loaded; the message names the status.
      */
@@ -88,7 +94,7 @@ enum class ErrorReason {
     /**
      * The server answered with a redirect (3xx). The app does not follow it, because the API key
      * would go with it (ADR-0051); the message names where it points so the user can enter that
-     * address. The server is reachable, so this is not a [isConnectionProblem].
+     * address. The server answered, but nothing can be loaded from this address (#396).
      */
     Redirected,
 
@@ -97,5 +103,7 @@ enum class ErrorReason {
     ;
 
     /** True when the server itself cannot be used: the top bar shows it, other reasons leave the pill alone. */
-    val isConnectionProblem: Boolean get() = this == Unreachable || this == HttpError || this == Unreadable || this == KeyRejected
+    val isConnectionProblem: Boolean
+        get() = this == Unreachable || this == CertificateUnconfirmed || this == HttpError ||
+            this == Unreadable || this == Redirected || this == KeyRejected
 }

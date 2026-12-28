@@ -48,6 +48,13 @@ class ConnectionPillTest {
         rule.onNodeWithText("Remote").assertHasClickAction()
     }
 
+    // WHY (#396): the top bar showed the local address while NOVA talked to the remote one.
+    @Test fun theAddressUnderTheNameIsTheOneInUse() {
+        show(tower, ConnectionMode.Remote)
+        rule.onNodeWithText("tower.example").assertExists()
+        rule.onNodeWithText("tower").assertDoesNotExist()
+    }
+
     @Test fun demoKeepsItsOwnMarker() {
         show(DemoFixtures.server, ConnectionMode.Remote)
         rule.onNodeWithText("Demo").assertHasNoClickAction()

@@ -23,6 +23,21 @@ release version + date and opens a fresh `[Unreleased]`.
 - **JSON cards** — Preview and install read-only cards from a file or a direct HTTPS link, then enable them per server under Settings → Extensions.
 - **UPS and system log** — Enable UPS readings and a searchable 200-line syslog snapshot in Settings → Extensions. Unreliable readings are marked unavailable.
 
+### Fixed
+
+- **Self-signed certificate at the local address** — if "Trust self-signed
+  certificate" is off, **Test** now says to switch it on (#395).
+- **After Cancel on "Trust this certificate?"** — the screen now has a button,
+  "Review certificate", that asks again. Nothing is trusted without your
+  confirmation (#395).
+- With the remote address in use, the top bar now shows that address, not the
+  local one (#396).
+- A server that redirects no longer shows a green status (#396).
+- Smaller things: the network interface state "UNKNOWN" is translated, the app
+  lock's text keeps away from its switch at larger text, temperatures are
+  written "46 °C" everywhere, and screen readers no longer call closing a sheet
+  in German "close table" (#396).
+
 ## [0.1.49] - 2026-12-28
 
 NOVA can now tell you about problems while it is closed, protect itself with your fingerprint or PIN, and choose between the local and the remote address of your server. It speaks German and Russian, shows your shares and the parity history, says why something could not be loaded, and has a demo mode to try it without a server. Alerts, the app lock and, if you already use NOVA, the automatic address are off until you switch them on.

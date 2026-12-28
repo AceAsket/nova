@@ -134,14 +134,7 @@ private fun InterfaceRow(iface: NetworkInterface) {
             )
             if (iface.isPrimary) Pill(res.getString(R.string.primary), tone = Tone.Accent)
             iface.status?.takeIf { it.isNotBlank() }?.let { s ->
-                val status = when (s.lowercase()) {
-                    "up" -> res.getString(R.string.interface_up)
-                    "down" -> res.getString(R.string.interface_down)
-                    "connected" -> res.getString(R.string.interface_connected)
-                    "disconnected" -> res.getString(R.string.interface_disconnected)
-                    else -> s.uppercase()
-                }
-                Pill(status, tone = s.statusTone())
+                Pill(interfaceStateLabel(s), tone = s.statusTone())
             }
             ExpandIndicator(expanded = expanded)
         }
@@ -184,6 +177,16 @@ private fun InterfaceRow(iface: NetworkInterface) {
             }
         }
     }
+}
+
+/** The translated name of an interface state; a state NOVA does not know is shown as the server sends it. */
+internal fun interfaceStateLabel(state: String): String = when (state.lowercase()) {
+    "up" -> appResources.getString(R.string.interface_up)
+    "down" -> appResources.getString(R.string.interface_down)
+    "connected" -> appResources.getString(R.string.interface_connected)
+    "disconnected" -> appResources.getString(R.string.interface_disconnected)
+    "unknown" -> appResources.getString(R.string.interface_unknown)
+    else -> state.uppercase()
 }
 
 /**

@@ -397,8 +397,12 @@ sealed interface TestOutcome {
             }
     }
     /** [message] is worded each time it is read, so the form can show it again after a language change. */
-    class Failed(private val words: () -> String) : TestOutcome {
-        constructor(message: String) : this({ message })
+    class Failed(
+        /** The certificate check refused the server; the form can name a way out for a local address (#395). */
+        val certificateRefused: Boolean = false,
+        private val words: () -> String,
+    ) : TestOutcome {
+        constructor(message: String) : this(words = { message })
 
         val message: String get() = words()
         override fun equals(other: Any?) = other is Failed && other.message == message
@@ -423,7 +427,7 @@ internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detec
             is CertIssue.Untrusted -> TestOutcome.CertUntrusted(issue.sha256)
             is CertIssue.Changed -> TestOutcome.CertChanged(issue.pinned, issue.presented)
             // The same sentence the tabs show, a redirect's target included (ADR-0051, #393).
-            null -> TestOutcome.Failed {
+            null -> TestOutcome.Failed(certificateRefused = cause?.isCertificateRefused() == true) {
                 cause?.plainMessage()
                     ?: cause?.failureMessage(appResources.getString(R.string.network_error))
                     ?: probe.failureText

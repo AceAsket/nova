@@ -102,6 +102,7 @@
     <string name="cert_untrusted">Подтвердите доверие к сертификату для подключения</string>
     <string name="certificate_changed">Сертификат изменился</string>
     <string name="certificate_refused">Устройство не доверяет сертификату сервера, или сертификат выдан для другого адреса. Самоподписанный сертификат подходит только для локального подключения.</string>
+    <string name="certificate_refused_local">Устройство не доверяет сертификату сервера, или сертификат выдан для другого адреса. Если сертификат самоподписанный, включите «%1$s» и проверьте снова.</string>
     <string name="changed_warning">Сертификат изменился. Доверяйте ему, только если сами заменили сертификат.</string>
     <string name="channel_alerts">Тревоги сервера</string>
     <string name="channel_alerts_description">Критические проблемы на серверах</string>
@@ -128,6 +129,7 @@
     <string name="clear_search">Очистить поиск</string>
     <string name="cli">CLI</string>
     <string name="close">Закрыть</string>
+    <string name="close_sheet">Закрыть панель</string>
     <string name="collapsed">Свёрнуто</string>
     <string name="compact">Плотно</string>
     <string name="compose">Compose</string>
@@ -267,6 +269,7 @@
     <string name="installed_version">Установлено</string>
     <string name="interface_connected">ПОДКЛЮЧЁН</string>
     <string name="interface_disconnected">ОТКЛЮЧЁН</string>
+    <string name="interface_unknown">НЕИЗВЕСТНО</string>
     <string name="interface_down">ВЫКЛ</string>
     <string name="interface_up">ВКЛ</string>
     <string name="interfaces">Интерфейсы</string>
@@ -320,6 +323,8 @@
     <string name="mode_offline">%1$s · Не в сети</string>
     <string name="mode_rejected">%1$s · Ключ отклонён</string>
     <string name="mode_offline_short">Не в сети</string>
+    <string name="mode_redirect">%1$s · Перенаправление</string>
+    <string name="mode_redirect_short">Перенаправление</string>
     <string name="mode_rejected_short">Ключ отклонён</string>
     <string name="mode_system">Авто</string>
     <string name="model">Модель</string>
@@ -447,6 +452,7 @@
     <string name="resume">Продолжить</string>
     <string name="resume_named">Возобновить работу %1$s</string>
     <string name="retry">Повторить</string>
+    <string name="review_certificate">Проверить сертификат</string>
     <string name="running_count_label">в работе</string>
     <string name="save">Сохранить</string>
     <string name="save_server_failed">Не удалось сохранить сервер. Повторите попытку.</string>
