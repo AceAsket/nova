@@ -9,11 +9,7 @@ GitHub's auto "What's Changed" + compare link are appended below it
 (ADR-0010 / ADR-0031).
 
 Contributor rule: every PR that changes user-facing behaviour adds a
-bullet under `## [Unreleased]` in the right group (`Added` / `Changed` /
-`Fixed`). The version-bump PR (ADR-0015) renames `[Unreleased]` to the
-release version + date and opens a fresh `[Unreleased]`.
-
-## [Unreleased]
+bullet under `## [Unreleased]
 
 ### Added
 
@@ -25,6 +21,22 @@ release version + date and opens a fresh `[Unreleased]`.
   address needs https for this: with plain http NOVA cannot tell your
   server from another device with the same address, so it uses the remote one and
   says why. A self-signed certificate has to be confirmed once (#326).
+
+- **Optional app lock** — in Settings you can now have NOVA ask for your
+  fingerprint, face or the phone's PIN, pattern or password when it starts and
+  after a minute in the background. While it is on, NOVA is also hidden in the
+  recent apps and in screenshots. It is off by default and needs a screen lock
+  on the phone. It covers the app's screens only: it encrypts nothing, and
+  alerts still appear as notifications (#323).
+
+- **Shares and parity history in the Array tab** — two sections below the disks.
+  Tap one to open it. "Shares" lists your user shares with their comment and the
+  used and free space of the disks they are on (Unraid does not report how large
+  a share itself is). "Parity history" lists past runs, newest first, with date,
+  duration, average speed, result and errors. They load only while they are open
+  and do not wake sleeping disks. A key with the VIEWER role can read both; if a
+  permission is missing or the server is too old, only that section says so
+  (#324).
 
 ### Fixed
 
@@ -50,16 +62,7 @@ release version + date and opens a fresh `[Unreleased]`.
   says what is wrong, in the tabs as well, and the alert check reports a
   certificate problem instead of "could not be reached" (#391). A button such as
   Stop or Restart says it too, instead of "can't reach the server" (#393).
-### Added
 
-- **Shares and parity history in the Array tab** — two sections below the disks.
-  Tap one to open it. "Shares" lists your user shares with their comment and the
-  used and free space of the disks they are on (Unraid does not report how large
-  a share itself is). "Parity history" lists past runs, newest first, with date,
-  duration, average speed, result and errors. They load only while they are open
-  and do not wake sleeping disks. A key with the VIEWER role can read both; if a
-  permission is missing or the server is too old, only that section says so
-  (#324).
 - **Scrolling no longer closes the server form** — dragging down to get back to
   the top could close the form and throw away what you had typed. Dragging now
   only scrolls. With unsaved changes, Close, Cancel, the back gesture and a tap
@@ -70,11 +73,11 @@ release version + date and opens a fresh `[Unreleased]`.
   The field is now a password field, also while the key is visible. Pasting still
   works (#389).
 
-- **Tapping Save twice no longer adds a server twice** — a quick second tap on
-  Save for a new server could create a second entry (#376).
-
 - **Deleting a server asks first** — "Delete" in the server form removed the
   entry and its API key at once. It now asks, and names the server (#392).
+
+- **Tapping Save twice no longer adds a server twice** — a quick second tap on
+  Save for a new server could create a second entry (#376).
 
 - **Larger text and Russian: several display defects** — with larger text the
   bell shows "9+" again instead of "9", and in the container details the image
@@ -84,14 +87,6 @@ release version + date and opens a fresh `[Unreleased]`.
   language change at once. A long graphics card name no longer squeezes its label
   in the VM details, and "Сохранить" in the server form stays in one piece
   (#391).
-### Added
-
-- **Optional app lock** — in Settings you can now have NOVA ask for your
-  fingerprint, face or the phone's PIN, pattern or password when it starts and
-  after a minute in the background. While it is on, NOVA is also hidden in the
-  recent apps and in screenshots. It is off by default and needs a screen lock
-  on the phone. It covers the app's screens only: it encrypts nothing, and
-  alerts still appear as notifications (#323).
 
 ## [0.1.49-beta3] - 2026-12-28
 
