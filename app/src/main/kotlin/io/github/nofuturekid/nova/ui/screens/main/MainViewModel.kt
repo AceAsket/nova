@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -40,6 +41,7 @@ import io.github.nofuturekid.nova.data.model.ApiFeature
 import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.ArrayInfo
+import io.github.nofuturekid.nova.data.model.AutoStatus
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.endpoint
 import io.github.nofuturekid.nova.data.model.DisplayThresholds
@@ -77,6 +79,8 @@ data class MainUi(
     val dockerView: LayoutMode,
     val vmsView: LayoutMode,
     val arrayView: LayoutMode,
+    /** Set when NOVA chose [connectionMode] (ADR-0053). */
+    val auto: AutoStatus? = null,
 ) {
     private val displayedUrl = activeServer?.let {
         if (it.isDemo) DemoFixtures.BASE_URL else it.endpoint(connectionMode).url
@@ -85,8 +89,12 @@ data class MainUi(
     // The title and the domain flows reach Compose independently. Never attach the new
     // server's callbacks to a previous server's content, even for one frame.
     internal fun <T> forDisplayedServer(state: DomainState<T>) =
-        MainViewModel.resetIfForeignServer(state, activeServer?.id, displayedUrl)
+        MainViewModel.resetIfForeignServer(state, activeServer?.id, displayedUrl, activeServer.ownAddresses())
 }
+
+/** Both addresses of a server entry. */
+private fun Server?.ownAddresses(): Set<String> =
+    if (this == null) emptySet() else setOf(localUrl, remoteUrl).filterTo(mutableSetOf()) { it.isNotBlank() }
 
 @HiltViewModel
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -174,11 +182,11 @@ class MainViewModel @Inject constructor(
 
     val ui: StateFlow<MainUi> = combine(
         servers.activeServer,
-        servers.connectionMode,
+        servers.connection,
         settings.settings,
         layoutModes,
-    ) { active, mode, s, layouts ->
-        MainUi(active, mode, s, layouts.first, layouts.second, layouts.third)
+    ) { active, connection, s, layouts ->
+        MainUi(active, connection.mode, s, layouts.first, layouts.second, layouts.third, connection.auto)
     }
         .stateIn(
             scope = viewModelScope,
@@ -281,7 +289,7 @@ class MainViewModel @Inject constructor(
         gate: Flow<Boolean>,
         stream: Flow<DomainState<T>>,
     ): StateFlow<DomainState<T>> =
-        guardedStream(gate, stream, servers.activeServer.map { it?.id }, unraid.activeBaseUrl)
+        guardedStream(gate, stream, servers.activeServer.map { it?.id }, unraid.activeBaseUrl, servers.activeServer.map { it.ownAddresses() })
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DomainState.Loading)
 
     val infoState: StateFlow<DomainState<ServerInfo>> =
@@ -412,11 +420,8 @@ class MainViewModel @Inject constructor(
         settings.setDismissedUpdateTag(tag)
     }
 
-    fun toggleConnection() = viewModelScope.launch {
-        servers.setConnectionMode(
-            if (ui.value.connectionMode == ConnectionMode.Local) ConnectionMode.Remote else ConnectionMode.Local
-        )
-    }
+    /** [mode] null = automatic. */
+    fun chooseConnection(mode: ConnectionMode?) = viewModelScope.launch { servers.setConnectionMode(mode) }
 
     /** Pull-to-refresh: nudges every active stream to refetch now and
      *  returns when the refreshed data has arrived (or failed). */
@@ -563,6 +568,7 @@ class MainViewModel @Inject constructor(
             stream: Flow<DomainState<T>>,
             activeId: Flow<String?>,
             activeUrl: Flow<String?>,
+            ownAddresses: Flow<Set<String>> = flowOf(emptySet()),
         ): Flow<DomainState<T>> {
             var last: DomainState<T> = DomainState.Loading
             return combine(
@@ -573,7 +579,8 @@ class MainViewModel @Inject constructor(
                     .onStart { emit(last) },
                 activeId,
                 activeUrl,
-            ) { state, id, url -> resetIfForeignServer(state, id, url) }
+                ownAddresses,
+            ) { state, id, url, own -> resetIfForeignServer(state, id, url, own) }
         }
 
         /**
@@ -584,15 +591,19 @@ class MainViewModel @Inject constructor(
          * data and failures are never shown under server B's name (#390).
          * [NoServer]/[Loading] and a state already matching the
          * active server pass through unchanged (so a same-server tab switch
-         * keeps its cached state with no skeleton flash).
+         * keeps its cached state with no skeleton flash). So do figures that came over the
+         * other one of the entry's [ownAddresses]: it is the same server, and a change of the address
+         * must not blank the screen (ADR-0053). A failure belongs to the address it happened on.
          */
         fun <T> resetIfForeignServer(
             state: DomainState<T>,
             activeId: String?,
             activeUrl: String?,
+            ownAddresses: Set<String> = emptySet(),
         ): DomainState<T> {
             val foreign = when (state) {
-                is DomainState.Content<T> -> state.serverId != activeId || state.serverBaseUrl != activeUrl
+                is DomainState.Content<T> -> state.serverId != activeId ||
+                    (state.serverBaseUrl != activeUrl && state.serverBaseUrl !in ownAddresses)
                 is DomainState.Error -> state.serverId != activeId || state.serverBaseUrl != activeUrl
                 DomainState.Loading, DomainState.NoServer -> false
             }

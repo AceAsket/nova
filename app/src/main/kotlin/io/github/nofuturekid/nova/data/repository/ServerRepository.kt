@@ -1,16 +1,26 @@
 package io.github.nofuturekid.nova.data.repository
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import io.github.nofuturekid.nova.data.alerts.AlertScheduler
 import io.github.nofuturekid.nova.data.api.trustFor
+import io.github.nofuturekid.nova.data.connection.AddressSelector
+import io.github.nofuturekid.nova.data.connection.LocalTarget
+import io.github.nofuturekid.nova.data.connection.localTarget
 import io.github.nofuturekid.nova.data.demo.DemoFixtures
 import io.github.nofuturekid.nova.data.local.ApiKeyResult
 import io.github.nofuturekid.nova.data.local.ApiKeyStore
 import io.github.nofuturekid.nova.data.local.ServerSnapshot
 import io.github.nofuturekid.nova.data.local.SettingsStore
+import io.github.nofuturekid.nova.data.model.AutoStatus
+import io.github.nofuturekid.nova.data.model.ConnectionChoice
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.endpoint
@@ -30,6 +40,8 @@ data class ActiveServer(
      */
     val keyState: ApiKeyResult,
     val localCertPin: String? = null,
+    /** NOVA chose the address (ADR-0053); false with a single address. */
+    val automatic: Boolean = false,
 ) {
     internal val endpoint = server.endpoint(mode)
     // A remote-only server must never inherit local certificate trust from the saved preference.
@@ -37,20 +49,48 @@ data class ActiveServer(
 }
 
 @Singleton
-class ServerRepository @Inject constructor(
+@OptIn(ExperimentalCoroutinesApi::class)
+class ServerRepository internal constructor(
     private val store: SettingsStore,
     private val keys: ApiKeyStore,
     private val alerts: AlertScheduler,
+    /** What automatic mode knows about a local address; without a selector it never answers. */
+    private val localStatus: (LocalTarget) -> Flow<AutoStatus> = { flowOf(AutoStatus.Remote) },
+    private val onConnectionFailed: () -> Unit = {},
 ) {
+    @Inject
+    constructor(store: SettingsStore, keys: ApiKeyStore, alerts: AlertScheduler, selector: AddressSelector) :
+        this(store, keys, alerts, selector::status, selector::connectionFailed)
+
     val servers: Flow<List<Server>> = store.servers
-    val connectionMode: Flow<ConnectionMode> = store.connectionMode
+
+    /** The stored selection with the choice of automatic mode filled in: the one place where it takes effect. */
+    private val resolved: Flow<Pair<ServerSnapshot, ConnectionChoice>> = store.serverSnapshot.flatMapLatest { snap ->
+        val server = resolveActiveServer(snap.servers, snap.activeId)
+        if (!snap.automatic || server?.endpoint(snap.mode)?.canSwitch != true) {
+            return@flatMapLatest flowOf(snap.copy(automatic = false) to ConnectionChoice(snap.mode))
+        }
+        val status = server.localTarget(snap.pins[server.id])?.let(localStatus) ?: flowOf(AutoStatus.LocalNotEncrypted)
+        status.map {
+            val mode = if (it == AutoStatus.Local) ConnectionMode.Local else ConnectionMode.Remote
+            snap.copy(mode = mode) to ConnectionChoice(mode, it)
+        }
+    }
+
+    /** The address in use and whether NOVA chose it. */
+    val connection: Flow<ConnectionChoice> = resolved.map { it.second }.distinctUntilChanged()
+    val connectionMode: Flow<ConnectionMode> = connection.map { it.mode }
 
     val activeServer: Flow<Server?> = combine(store.servers, store.activeServerId) { list, id ->
         resolveActiveServer(list, id)
     }
 
     val activeWithKey: Flow<ActiveServer?> =
-        activeWithKeyFlow(store.serverSnapshot, keys.ciphertexts, keys::getResult)
+        activeWithKeyFlow(
+            // Nothing is asked before automatic mode has decided, so no request goes to the wrong address first.
+            resolved.filter { it.second.auto != AutoStatus.Checking }.map { it.first },
+            keys.ciphertexts, keys::getResult,
+        )
 
     /**
      * Stores [input]. [localCertPin] is the fingerprint the user accepted for it; it is
@@ -102,9 +142,13 @@ class ServerRepository @Inject constructor(
         store.setActiveServer(id)
     }
 
-    suspend fun setConnectionMode(mode: ConnectionMode) {
+    /** [mode] null = automatic. */
+    suspend fun setConnectionMode(mode: ConnectionMode?) {
         store.setConnectionMode(mode)
     }
+
+    /** A request to an address that automatic mode chose could not connect. */
+    fun connectionFailed() = onConnectionFailed()
 
     /** Explicit recovery: deletes ALL stored API keys and the key material (ADR-0035). */
     suspend fun resetKeyStorage() = keys.resetKeyStorage()
@@ -138,6 +182,7 @@ class ServerRepository @Inject constructor(
                             apiKey = (result as? ApiKeyResult.Present)?.key.orEmpty(),
                             keyState = result,
                             localCertPin = snap.pins[it.id],
+                            automatic = snap.automatic,
                         )
                     }
                 }

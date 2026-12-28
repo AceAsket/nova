@@ -19,7 +19,25 @@ data class Server(
     val isDemo: Boolean = false,
 )
 
+/** The address in use. Which one that is can be the user's choice or automatic, see [ConnectionChoice]. */
 enum class ConnectionMode { Local, Remote }
+
+/** What automatic mode found out about the active server's local address (ADR-0053). Only [Local] means it is used. */
+enum class AutoStatus {
+    /** The first probe is still running; nothing is loaded yet. */
+    Checking,
+    Local,
+    Remote,
+
+    /** Remote, because whatever answers at the local address has no trusted or confirmed certificate. */
+    LocalNotTrusted,
+
+    /** Remote, because the local address is plain http and could be another machine on another network. */
+    LocalNotEncrypted,
+}
+
+/** The address in use and, when NOVA chose it, why. [auto] is null when the user chose or there is only one address. */
+data class ConnectionChoice(val mode: ConnectionMode, val auto: AutoStatus? = null)
 
 enum class ServerHealth { Healthy, ParityCheck, DiskError, Offline }
 

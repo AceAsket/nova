@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,8 @@ fun Pill(
     dot: Boolean = false,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
+    /** Drawn in the given colour in place of the [dot]. */
+    icon: (@Composable (Color) -> Unit)? = null,
 ) {
     val c = tone.colors()
     Row(
@@ -33,7 +36,9 @@ fun Pill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (dot) {
+        if (icon != null) {
+            icon(c.dot)
+        } else if (dot) {
             Box(
                 modifier = Modifier
                     .size(6.dp)

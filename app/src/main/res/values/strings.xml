@@ -75,6 +75,11 @@
     <string name="attention_source">From the server notifications.</string>
     <string name="attention_start_array">Start it on the Array tab.</string>
     <string name="attention_warning_temp">%1$d °C, warning from %2$d °C.</string>
+    <string name="auto_hint">The local address when it answers, otherwise the remote one</string>
+    <string name="auto_hint_http">Always the remote address here: the local one uses http, so NOVA cannot tell your server from another device with the same address</string>
+    <string name="auto_hint_untrusted">Now the remote address: the certificate at the local one is not confirmed. At home, choose Local to check it</string>
+    <string name="auto_mode">Automatic</string>
+    <string name="auto_spoken">%1$s, chosen automatically</string>
     <string name="autostart">Auto-start</string>
     <string name="back">Back</string>
     <string name="background_delay">Android decides when a check runs. When the phone lies still, a check can be an hour or more late.</string>

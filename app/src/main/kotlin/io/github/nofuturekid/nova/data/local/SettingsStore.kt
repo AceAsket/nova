@@ -65,7 +65,12 @@ data class ServerSnapshot(
     val activeId: String?,
     val mode: ConnectionMode,
     val pins: Map<String, String>,
+    /** The user left the choice of the address to NOVA; [mode] is then only the fallback (ADR-0053). */
+    val automatic: Boolean = false,
 )
+
+/** Stored in place of a [ConnectionMode] name. */
+private const val AUTOMATIC = "Automatic"
 
 @Singleton
 class SettingsStore internal constructor(private val ds: DataStore<Preferences>) {
@@ -88,7 +93,7 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
      * even when both were written in one transaction (#292).
      */
     val serverSnapshot: Flow<ServerSnapshot> = ds.data.map {
-        ServerSnapshot(decodeServers(it), it[Keys.ActiveServer], decodeMode(it), decodePins(it))
+        ServerSnapshot(decodeServers(it), it[Keys.ActiveServer], decodeMode(it), decodePins(it), it[Keys.ConnMode] == AUTOMATIC)
     }
 
     /** server id → pinned local-cert SHA-256 (colon-separated hex). */
@@ -132,17 +137,18 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
             // entry is the active one: the demo is a place to look around, not a server to stay on.
             val demoWasActive = before.any { it.id == activeId && it.isDemo }
             val addedRealServer = before.none { it.id == serverId } && list.any { it.id == serverId && !it.isDemo }
+            // A new install starts with automatic mode. Whoever already has a server keeps what they have,
+            // also when they never touched the switch and nothing is stored (that means Local).
+            if (prefs[Keys.ConnMode] == null && before.none { !it.isDemo }) prefs[Keys.ConnMode] = AUTOMATIC
             if (activeId == null || (demoWasActive && addedRealServer)) prefs[Keys.ActiveServer] = serverId
         }
     }
 
     val activeServerId: Flow<String?> = ds.data.map { it[Keys.ActiveServer] }
 
-    val connectionMode: Flow<ConnectionMode> = ds.data.map { decodeMode(it) }
-
     private fun decodeMode(prefs: Preferences): ConnectionMode =
         when (prefs[Keys.ConnMode]) {
-            "Remote" -> ConnectionMode.Remote
+            "Remote", AUTOMATIC -> ConnectionMode.Remote
             else     -> ConnectionMode.Local
         }
 
@@ -186,8 +192,9 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
         }
     }
 
-    suspend fun setConnectionMode(mode: ConnectionMode) {
-        ds.edit { it[Keys.ConnMode] = mode.name }
+    /** [mode] null = automatic. */
+    suspend fun setConnectionMode(mode: ConnectionMode?) {
+        ds.edit { it[Keys.ConnMode] = mode?.name ?: AUTOMATIC }
     }
 
     suspend fun setDockerView(view: LayoutMode) {

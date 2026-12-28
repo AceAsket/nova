@@ -74,6 +74,11 @@
     <string name="attention_source">Из уведомлений сервера.</string>
     <string name="attention_start_array">Запустите его на вкладке «Массив».</string>
     <string name="attention_warning_temp">%1$d °C, порог предупреждения — %2$d °C.</string>
+    <string name="auto_hint">Локальный адрес, если он отвечает, иначе удалённый</string>
+    <string name="auto_hint_http">Здесь всегда удалённый адрес: локальный работает по http, и NOVA не может отличить ваш сервер от другого устройства с таким же адресом</string>
+    <string name="auto_hint_untrusted">Сейчас удалённый адрес: сертификат локального не подтверждён. Дома выберите «Локально», чтобы проверить его</string>
+    <string name="auto_mode">Автоматически</string>
+    <string name="auto_spoken">%1$s, выбрано автоматически</string>
     <string name="autostart">Автозапуск</string>
     <string name="back">Назад</string>
     <string name="background_delay">Android сам выбирает время проверки. Если телефон долго лежит без движения, задержка может составить час и более.</string>

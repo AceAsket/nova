@@ -50,7 +50,7 @@ It talks to your server through the official Unraid API (the Connect plugin's Gr
 - **Array** — disk-by-disk status, temperatures, capacity, start/stop the array; user shares with the used and free space of their disks, and the parity history (date, duration, speed, result, errors)
 - **Docker** — every container with status; start / stop / restart / pause, jump straight to a container's Web UI, see which have image updates and update one — or all — in a tap
 - **VMs** — VM state with start / stop / pause / resume
-- **Multiple servers** — switch between them; each remembers its own local and remote address
+- **Multiple servers** — switch between them; each remembers its own local and remote address, and NOVA can choose between them by itself
 - **Alerts outside the app** — optional, off by default: NOVA checks your servers in the background and notifies you of new Unraid alerts and warnings and of an array that is not started or is degraded ([details](#alerts-outside-the-app))
 - **App lock** — optional, off by default: NOVA asks for your fingerprint, face or screen lock when it starts and after a minute in the background. It covers the screens; it does not encrypt anything ([ADR-0052](./docs/adr/0052-optional-app-lock.md))
 - **Live network speed** — upload/download on the Overview card (needs Unraid API 4.35.0 or newer); the NIC inventory sits under Settings → Network interfaces (vendor, model and link speed only with a third-party API plugin)
@@ -113,7 +113,7 @@ A few things bend to taste in **Settings**:
    - **Local host** — its address on your home network, e.g. `192.168.1.10`. Flip **Use SSL (HTTPS)** if the server uses HTTPS; for a self-signed certificate also enable **Trust self-signed certificate** and confirm it once. If your server's _Use SSL/TLS_ setting is _Yes_ or _Strict_, it answers a plain `http` request with a redirect to `https`; NOVA does not follow redirects (the API key would travel with it), so enter the address it names, with **Use SSL (HTTPS)** on. A tab or **Test** shows it as "The server redirects to …"
    - **Remote host (Unraid Connect)** — optional, e.g. `your-server.unraid.net`, for when you're away (with its own **Use SSL (HTTPS)** switch)
    - **API Key** — the one you just generated
-4. Tap **Test** next to each configured address, then **Save**. With one address, NOVA uses it automatically. With both, tap the pill in the top bar to switch between **Local** and **Remote**.
+4. Tap **Test** next to each configured address, then **Save**. With one address, NOVA uses it automatically. With both, tap the pill in the top bar to choose **Automatic**, **Local** or **Remote**. Automatic uses the local address when your server answers there and the remote one otherwise; it needs **https** on the local address (with a confirmed certificate), because over plain http NOVA cannot tell your server from another device with the same address. See [ADR-0053](./docs/adr/0053-automatic-local-or-remote-address.md).
 
 ### Google Play Protect
 

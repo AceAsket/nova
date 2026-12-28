@@ -135,12 +135,13 @@ class UnraidRepository @Inject constructor(
          * The certificate prompt that is still worth showing once [active] is known. A prompt
          * for the fingerprint the active server has already pinned is answered: showing it
          * would ask the user to trust what they trusted already (#292). A prompt for any
-         * other fingerprint (a changed certificate, a server without a pin) stays. Pure and
+         * other fingerprint (a changed certificate, a server without a pin) stays, except in
+         * automatic mode, which never asks (ADR-0053). Pure and
          * internal so the unit test drives the decision production uses.
          */
         internal fun certPromptAfterActive(prompt: CertPrompt?, active: ActiveServer?): CertPrompt? =
-            if (prompt != null && active != null &&
-                prompt.serverId == active.server.id && prompt.presentedSha256 == active.localCertPin
+            if (prompt != null && active != null && prompt.serverId == active.server.id &&
+                (prompt.presentedSha256 == active.localCertPin || active.automatic)
             ) null else prompt
 
         /** Default poll interval per domain (ms). Values reflect how often
@@ -874,7 +875,9 @@ class UnraidRepository @Inject constructor(
                 val url = active.endpoint.url
                 val client = buildClient(active)
                 try {
-                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) { fetch(client, url) }
+                    pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) {
+                        if (active.automatic) automaticFetch { fetch(client, url) } else fetch(client, url)
+                    }
                 } catch (e: Throwable) {
                     val issue = e.certIssue()
                     if (issue != null) {
@@ -889,6 +892,22 @@ class UnraidRepository @Inject constructor(
                 }
             }.map { it.ofServer(active) }
         }
+
+    /**
+     * One [fetch] to an address that automatic mode chose (ADR-0053). A failure to connect asks for a new
+     * check of the local address. An unknown certificate is such a failure too and never raises the trust
+     * prompt: away from home it belongs to somebody else's machine, and "Trust" would send it the API key.
+     */
+    private suspend fun <T> automaticFetch(fetch: suspend () -> DomainState<T>): DomainState<T> {
+        val result = try {
+            fetch()
+        } catch (e: Exception) {
+            if (e.certIssue() == null) throw e
+            DomainState.Error(appResources.getString(R.string.certificate_refused))
+        }
+        if (result is DomainState.Error && result.reason == ErrorReason.Unreachable) servers.connectionFailed()
+        return result
+    }
 
     /**
      * Generic WebSocket subscription stream.

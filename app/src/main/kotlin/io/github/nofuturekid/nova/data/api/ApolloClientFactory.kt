@@ -5,6 +5,7 @@ import com.apollographql.apollo.network.okHttpClient
 import com.apollographql.apollo.network.websocket.GraphQLWsProtocol
 import com.apollographql.apollo.network.websocket.WebSocketEngine
 import com.apollographql.apollo.network.websocket.WebSocketNetworkTransport
+import okhttp3.ConnectionPool
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -52,6 +53,9 @@ open class ApolloClientFactory @Inject constructor() {
     private companion object {
         /** OkHttp WebSocket ping interval (seconds), WebSocket client only. */
         const val WS_PING_INTERVAL_S = 15L
+
+        /** Whole probe, name lookup and TLS included: how long a start away from home waits at most. */
+        const val PROBE_TIMEOUT_MS = 2_000L
     }
 
     internal val baseHttpClient: OkHttpClient by lazy {
@@ -103,6 +107,18 @@ open class ApolloClientFactory @Inject constructor() {
             .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
             .build()
     }
+
+    /**
+     * The client that asks whether a local address answers (ADR-0053). It is the only client here that
+     * never carries the API key. Same trust rules as the clients that do, https only, no redirects, and
+     * no kept connections: one from before a network change would answer for the wrong network.
+     */
+    internal fun probeHttpClient(trust: TlsTrust): OkHttpClient =
+        backgroundHttpClient.newBuilder()
+            .applyTrust(trust)
+            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .callTimeout(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .build()
 
     /**
      * One [ApolloClient] per (variant, endpoint, apiKey). Building a fresh

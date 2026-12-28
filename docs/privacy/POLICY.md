@@ -49,7 +49,7 @@ Your API key material and server URLs are explicitly **excluded** from Android c
 NOVA declares these Android permissions (visible in the app's permission list under Android Settings):
 
 - **`INTERNET`** — required to reach your Unraid server, container icon hosts and (`direct` flavor) GitHub
-- **`ACCESS_NETWORK_STATE`** — lets the app check whether a network is available
+- **`ACCESS_NETWORK_STATE`** — lets the app check whether a network is available and notice when it changes, to choose between the local and the remote address of your server. NOVA does not read the network's name or your location
 - **`POST_NOTIFICATIONS`** — shows the alerts of "Alerts from your servers". On Android 13 and later NOVA asks for it only when you switch the alerts on; if you refuse, the alerts stay off
 - **`USE_BIOMETRIC`** — lets the optional app lock (off by default) show Android's own fingerprint, face or PIN prompt. Android does the check and tells NOVA only whether it succeeded; NOVA never sees your fingerprint, face or PIN
 - **`WAKE_LOCK`** and **`RECEIVE_BOOT_COMPLETED`** — added by Android's WorkManager library, which runs the optional server check. `WAKE_LOCK` keeps the phone awake for the few seconds a check takes; `RECEIVE_BOOT_COMPLETED` lets the schedule resume after a restart. Both are present in every install, but they do something only while the alerts are switched on

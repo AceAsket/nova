@@ -7,6 +7,7 @@ import android.os.LocaleList
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import io.github.nofuturekid.nova.data.alerts.AlertNotifier
+import io.github.nofuturekid.nova.data.connection.AppForeground
 import javax.inject.Inject
 
 /** Application resources for workers and formatters outside composition. Never cache resolved text. */
@@ -21,11 +22,13 @@ internal lateinit var appResources: Resources
 @HiltAndroidApp
 class NovaApp : Application(), Configuration.Provider {
     @Inject lateinit var alertNotifier: AlertNotifier
+    @Inject lateinit var foreground: AppForeground
     private var channelLocales: LocaleList? = null
 
     override fun onCreate() {
         appResources = resources
         super.onCreate()
+        registerActivityLifecycleCallbacks(foreground)
         refreshChannelLabels()
     }
 

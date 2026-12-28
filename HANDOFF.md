@@ -125,6 +125,7 @@ app/src/main/
     ├── data/
     │   ├── model/                 Models, Settings, EndpointUrl, NetworkThroughput, Temperature, UpdateInfo
     │   ├── api/                   ApolloClientFactory (cached per server/variant, x-api-key header, HTTP + WS), GraphQlMapper, Tls (pinned local trust)
+    │   ├── connection/            AddressSelector (automatic local/remote address), LocalProbe (asks without the key), DeviceSignals (network, foreground) (ADR-0053)
     │   ├── local/                 SettingsStore (DataStore), ApiKeyStore (Tink AEAD + Preferences DataStore, ADR-0024/0035)
     │   ├── repository/            UnraidRepository (domain streams: polling + subscriptionOrPoll, mutations via runAction, logs),
     │   │                          ServerRepository (CRUD + active server), SettingsRepository,

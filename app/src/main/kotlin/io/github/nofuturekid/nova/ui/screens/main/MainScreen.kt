@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +47,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,12 +72,14 @@ import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.Container
 import io.github.nofuturekid.nova.data.model.KeyAction
+import io.github.nofuturekid.nova.data.model.AutoStatus
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.data.model.UpdateState
 import io.github.nofuturekid.nova.data.model.Vm
 import io.github.nofuturekid.nova.data.model.endpoint
+import io.github.nofuturekid.nova.data.model.localIsEncrypted
 import io.github.nofuturekid.nova.data.model.hasUpdate
 import io.github.nofuturekid.nova.data.repository.DomainState
 import io.github.nofuturekid.nova.data.repository.ErrorReason
@@ -239,7 +245,8 @@ fun MainScreen(
             state = topBarState,
             onOpenServerList = onOpenServerList,
             onMenu = onOpenSettings,
-            onToggleConnection = { vm.toggleConnection() },
+            onToggleConnection = { vm.chooseConnection(it) },
+            auto = ui.auto,
             notificationBadge = (notificationsState as? DomainState.Content)?.value?.badgeCount ?: 0,
             onOpenNotifications = { showNotifications = true },
         )
@@ -692,9 +699,12 @@ internal fun TopBar(
     state: DomainState<*>,
     onOpenServerList: () -> Unit,
     onMenu: () -> Unit,
-    onToggleConnection: () -> Unit,
+    /** The user's choice in the menu of the status; null = automatic. */
+    onToggleConnection: (ConnectionMode?) -> Unit,
     notificationBadge: Int,
     onOpenNotifications: () -> Unit,
+    /** Set when NOVA chose [connection] (ADR-0053). */
+    auto: AutoStatus? = null,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -708,10 +718,17 @@ internal fun TopBar(
     }
     val connLabel = connectionLabel(state, mode)
     val isDemo = server?.isDemo == true
-    val fullLabel = if (isDemo) res.getString(R.string.demo) else connLabel
+    val fullLabel = when {
+        isDemo -> res.getString(R.string.demo)
+        auto == AutoStatus.Checking -> res.getString(R.string.auto_mode)
+        else -> connLabel
+    }
+    // The letter A takes the place of the dot; screen readers get it in words.
+    val autoIcon: (@Composable (Color) -> Unit)? = if (auto != null) { { UC.Auto(AUTO_ICON, it) } } else null
+    val spokenLabel = if (auto != null && auto != AutoStatus.Checking) res.getString(R.string.auto_spoken, connLabel) else fullLabel
     val statusWidth = with(LocalDensity.current) {
         rememberTextMeasurer().measure(fullLabel, MaterialTheme.typography.labelMedium, maxLines = 1).size.width.toDp()
-    } + STATUS_PILL_CHROME
+    } + STATUS_PILL_CHROME + if (auto != null) AUTO_ICON - 6.dp else 0.dp // in place of the 6 dp dot
 
     BoxWithConstraints {
         // The bell and the settings icon always keep their full size (#381): the status gets what they
@@ -723,7 +740,7 @@ internal fun TopBar(
         val pillModifier = Modifier
             .widthIn(max = statusRoom.coerceAtLeast(0.dp))
             // What is left out on screen is still read out.
-            .then(if (shortLabel != null) Modifier.semantics { contentDescription = connLabel } else Modifier)
+            .then(if (shortLabel != null || auto != null) Modifier.semantics { contentDescription = spokenLabel } else Modifier)
         val statusLabel = shortLabel ?: fullLabel
 
     Column {
@@ -784,20 +801,24 @@ internal fun TopBar(
                 Pill(label = statusLabel, tone = Tone.Warn, dot = true, modifier = pillModifier, maxLines = 1)
             } else if (endpoint?.canSwitch != true) {
                 Pill(label = statusLabel, tone = connTone, dot = true, modifier = pillModifier, maxLines = 1)
-            } else Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(
-                        onClick = onToggleConnection,
-                        role = Role.Button,
-                        onClickLabel = res.getString(R.string.switch_connection, connLabel),
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(),
-                    )
-                    .sizeIn(minHeight = UnraidDims.touchMin),
-                contentAlignment = Alignment.Center,
-            ) {
-                Pill(label = statusLabel, tone = connTone, dot = true, modifier = pillModifier, maxLines = 1)
+            } else Box {
+                var choosing by remember { mutableStateOf(false) }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(
+                            onClick = { choosing = true },
+                            role = Role.Button,
+                            onClickLabel = res.getString(R.string.switch_connection, spokenLabel),
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(),
+                        )
+                        .sizeIn(minHeight = UnraidDims.touchMin),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Pill(label = statusLabel, tone = connTone, dot = true, modifier = pillModifier, maxLines = 1, icon = autoIcon)
+                }
+                ConnectionMenu(choosing, server, connection, auto, onDismiss = { choosing = false }, onChoose = onToggleConnection)
             }
             Box {
                 UnraidIconButton(
@@ -835,6 +856,48 @@ internal fun TopBar(
     }
     }
 }
+
+/** Automatic, Local or Remote, with the reason when automatic mode leaves the local address out (ADR-0053). */
+@Composable
+private fun ConnectionMenu(
+    expanded: Boolean,
+    server: Server,
+    connection: ConnectionMode,
+    auto: AutoStatus?,
+    onDismiss: () -> Unit,
+    onChoose: (ConnectionMode?) -> Unit,
+) {
+    val res = LocalResources.current
+    val t = UnraidTheme.colors
+    val autoHint = when {
+        !server.localIsEncrypted -> R.string.auto_hint_http
+        auto == AutoStatus.LocalNotTrusted -> R.string.auto_hint_untrusted
+        else -> R.string.auto_hint
+    }
+    val choices = listOf(
+        Triple(null, R.string.auto_mode, autoHint),
+        Triple(ConnectionMode.Local, R.string.local, null),
+        Triple(ConnectionMode.Remote, R.string.remote, null),
+    )
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = t.surface) {
+        choices.forEach { (mode, label, hint) ->
+            val isSelected = if (mode == null) auto != null else auto == null && mode == connection
+            DropdownMenuItem(
+                text = {
+                    Column(Modifier.widthIn(max = 240.dp).padding(vertical = 8.dp)) {
+                        Text(res.getString(label), color = t.text, style = MaterialTheme.typography.bodyLarge)
+                        if (hint != null) Text(res.getString(hint), color = t.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                trailingIcon = { if (isSelected) UC.Check(20.dp, t.accent) },
+                onClick = { onDismiss(); onChoose(mode) },
+                modifier = Modifier.semantics { role = Role.RadioButton; selected = isSelected },
+            )
+        }
+    }
+}
+
+private val AUTO_ICON = 14.dp
 
 /** What the status pill needs besides its text: padding, dot and the gap between them (see [Pill]). */
 private val STATUS_PILL_CHROME = 33.dp

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.HdrAuto
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Lock
@@ -100,6 +101,7 @@ object UC {
     @Composable fun Edit(     size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Edit,           size, tint)
     @Composable fun Lock(     size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Lock,           size, tint)
     @Composable fun Wifi(     size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Wifi,           size, tint)
+    @Composable fun Auto(     size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.HdrAuto,        size, tint)
     @Composable fun Cloud(    size: Dp = 20.dp, tint: Color = Color.Unspecified) = Ico(Icons.Outlined.Cloud,          size, tint)
 }
 

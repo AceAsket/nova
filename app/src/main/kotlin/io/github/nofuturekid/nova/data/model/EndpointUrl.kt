@@ -14,6 +14,9 @@ internal fun Server.endpoint(preferred: ConnectionMode): ServerEndpoint {
     return ServerEndpoint(mode, if (mode == ConnectionMode.Local) localUrl else remoteUrl, local && remote)
 }
 
+/** False for a plain-http local address, which automatic mode never uses (ADR-0053). */
+internal val Server.localIsEncrypted: Boolean get() = localUrl.trim().startsWith("https://", ignoreCase = true)
+
 /** A connection endpoint expressed as host[:port] + an SSL (https) toggle. */
 data class EndpointUrl(val host: String, val ssl: Boolean) {
     companion object {

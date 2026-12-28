@@ -15,6 +15,17 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+### Added
+
+- **NOVA can choose the local or the remote address by itself** — tap the status
+  in the top bar and pick "Automatic". NOVA then uses the local address when your
+  server answers there and the remote one otherwise, and follows when you leave
+  home or come back. An "A" in the status shows that NOVA chose. New
+  installs start with it; if you already use NOVA, your setting stays. The local
+  address needs https for this: with plain http NOVA cannot tell your
+  server from another device with the same address, so it uses the remote one and
+  says why. A self-signed certificate has to be confirmed once (#326).
+
 ### Fixed
 
 - **A server no longer starts with the error of the one before** — after
