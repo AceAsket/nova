@@ -20,6 +20,7 @@ release version + date and opens a fresh `[Unreleased]`.
 - Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top.
 - **Docker favorites** — Star and filter containers per server. Add the optional favorites card under Settings → Extensions.
 - **Monitoring and Compose** — Enable disk temperatures, session history, checks of saved servers and confirmed Compose project actions under Settings → Extensions.
+- **JSON cards** — Preview and install read-only cards from a file or a direct HTTPS link, then enable them per server under Settings → Extensions.
 
 ## [0.1.49] - 2026-12-28
 

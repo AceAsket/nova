@@ -1,0 +1,21 @@
+[
+  {
+    "schema": 1,
+    "id": "docker-summary",
+    "title": { "en": "Docker summary", "ru": "Сводка Docker", "de": "Docker-Übersicht" },
+    "rows": [
+      { "label": { "en": "Running", "ru": "Запущено", "de": "Aktiv" }, "metric": "docker.running" },
+      { "label": { "en": "Updates", "ru": "Обновления", "de": "Updates" }, "metric": "docker.updates" }
+    ]
+  },
+  {
+    "schema": 1,
+    "id": "sensor",
+    "title": { "en": "Room sensor", "ru": "Датчик в комнате", "de": "Raumsensor" },
+    "source": "https",
+    "rows": [
+      { "label": { "en": "Temperature", "ru": "Температура", "de": "Temperatur" }, "metric": "room.temperature", "unit": " °C", "decimals": 1 },
+      { "label": { "en": "Humidity", "ru": "Влажность", "de": "Feuchte" }, "metric": "room.humidity", "unit": "%", "display": "bar" }
+    ]
+  }
+]

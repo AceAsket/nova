@@ -25,6 +25,10 @@ import io.github.nofuturekid.nova.data.model.AppSettings
 import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.OverviewLayout
 import io.github.nofuturekid.nova.data.model.OverviewCard
+import io.github.nofuturekid.nova.extensions.CardManifest
+import io.github.nofuturekid.nova.extensions.MAX_INSTALLED
+import io.github.nofuturekid.nova.extensions.parseManifest
+import io.github.nofuturekid.nova.extensions.safeJsonUrl
 import io.github.nofuturekid.nova.data.model.Server
 import io.github.nofuturekid.nova.ui.theme.Density
 import io.github.nofuturekid.nova.ui.theme.ThemeMode
@@ -36,6 +40,10 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("u
 private object Keys {
     fun overviewLayout(serverId: String) = stringPreferencesKey("overview_layout_$serverId")
     fun enabledExtensions(serverId: String) = stringSetPreferencesKey("enabled_extensions_$serverId")
+    fun importedCards(serverId: String) = stringSetPreferencesKey("imported_cards_$serverId")
+    fun cardAddressPrefix(serverId: String) = "card_address_$serverId."
+    fun cardAddress(serverId: String, card: CardManifest) =
+        stringPreferencesKey("${cardAddressPrefix(serverId)}${card.id}.${card.revision}")
     val Servers             = stringPreferencesKey("servers_json")
     val ActiveServer        = stringPreferencesKey("active_server_id")
     val ConnMode            = stringPreferencesKey("connection_mode")
@@ -81,6 +89,7 @@ private const val AUTOMATIC = "Automatic"
 
 data class ExtensionPreferences(
     val enabled: Set<String> = emptySet(),
+    val imported: List<CardManifest> = emptyList(),
     val layout: String? = null,
 )
 
@@ -219,15 +228,27 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
                     prefs.remove(Keys.overviewLayout(it.id))
                     prefs.remove(Keys.enabledExtensions(it.id))
                     prefs.remove(Keys.dockerFavorites(it.id))
+                    // A previously accepted definition may no longer parse in this version.
+                    val prefix = Keys.cardAddressPrefix(it.id)
+                    for (key in prefs.asMap().keys.filter { key -> key.name.startsWith(prefix) }) {
+                        prefs.remove(key)
+                    }
+                    prefs.remove(Keys.importedCards(it.id))
                 }
             }
             prefs[Keys.Servers] = json.encodeToString(list)
         }
     }
 
+    private fun imported(prefs: Preferences, serverId: String) =
+        prefs[Keys.importedCards(serverId)].orEmpty().mapNotNull { raw ->
+            runCatching { parseManifest(raw) }.getOrNull()
+        }.distinctBy { it.id }.sortedBy { it.id }
+
     fun extensions(serverId: String): Flow<ExtensionPreferences> = ds.data.map { prefs ->
         ExtensionPreferences(
             prefs[Keys.enabledExtensions(serverId)].orEmpty(),
+            imported(prefs, serverId),
             prefs[Keys.overviewLayout(serverId)],
         )
     }
@@ -239,6 +260,7 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     suspend fun enableExtension(serverId: String, id: String, enabled: Boolean) {
         ds.edit { prefs ->
             if (decodeServers(prefs).none { it.id == serverId }) return@edit
+            if (id.startsWith("json.") && imported(prefs, serverId).none { it.key == id }) return@edit
             val key = Keys.enabledExtensions(serverId)
             val current = prefs[key].orEmpty()
             val next = if (enabled) current + id else current - id
@@ -250,6 +272,57 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
                 prefs[layout]?.let { raw ->
                     prefs[layout] = raw.split(',').joinToString(",") { if (it == "-$cardId") cardId else it }
                 }
+            }
+        }
+    }
+
+    /** User-entered destinations stay outside the shareable card definition. */
+    internal fun cardAddress(serverId: String, card: CardManifest): Flow<String> = ds.data.map { prefs ->
+        prefs[Keys.cardAddress(serverId, card)].orEmpty()
+    }
+
+    internal suspend fun setCardAddress(serverId: String, card: CardManifest, address: String?) {
+        require(card.source == "https")
+        val checked = address?.trim()?.also { safeJsonUrl(it) }
+        ds.edit { prefs ->
+            // A save can race with removal of a profile or replacement of a card.
+            require(decodeServers(prefs).any { it.id == serverId && !it.isDemo })
+            require(card in imported(prefs, serverId))
+            val key = Keys.cardAddress(serverId, card)
+            if (checked == null) prefs.remove(key) else prefs[key] = checked
+        }
+    }
+
+    /** A first install stays off until explicitly enabled. Replacements must be newer. */
+    suspend fun installExtension(serverId: String, manifest: CardManifest) {
+        val checked = parseManifest(json.encodeToString(manifest))
+        ds.edit { prefs ->
+            require(decodeServers(prefs).any { it.id == serverId })
+            val list = imported(prefs, serverId)
+            val existing = list.find { it.id == checked.id }
+            require(if (existing == null) list.size < MAX_INSTALLED else checked.revision > existing.revision)
+            if (existing != null) prefs.remove(Keys.cardAddress(serverId, existing))
+            prefs[Keys.importedCards(serverId)] = (list.filterNot { it.id == checked.id } + checked)
+                .mapTo(mutableSetOf()) { json.encodeToString(it) }
+            val key = Keys.enabledExtensions(serverId)
+            prefs[key] = prefs[key].orEmpty() - checked.key
+        }
+    }
+
+    suspend fun uninstallExtension(serverId: String, id: String) {
+        ds.edit { prefs ->
+            val list = imported(prefs, serverId)
+            val removed = list.find { it.key == id } ?: return@edit
+            prefs.remove(Keys.cardAddress(serverId, removed))
+            val remaining = list.filterNot { it.key == id }.mapTo(mutableSetOf()) { json.encodeToString(it) }
+            val key = Keys.importedCards(serverId)
+            if (remaining.isEmpty()) prefs.remove(key) else prefs[key] = remaining
+            val enabled = Keys.enabledExtensions(serverId)
+            prefs[enabled] = prefs[enabled].orEmpty() - id
+            val layout = Keys.overviewLayout(serverId)
+            prefs[layout]?.let { raw ->
+                prefs[layout] = raw.split(',').filterNot { it.removePrefix("-") == OverviewCard.extension(id).id }
+                    .joinToString(",")
             }
         }
     }

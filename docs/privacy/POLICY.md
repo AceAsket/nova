@@ -14,11 +14,14 @@ NOVA accesses the following on your device:
 - **Pinned certificate fingerprints** (only if you enable "Trust self-signed certificate" for a server's local connection): the SHA-256 fingerprint of that server's certificate, stored per server in per-app DataStore and excluded from cloud backup and device transfer.
 - **Alert state** (only while you use "Alerts from your servers"): per server, the ids of the Unraid notifications NOVA has already looked at, which array conditions held at the last check, and the time and result of the last check. Stored locally in per-app DataStore, excluded from cloud backup and device transfer, and deleted when you switch the alerts off.
 
+- **JSON cards.** Definitions and explicitly saved data addresses stay in local preferences per server and card revision. Forgetting the address, replacing the card, uninstalling it or deleting its server removes the address. Import links and response data stay in memory only. Do not include secrets in files or URLs.
+
 ## Data the app sends
 
 NOVA initiates network requests to:
 
-- **Your own Unraid server**, at the addresses you configured, using the Unraid API/Connect plugin's GraphQL endpoint. All app functionality runs through this.
+- **Your own Unraid server**, at the addresses you configured, using the Unraid API/Connect plugin's GraphQL endpoint.
+- **Optional JSON cards.** When you request an import or a reading from an HTTPS address, the host receives your IP address and standard request headers. NOVA sends no Unraid keys, cookies or metrics. A definition cannot choose a host. See [JSON cards](../json-cards.md).
 - **GitHub** (`api.github.com`), only when the app starts, when it returns from the background, when you come back to the main screen from another screen (such as Settings or the server list), when you open Settings, or when you press "Check now" (a check for app updates runs then).
 
   These requests appear in GitHub's standard server logs with no NOVA-specific identifier beyond the default `User-Agent` header. *(`direct` flavor only — see "Per-flavor differences" below.)*
@@ -48,7 +51,7 @@ Your API key material and server URLs are explicitly **excluded** from Android c
 
 NOVA declares these Android permissions (visible in the app's permission list under Android Settings):
 
-- **`INTERNET`** — required to reach your Unraid server, container icon hosts and (`direct` flavor) GitHub
+- **`INTERNET`** — required to reach your Unraid server, requested JSON addresses, container icon hosts and (`direct` flavor) GitHub
 - **`ACCESS_NETWORK_STATE`** — lets the app check whether a network is available and notice when it changes, to choose between the local and the remote address of your server. NOVA does not read the network's name or your location
 - **`POST_NOTIFICATIONS`** — shows the alerts of "Alerts from your servers". On Android 13 and later NOVA asks for it only when you switch the alerts on; if you refuse, the alerts stay off
 - **`USE_BIOMETRIC`** — lets the optional app lock (off by default) show Android's own fingerprint, face or PIN prompt. Android does the check and tells NOVA only whether it succeeded; NOVA never sees your fingerprint, face or PIN

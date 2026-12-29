@@ -4,6 +4,7 @@ import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalResources
+import io.github.nofuturekid.nova.R
 import io.github.nofuturekid.nova.data.local.ExtensionPreferences
 import io.github.nofuturekid.nova.data.model.OverviewCard
 import io.github.nofuturekid.nova.data.model.OverviewLayout
@@ -19,6 +20,15 @@ sealed interface ExtensionEntry {
         override val id get() = implementation.id
         override fun title(res: Resources) = res.getString(implementation.titleRes)
         override fun description(res: Resources) = res.getString(implementation.descriptionRes)
+    }
+
+    data class Imported(val manifest: CardManifest) : ExtensionEntry {
+        override val id get() = manifest.key
+        override fun title(res: Resources) = manifest.title.localized(res.configuration.locales[0])
+        override fun description(res: Resources): String {
+            val source = if (manifest.source == "nova") R.string.ext_nova_data else R.string.ext_endpoint_data
+            return res.getString(R.string.ext_json_version, manifest.revision, res.getString(source))
+        }
     }
 }
 
@@ -36,8 +46,8 @@ internal abstract class ExtensionBindings {
 
 @Singleton
 class ExtensionRegistry @Inject constructor(extensions: Set<@JvmSuppressWildcards NovaExtension>) {
-    private val native: List<ExtensionEntry> = extensions.sortedBy { it.id }.map { ExtensionEntry.Native(it) }
-    val hasCatalog: Boolean get() = native.isNotEmpty()
+    private val native = extensions.sortedBy { it.id }.map { ExtensionEntry.Native(it) }
+    val hasCatalog: Boolean get() = true
 
     init {
         require(native.all { it.id.matches(Regex("[a-z][a-z0-9_-]{1,39}")) })
@@ -45,7 +55,7 @@ class ExtensionRegistry @Inject constructor(extensions: Set<@JvmSuppressWildcard
     }
 
     fun resolve(preferences: ExtensionPreferences): ExtensionState {
-        val entries = native
+        val entries = native + preferences.imported.map { ExtensionEntry.Imported(it) }
         val active = entries.filter { it.id in preferences.enabled }.associateBy { OverviewCard.extension(it.id) }
         val layout = OverviewLayout.decode(preferences.layout, OverviewCard.entries + active.keys)
         return ExtensionState(entries, active, layout)
@@ -74,6 +84,7 @@ class ExtensionHost(
     @Composable fun Card(card: OverviewCard) {
         when (val entry = state.active[card]) {
             is ExtensionEntry.Native -> entry.implementation.Card(data, actions)
+            is ExtensionEntry.Imported -> key(entry.manifest.revision) { ImportedCard(entry.manifest, data) }
             null -> Unit
         }
     }

@@ -2,8 +2,37 @@
 <resources>
     <string name="extensions_title">Erweiterungen</string>
     <string name="ext_manage_hint">Zusätzliche Karten für diesen Server verwalten</string>
+    <string name="ext_nova_data">NOVA-Messwerte</string>
+    <string name="ext_endpoint_data">Manuelle HTTPS-Anfragen</string>
+    <string name="ext_json_version">JSON v%1$d · %2$s</string>
     <string name="ext_enabled">%1$s · %2$d von %3$d aktiv</string>
     <string name="ext_hint">Aktive Karten erscheinen in der Übersicht. Dort kannst du sie verschieben oder ausblenden.</string>
+    <string name="ext_builtin">Integriert</string>
+    <string name="ext_installed">Importierte Karten</string>
+    <string name="ext_add">JSON-Karte hinzufügen</string>
+    <string name="ext_file">Aus Datei</string>
+    <string name="ext_link">Von URL</string>
+    <string name="ext_sample">Beispiel testen</string>
     <string name="ext_hidden">In der Übersicht ausgeblendet. Zum Anzeigen aus- und wieder einschalten.</string>
+    <string name="ext_data_url">URL der JSON-Daten</string>
+    <string name="ext_data_hint">Speichere eine HTTPS-Adresse auf diesem Gerät. Lass Tokens und Passwörter weg. Tippe für jede Anfrage auf „Daten abrufen“. Leere das Feld zum Entfernen der Adresse.</string>
+    <string name="ext_save_url">Adresse speichern</string>
+    <string name="ext_forget_url">Adresse entfernen</string>
+    <string name="ext_manifest_url">Direktlink zur JSON-Datei</string>
+    <string name="ext_url_hint">Nur HTTPS. Keine Zugangsdaten, Tokens, URL-Parameter oder Weiterleitungen.</string>
+    <string name="ext_fetch">Daten abrufen</string>
+    <string name="ext_received_at">Empfangen am %1$s</string>
+    <string name="ext_fetch_error">JSON-Antwort konnte nicht gelesen werden. URL und Verbindung prüfen.</string>
+    <string name="ext_offline">Netzwerkanfragen sind im Demomodus deaktiviert.</string>
+    <string name="ext_preview">Vorschau</string>
+    <string name="ext_install">Installieren</string>
+    <string name="ext_upgrade">Aktualisieren</string>
+    <string name="ext_permission">Nur Lesezugriff. Keine Skripte und kein Zugriff auf API-Schlüssel. Nach der Installation aktivieren.</string>
+    <string name="ext_manual">Die Daten-URL wählst du in der Übersicht. Jede Anfrage erfordert einen Tipp.</string>
+    <string name="ext_invalid">Import fehlgeschlagen. Quelle, Format und Dateigröße prüfen (max. 32 KiB).</string>
+    <string name="ext_stale">Diese oder eine neuere Version ist bereits installiert.</string>
+    <string name="ext_limit">Maximal 16 importierte Karten pro Server.</string>
+    <string name="ext_remove">%1$s entfernen</string>
+    <string name="ext_remove_body">Die Karte und ihre Position werden für diesen Server entfernt.</string>
     <string name="ext_write_error">Änderungen für diesen Server konnten nicht gespeichert werden.</string>
 </resources>

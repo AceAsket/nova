@@ -42,6 +42,14 @@ class ExtensionsViewModel @Inject constructor(
         store.enableExtension(serverId, id, enabled)
     }
 
+    fun uninstall(serverId: String, id: String) = edit(serverId) {
+        store.uninstallExtension(serverId, id)
+    }
+
+    fun install(serverId: String, manifest: CardManifest) = edit(serverId) {
+        store.installExtension(serverId, manifest)
+    }
+
     private fun edit(serverId: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             failedFor.value = null
