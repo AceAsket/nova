@@ -482,6 +482,7 @@ fun AddEditServerSheet(
             if (state.localSsl) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {

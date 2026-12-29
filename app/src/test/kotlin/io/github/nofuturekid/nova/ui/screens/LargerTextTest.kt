@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -221,7 +222,7 @@ class LargerTextTest {
     @Test @Config(qualifiers = RUSSIAN) fun theRussianServerFormButtonsDoNotBreakInsideAWord() = assertServerFormButtonsAreReadable()
     @Test @Config(qualifiers = GERMAN) fun theGermanServerFormButtonsDoNotBreakInsideAWord() = assertServerFormButtonsAreReadable()
 
-    private fun assertServerFormButtonsAreReadable() {
+    private fun showServerForm() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val store = SettingsStore(ctx)
         val servers = ServerRepository(
@@ -233,6 +234,10 @@ class LargerTextTest {
         compose.setContent {
             UnraidTheme { AddEditServerSheet(target = target, onDismiss = {}, onSaved = {}, onDeleted = {}, vm = form) }
         }
+    }
+
+    private fun assertServerFormButtonsAreReadable() {
+        showServerForm()
         val labels = listOf(R.string.delete, R.string.cancel, R.string.save).map { appResources.getString(it) }
         for (label in labels) {
             compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
@@ -240,6 +245,20 @@ class LargerTextTest {
         }
         // Save stays at the right edge of the form, also on a line of its own.
         assertEquals(340f, compose.onNodeWithText(labels.last()).getBoundsInRoot().right.value, 1f)
+    }
+
+    // WHY (#396): the explanation of the certificate switch ran right up to it, like the one of the app lock.
+    @Test @Config(qualifiers = RUSSIAN) fun theRussianCertificateTextKeepsAwayFromItsSwitch() = assertCertificateTextKeepsAwayFromItsSwitch()
+    @Test @Config(qualifiers = GERMAN) fun theGermanCertificateTextKeepsAwayFromItsSwitch() = assertCertificateTextKeepsAwayFromItsSwitch()
+
+    private fun assertCertificateTextKeepsAwayFromItsSwitch() {
+        showServerForm()
+        val hint = appResources.getString(R.string.trust_self_signed_hint)
+        assertTrue("this test needs a text that fills its lines", layoutOf(hint).lineCount > 1)
+        val text = compose.onNodeWithText(hint, useUnmergedTree = true).getUnclippedBoundsInRoot() // It may be scrolled away.
+        val toggle = compose.onAllNodes(isToggleable())[1].getUnclippedBoundsInRoot() // Between HTTPS of the two addresses.
+        assertTrue("the switch is not the one beside the text", toggle.top < text.bottom && toggle.bottom > text.top)
+        assertTrue("the text ends at ${text.right}, the switch starts at ${toggle.left}", toggle.left - text.right >= 8.dp)
     }
 
     @Test @Config(qualifiers = RUSSIAN) fun theRussianVersionRowDoesNotBreakInsideAWord() = assertVersionRowIsReadable()

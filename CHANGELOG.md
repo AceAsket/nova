@@ -33,10 +33,10 @@ release version + date and opens a fresh `[Unreleased]`.
 - With the remote address in use, the top bar now shows that address, not the
   local one (#396).
 - A server that redirects no longer shows a green status (#396).
-- Smaller things: the network interface state "UNKNOWN" is translated, the app
-  lock's text keeps away from its switch at larger text, temperatures are
-  written "46 °C" everywhere, and screen readers no longer call closing a sheet
-  in German "close table" (#396).
+- Smaller things: the network interface state "UNKNOWN" is translated, the texts
+  of the app lock and of "Trust self-signed certificate" keep away from their
+  switches at larger text, temperatures are written "46 °C" everywhere, and
+  screen readers no longer call closing a sheet in German "close table" (#396).
 
 ## [0.1.49] - 2026-12-28
 
