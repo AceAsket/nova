@@ -15,13 +15,17 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+## [0.1.50-beta1] - 2026-12-30
+
+Beta: the first beta of the 0.1.50 cycle. You can now arrange the Overview yourself and add optional cards to it: favorite containers, disk temperatures, session history, other saved servers, Compose projects, UPS, system log and your own JSON cards. All of these are off until you enable them under Settings → Extensions. Most of this release was written by @AceAsket. Please look at these on a real phone. Reorder and hide cards, then switch the server: each server keeps its own order. Enable the UPS card with and without a UPS connected. Without a server you can try the cards in the demo mode. If your server has a self-signed certificate, tap Cancel when NOVA asks about it, then "Review certificate".
+
 ### Added
 
-- Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top.
-- **Docker favorites** — Star and filter containers per server. Add the optional favorites card under Settings → Extensions.
-- **Monitoring and Compose** — Enable disk temperatures, session history, checks of saved servers and confirmed Compose project actions under Settings → Extensions.
-- **JSON cards** — Preview and install read-only cards from a file or a direct HTTPS link, then enable them per server under Settings → Extensions.
-- **UPS and system log** — Enable UPS readings and a searchable 200-line syslog snapshot in Settings → Extensions. Unreliable readings are marked unavailable.
+- Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top (#401, thanks @AceAsket).
+- **Docker favorites** — Star and filter containers per server. Add the optional favorites card under Settings → Extensions (#403, thanks @AceAsket).
+- **Monitoring and Compose** — Enable disk temperatures, session history, checks of saved servers and confirmed Compose project actions under Settings → Extensions (#404, thanks @AceAsket).
+- **JSON cards** — Preview and install read-only cards from a file or a direct HTTPS link, then enable them per server under Settings → Extensions (#405, thanks @AceAsket).
+- **UPS and system log** — Enable UPS readings and a searchable 200-line syslog snapshot in Settings → Extensions. Unreliable readings are marked unavailable (#402, thanks @AceAsket).
 
 ### Fixed
 
@@ -35,7 +39,7 @@ release version + date and opens a fresh `[Unreleased]`.
 - A server that redirects no longer shows a green status (#396).
 - Smaller things: the network interface state "UNKNOWN" is translated, the texts
   of the app lock and of "Trust self-signed certificate" keep away from their
-  switches at larger text, temperatures are written "46 °C" everywhere, and
+  switches at larger text, temperatures on the Overview are written "46 °C", and
   screen readers no longer call closing a sheet in German "close table" (#396).
 
 ## [0.1.49] - 2026-12-28
