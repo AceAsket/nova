@@ -43,6 +43,29 @@ type Query {
     pluginInstallOperations: [PluginInstallOperation!]!
     display: InfoDisplay
     me: UserAccount!
+    upsDevices: [UPSDevice!]!
+    logFile(path: String!, lines: Int, startLine: Int): LogFileContent!
+}
+
+# Read-only extension fields from unraid/api, see docs/extensions-server.md.
+type UPSDevice {
+    name: String!
+    status: String!
+    battery: UPSBattery!
+    power: UPSPower!
+}
+
+type UPSBattery {
+    chargeLevel: Int!
+    estimatedRuntime: Int!
+}
+
+type UPSPower {
+    loadPercentage: Int!
+}
+
+type LogFileContent {
+    content: String!
 }
 
 # ── Display (global temperature thresholds) ──────────────────────────

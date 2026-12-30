@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -73,6 +74,9 @@ import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Temperature
 import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
+import io.github.nofuturekid.nova.extensions.server.SystemLogLine
+import io.github.nofuturekid.nova.extensions.server.UpsReading
+import io.github.nofuturekid.nova.extensions.server.logTail
 import io.github.nofuturekid.nova.graphql.DockerContainerStatsSubscription
 import io.github.nofuturekid.nova.graphql.SystemMetricsCpuSubscription
 import io.github.nofuturekid.nova.graphql.SystemMetricsMemorySubscription
@@ -90,6 +94,8 @@ import io.github.nofuturekid.nova.graphql.UnreadNotificationMutation
 import io.github.nofuturekid.nova.graphql.ForceStopVmMutation
 import io.github.nofuturekid.nova.graphql.GetArrayQuery
 import io.github.nofuturekid.nova.graphql.GetDockerContainersQuery
+import io.github.nofuturekid.nova.graphql.GetExtensionSyslogQuery
+import io.github.nofuturekid.nova.graphql.GetExtensionUpsQuery
 import io.github.nofuturekid.nova.graphql.GetInstalledUnraidPluginsQuery
 import io.github.nofuturekid.nova.graphql.GetMetricsQuery
 import io.github.nofuturekid.nova.graphql.GetNetworkInterfacesQuery
@@ -761,6 +767,27 @@ class UnraidRepository @Inject constructor(
             fetch(client, GetServerInfoQuery()) { data -> data.toServerInfo() }.withBaseUrl(baseUrl)
         }
 
+    internal fun upsStream(serverId: String): Flow<DomainState<List<UpsReading>>> =
+        domainStream(60_000L, expectedServerId = serverId) { client, _ ->
+            val state = fetch(client, GetExtensionUpsQuery()) { data ->
+                data.upsDevices.map {
+                    UpsReading.from(
+                        it.name, it.status, it.battery.chargeLevel,
+                        it.power.loadPercentage, it.battery.estimatedRuntime,
+                    )
+                }
+            }
+            // API 4.30.0–4.37.14 reports this specific message for a missing UPS.
+            if (state is DomainState.Error && state.reason == ErrorReason.ServerError &&
+                state.message == "Failed to get UPS data: No UPS data returned from apcaccess"
+            ) DomainState.Content(emptyList()) else state
+        }
+
+    internal fun syslogOnce(serverId: String): Flow<DomainState<List<SystemLogLine>>> =
+        domainStream(60_000L, expectedServerId = serverId) { client, _ ->
+            fetch(client, GetExtensionSyslogQuery()) { data -> logTail(data.logFile.content) }
+        }.take(1)
+
     /**
      * Polls the global display (temperature threshold) settings.
      *
@@ -857,6 +884,7 @@ class UnraidRepository @Inject constructor(
     private fun <T> domainStream(
         intervalMs: Long,
         extraNudge: Nudge? = null,
+        expectedServerId: String? = null,
         fetch: suspend (ApolloClient, String) -> DomainState<T>,
     ): Flow<DomainState<T>> = servers.activeWithKey
         .distinctUntilChanged()
@@ -864,7 +892,10 @@ class UnraidRepository @Inject constructor(
             flow {
                 // A pin that has landed since the prompt was raised answers it.
                 _certPrompt.update { certPromptAfterActive(it, active) }
-                if (active == null) {
+                // A card can briefly outlive its profile during a server switch.
+                if (active == null || (expectedServerId != null &&
+                        (active.server.id != expectedServerId || active.server.isDemo))
+                ) {
                     emit(DomainState.NoServer)
                     return@flow
                 }

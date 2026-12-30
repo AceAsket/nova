@@ -21,6 +21,7 @@ release version + date and opens a fresh `[Unreleased]`.
 - **Docker favorites** — Star and filter containers per server. Add the optional favorites card under Settings → Extensions.
 - **Monitoring and Compose** — Enable disk temperatures, session history, checks of saved servers and confirmed Compose project actions under Settings → Extensions.
 - **JSON cards** — Preview and install read-only cards from a file or a direct HTTPS link, then enable them per server under Settings → Extensions.
+- **UPS and system log** — Enable UPS readings and a searchable 200-line syslog snapshot in Settings → Extensions. Unreliable readings are marked unavailable.
 
 ## [0.1.49] - 2026-12-28
 

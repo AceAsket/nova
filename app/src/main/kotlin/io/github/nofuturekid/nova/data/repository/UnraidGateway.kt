@@ -20,12 +20,15 @@ import io.github.nofuturekid.nova.data.model.ServerInfo
 import io.github.nofuturekid.nova.data.model.Temperature
 import io.github.nofuturekid.nova.data.model.UserShare
 import io.github.nofuturekid.nova.data.model.Vm
+import io.github.nofuturekid.nova.extensions.server.SystemLogLine
+import io.github.nofuturekid.nova.extensions.server.UpsReading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,6 +60,16 @@ class UnraidGateway @Inject constructor(
     // ── Streams ──────────────────────────────────────────────────────
 
     fun infoStream(): Flow<DomainState<ServerInfo>> = routed(real::infoStream, demo::infoStream)
+    internal fun upsStream(serverId: String): Flow<DomainState<List<UpsReading>>> = routed(
+        onReal = { real.upsStream(serverId) },
+        onDemo = { if (serverId == DemoFixtures.SERVER_ID) demo.upsStream() else flowOf(DomainState.NoServer) },
+    )
+
+    internal fun syslogOnce(serverId: String): Flow<DomainState<List<SystemLogLine>>> = routed(
+        onReal = { real.syslogOnce(serverId) },
+        onDemo = { if (serverId == DemoFixtures.SERVER_ID) demo.syslogOnce() else flowOf(DomainState.NoServer) },
+    )
+
     fun displayStream(): Flow<DomainState<DisplayThresholds>> = routed(real::displayStream, demo::displayStream)
     fun metricsStream(): Flow<DomainState<LiveMetrics>> = routed(real::metricsStream, demo::metricsStream)
     fun networkThroughputStream(): Flow<DomainState<NetworkThroughput>> =

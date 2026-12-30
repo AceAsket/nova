@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_server_unavailable">Нет данных. Проверьте подключение, версию API и права ключа.</string>
+    <string name="ext_server_unknown">Неизвестно</string>
+    <string name="ext_server_ups">Мониторинг ИБП</string>
+    <string name="ext_server_ups_description">Состояние ИБП, заряд батареи, нагрузка и прогноз автономной работы.</string>
+    <string name="ext_server_ups_none">Сервер не обнаружил ИБП.</string>
+    <string name="ext_server_ups_communication_lost">Связь с ИБП потеряна</string>
+    <string name="ext_server_ups_defaults">Показания совпадают со значениями API по умолчанию. Подтвердить их точность нельзя.</string>
+    <string name="ext_server_ups_possible_default">%1$s (возможно, по умолчанию)</string>
+    <string name="ext_server_ups_slave">Ведомое устройство</string>
+    <string name="ext_server_ups_slave_down">Ведомое устройство отключено</string>
+    <string name="ext_server_ups_calibration">Калибровка</string>
+    <string name="ext_server_ups_trim">Понижение напряжения</string>
+    <string name="ext_server_ups_boost">Повышение напряжения</string>
+    <string name="ext_server_ups_no_battery">Нет батареи</string>
+    <string name="ext_server_ups_shutdown">Завершение работы</string>
+    <string name="ext_server_ups_online">От сети</string>
+    <string name="ext_server_ups_battery">От батареи</string>
+    <string name="ext_server_ups_low">Низкий заряд</string>
+    <string name="ext_server_ups_replace">Замените батарею</string>
+    <string name="ext_server_ups_overload">Перегрузка</string>
+    <string name="ext_server_percent">%1$d %%</string>
+    <string name="ext_server_ups_levels">Заряд %1$s · Нагрузка %2$s</string>
+    <string name="ext_server_runtime">Автономная работа ≈ %1$d мин %2$d с</string>
+    <string name="ext_server_runtime_unknown">Время работы неизвестно</string>
+    <string name="ext_server_logs">Системный журнал</string>
+    <string name="ext_server_logs_description">Поиск в последних записях syslog и фильтр по словам, указывающим на ошибки и предупреждения.</string>
+    <string name="ext_server_show_log">Открыть последние %1$d строк syslog</string>
+    <string name="ext_server_log_search">Поиск по загруженным строкам</string>
+    <string name="ext_server_log_all">Показать все строки</string>
+    <string name="ext_server_log_issues">Предупреждения и ошибки</string>
+    <string name="ext_server_log_empty">Журнал пуст.</string>
+    <string name="ext_server_log_count">Показано %1$d из %2$d · Сначала новые</string>
+    <string name="ext_server_refresh">Обновить</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_server_unavailable">Keine Daten verfügbar. Verbindung, API-Version und Schlüsselrechte prüfen.</string>
+    <string name="ext_server_unknown">Unbekannt</string>
+    <string name="ext_server_ups">USV-Monitor</string>
+    <string name="ext_server_ups_description">USV-Status, Akkuladung, Last und geschätzte Laufzeit anzeigen.</string>
+    <string name="ext_server_ups_none">Der Server meldet keine USV.</string>
+    <string name="ext_server_ups_communication_lost">Verbindung zur USV verloren</string>
+    <string name="ext_server_ups_defaults">Die Messwerte entsprechen den API-Standardwerten. Aktuelle Werte lassen sich nicht bestätigen.</string>
+    <string name="ext_server_ups_possible_default">%1$s (evtl. Standardwert)</string>
+    <string name="ext_server_ups_slave">Sekundärgerät</string>
+    <string name="ext_server_ups_slave_down">Sekundärgerät getrennt</string>
+    <string name="ext_server_ups_calibration">Kalibrierung</string>
+    <string name="ext_server_ups_trim">Spannung wird gesenkt</string>
+    <string name="ext_server_ups_boost">Spannung wird erhöht</string>
+    <string name="ext_server_ups_no_battery">Kein Akku</string>
+    <string name="ext_server_ups_shutdown">Wird heruntergefahren</string>
+    <string name="ext_server_ups_online">Netzbetrieb</string>
+    <string name="ext_server_ups_battery">Akkubetrieb</string>
+    <string name="ext_server_ups_low">Akku fast leer</string>
+    <string name="ext_server_ups_replace">Akku austauschen</string>
+    <string name="ext_server_ups_overload">Überlast</string>
+    <string name="ext_server_percent">%1$d %%</string>
+    <string name="ext_server_ups_levels">Ladung %1$s · Last %2$s</string>
+    <string name="ext_server_runtime">Geschätzte Laufzeit %1$d Min. %2$d Sek.</string>
+    <string name="ext_server_runtime_unknown">Laufzeit unbekannt</string>
+    <string name="ext_server_logs">Systemprotokoll</string>
+    <string name="ext_server_logs_description">Aktuelle Syslog-Einträge durchsuchen und nach Warnungen und Fehlern filtern.</string>
+    <string name="ext_server_show_log">Die letzten %1$d Syslog-Zeilen anzeigen</string>
+    <string name="ext_server_log_search">Geladene Zeilen durchsuchen</string>
+    <string name="ext_server_log_all">Alle Zeilen anzeigen</string>
+    <string name="ext_server_log_issues">Warnungen und Fehler</string>
+    <string name="ext_server_log_empty">Das Protokoll ist leer.</string>
+    <string name="ext_server_log_count">%1$d von %2$d angezeigt · Neueste zuerst</string>
+    <string name="ext_server_refresh">Aktualisieren</string>
+</resources>

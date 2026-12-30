@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_server_unavailable">No data available. Check the connection, API version and key permissions.</string>
+    <string name="ext_server_unknown">Unknown</string>
+    <string name="ext_server_ups">UPS monitor</string>
+    <string name="ext_server_ups_description">Show UPS status, battery charge, load and estimated runtime.</string>
+    <string name="ext_server_ups_none">The server reported no UPS devices.</string>
+    <string name="ext_server_ups_communication_lost">Communication with UPS lost</string>
+    <string name="ext_server_ups_defaults">The readings match the API defaults. Live values cannot be verified.</string>
+    <string name="ext_server_ups_possible_default">%1$s (possible default)</string>
+    <string name="ext_server_ups_slave">Secondary</string>
+    <string name="ext_server_ups_slave_down">Secondary disconnected</string>
+    <string name="ext_server_ups_calibration">Calibrating</string>
+    <string name="ext_server_ups_trim">Reducing voltage</string>
+    <string name="ext_server_ups_boost">Boosting voltage</string>
+    <string name="ext_server_ups_no_battery">No battery</string>
+    <string name="ext_server_ups_shutdown">Shutting down</string>
+    <string name="ext_server_ups_online">On mains</string>
+    <string name="ext_server_ups_battery">On battery</string>
+    <string name="ext_server_ups_low">Low battery</string>
+    <string name="ext_server_ups_replace">Replace battery</string>
+    <string name="ext_server_ups_overload">Overload</string>
+    <string name="ext_server_percent">%1$d%%</string>
+    <string name="ext_server_ups_levels">Charge %1$s · Load %2$s</string>
+    <string name="ext_server_runtime">Estimated runtime %1$d min %2$d s</string>
+    <string name="ext_server_runtime_unknown">Runtime unknown</string>
+    <string name="ext_server_logs">System log</string>
+    <string name="ext_server_logs_description">Search recent syslog entries and filter by warning and error keywords.</string>
+    <string name="ext_server_show_log">View syslog (latest entries, up to %1$d)</string>
+    <string name="ext_server_log_search">Search loaded lines</string>
+    <string name="ext_server_log_all">Show all lines</string>
+    <string name="ext_server_log_issues">Warnings and errors</string>
+    <string name="ext_server_log_empty">The log is empty.</string>
+    <string name="ext_server_log_count">Showing %1$d of %2$d · Newest first</string>
+    <string name="ext_server_refresh">Refresh</string>
+</resources>
