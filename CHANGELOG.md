@@ -15,6 +15,10 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+## [0.1.50-beta2] - 2026-12-30
+
+Beta: fixes for what the test of beta1 found, no new features. Please look at these on a real phone. Switch Wi-Fi off for a minute and on again: the status in the top bar must leave "Offline" within seconds. If your server has a self-signed certificate, tap Cancel when NOVA asks about it: the question must not come back by itself, and "Review certificate" must bring it back.
+
 ### Fixed
 
 - **"Offline" after a short interruption** — when the connection is back, the status in the top bar now follows within seconds instead of up to a minute (#412).

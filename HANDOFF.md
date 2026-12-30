@@ -91,6 +91,7 @@ Native Android client for Unraid NAS servers (Kotlin + Jetpack Compose, Apollo G
 | v0.1.49-beta4        | pre-release | Beta: optional app lock, automatic local or remote address, shares and parity history, German interface; the server form no longer closes while scrolling, HTTP errors are not "Offline"; #253, #323, #324, #326, #327, #387-#393                                                                             |
 | **v0.1.49**          | **release** | Stable promotion of the 0.1.49 cycle (beta1 to beta4): opt-in background alerts, app lock, automatic local or remote address, shares and parity history, demo mode, German and Russian, reasons for load failures, controls follow the API key; carries the proof file for Google's developer verification (#338) **(Latest)** |
 | v0.1.50-beta1        | pre-release | Beta: Overview cards can be reordered and hidden per server, optional cards (Docker favorites, disk temperatures, session history, saved servers, Compose, UPS, system log, JSON cards), "Review certificate" after Cancel, redirects no longer green; #395, #396, #401-#405, #408                                             |
+| v0.1.50-beta2        | pre-release | Beta: fixes from the beta1 test: status recovers within seconds, a missing drive temperature is a dash, certificate question on every screen and quiet after Cancel, error screens scroll; #410-#414                                                                                                                           |
 
 ## Stack
 
