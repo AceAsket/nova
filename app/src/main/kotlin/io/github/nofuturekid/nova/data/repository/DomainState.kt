@@ -42,7 +42,8 @@ sealed interface DomainState<out T> {
      * reason whose screen text replaces the server's wording (everything but
      * [ErrorReason.ServerError]) the raw server
      * text is kept in [detail]. [serverBaseUrl] and [serverId] say whose failure
-     * this is, as in [Content] (#390).
+     * this is, as in [Content] (#390). [certificateRefused] is true when Android's
+     * certificate check refused the server.
      */
     data class Error(
         val message: String,
@@ -50,6 +51,7 @@ sealed interface DomainState<out T> {
         val reason: ErrorReason = ErrorReason.Unreachable,
         val serverBaseUrl: String = "",
         val serverId: String = "",
+        val certificateRefused: Boolean = false,
     ) : DomainState<Nothing>
 }
 

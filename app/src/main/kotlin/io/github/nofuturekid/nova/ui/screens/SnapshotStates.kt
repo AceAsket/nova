@@ -112,8 +112,22 @@ fun errorTexts(reason: ErrorReason, subject: ErrorSubject?, message: String): Er
             else appResources.getString(R.string.error_load, appResources.getString(subject.noun)), message)
 }
 
-/** Asks for the certificate question again; null where no screen can show it. */
+/** Asks for the certificate question again; null outside [CertificateHost]. */
 val LocalReviewCertificate = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** The way back to the certificate question (#395); shows nothing for any other [reason]. */
+@Composable
+fun ReviewCertificateButton(reason: ErrorReason, modifier: Modifier = Modifier) {
+    val review = LocalReviewCertificate.current ?: return
+    if (reason != ErrorReason.CertificateUnconfirmed) return
+    UnraidButton(
+        onClick = review,
+        label = LocalResources.current.getString(R.string.review_certificate),
+        modifier = modifier,
+        variant = BtnVariant.Tonal,
+        tone = Tone.Accent,
+    )
+}
 
 @Composable
 fun ErrorState(
@@ -134,6 +148,7 @@ fun ErrorState(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(40.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -170,16 +185,7 @@ fun ErrorState(
                 )
             }
         }
-        val review = LocalReviewCertificate.current
-        if (reason == ErrorReason.CertificateUnconfirmed && review != null) {
-            Spacer(Modifier.height(16.dp))
-            UnraidButton(
-                onClick = review,
-                label = res.getString(R.string.review_certificate),
-                variant = BtnVariant.Tonal,
-                tone = Tone.Accent,
-            )
-        }
+        ReviewCertificateButton(reason, Modifier.padding(top = 16.dp))
         if (onRetry != null) {
             Spacer(Modifier.height(16.dp))
             UnraidButton(

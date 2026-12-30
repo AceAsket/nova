@@ -123,4 +123,39 @@ class TransientErrorToleranceTest {
 
         job.cancel()
     }
+
+    // WHY (#412): the status in the top bar follows a domain that is polled once a minute. After an
+    // outage of any length it must recover within seconds, not at the next regular poll.
+    @Test
+    fun aSlowDomainRecoversWithinSecondsAfterAnOutageOfAnyLength() = runTest {
+        for (outageMs in listOf(3_000L, 80_000L, 600_000L)) {
+            val start = testScheduler.currentTime
+            val backAt = start + 60_000L + outageMs
+            var state: DomainState<String>? = null
+            val job = launch {
+                UnraidRepository.pollDomainForTest(60_000L) {
+                    if (testScheduler.currentTime in start + 60_000L until backAt) boom else good
+                }.collect { state = it }
+            }
+            testScheduler.advanceTimeBy(60_000L + outageMs + UnraidRepository.POLL_RETRY_BASE_MS)
+            testScheduler.runCurrent()
+            assertEquals("after an outage of $outageMs ms", good, state)
+            job.cancel()
+        }
+    }
+
+    // WHY: a rejected key or a missing permission does not heal by itself; asking every 5 s would only add load.
+    @Test
+    fun aRefusalByTheServerIsRepeatedLessAndLessOften() = runTest {
+        val times = mutableListOf<Long>()
+        backgroundScope.launch {
+            UnraidRepository.pollDomainForTest<String>(60_000L) {
+                times += testScheduler.currentTime
+                DomainState.Error("no", reason = ErrorReason.Forbidden)
+            }.collect { }
+        }
+        testScheduler.advanceTimeBy(200_000L)
+        testScheduler.runCurrent()
+        assertEquals(listOf(0L, 5_000L, 15_000L, 35_000L, 75_000L, 135_000L, 195_000L), times)
+    }
 }

@@ -36,6 +36,8 @@ import io.github.nofuturekid.nova.data.repository.SettingsRepository
 import io.github.nofuturekid.nova.data.repository.UnraidGateway
 import io.github.nofuturekid.nova.data.repository.UnraidRepository
 import io.github.nofuturekid.nova.data.update.UpdateTracker
+import io.github.nofuturekid.nova.ui.screens.CertificateHost
+import io.github.nofuturekid.nova.ui.screens.CertificateViewModel
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -83,8 +85,10 @@ class CertificateReviewTest {
             store.setActiveServer(server.id)
         }
         val scope = CoroutineScope(Dispatchers.Default)
+        val gateway = UnraidGateway(servers, UnraidRepository(servers, Untrusted()), DemoUnraid(servers, scope))
+        val certificates = CertificateViewModel(gateway)
         val vm = MainViewModel(
-            servers, UnraidGateway(servers, UnraidRepository(servers, Untrusted()), DemoUnraid(servers, scope)),
+            servers, gateway,
             SettingsRepository(store), UpdateTracker(scope, { UpdateState.UpToDate }, flowOf(false), {}, false),
             CapabilityRepository(scope, flowOf(null), { null }, { error("unexpected probe") }), scheduler, PendingNavigation(),
         )
@@ -95,10 +99,15 @@ class CertificateReviewTest {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
         }
         try {
-            compose.setContent { UnraidTheme { MainScreen({}, {}, {}, vm) } }
+            compose.setContent { UnraidTheme { CertificateHost(certificates) { MainScreen({}, {}, {}, vm) } } }
             waitFor("Trust this certificate?")
             compose.onNodeWithText("Cancel").performClick()
             gone("Trust this certificate?")
+
+            // The fallback polls for the live values start 6 s later and meet the same certificate (#411).
+            Thread.sleep(UnraidRepository.SUB_FALLBACK_GRACE_MS + 1_500)
+            compose.waitForIdle()
+            assertNull("the question came back by itself", gateway.certPrompt.value)
 
             waitFor("Review certificate")
             compose.onNodeWithText("Review certificate").performClick()
@@ -107,6 +116,7 @@ class CertificateReviewTest {
             assertNull(runBlocking { servers.pinFor(server.id) })
         } finally {
             vm.viewModelScope.cancel()
+            certificates.viewModelScope.cancel()
             scope.cancel()
         }
     }

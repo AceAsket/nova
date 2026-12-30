@@ -171,6 +171,6 @@ class UnraidGateway @Inject constructor(
 
     val certPrompt: StateFlow<UnraidRepository.CertPrompt?> get() = real.certPrompt
     suspend fun trustLocalCertificate(serverId: String, sha256: String) = real.trustLocalCertificate(serverId, sha256)
-    fun dismissCertPrompt() = real.dismissCertPrompt()
+    fun dismissCertPrompt(shown: UnraidRepository.CertPrompt) = real.dismissCertPrompt(shown)
     fun reviewCertificate() = real.reviewCertificate()
 }

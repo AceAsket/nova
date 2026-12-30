@@ -14,6 +14,7 @@ import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.EntryPointAccessors
 import io.github.nofuturekid.nova.data.alerts.AlertsEntryPoint
 import io.github.nofuturekid.nova.data.model.Server
+import io.github.nofuturekid.nova.ui.screens.CertificateHost
 import io.github.nofuturekid.nova.ui.screens.demo.DemoEntryViewModel
 import io.github.nofuturekid.nova.ui.screens.demo.DemoServerSheet
 import io.github.nofuturekid.nova.ui.screens.demo.LocalDemoEntry
@@ -53,6 +54,7 @@ fun AppNavGraph() {
     }
 
     CompositionLocalProvider(LocalDemoEntry provides demo::enter) {
+    CertificateHost {
     NavHost(navController = navController, startDestination = Routes.Main) {
         composable(Routes.Main) {
             MainScreen(
@@ -90,6 +92,7 @@ fun AppNavGraph() {
         composable(Routes.Network) {
             NetworkScreen(onBack = { navController.popBackStack() })
         }
+    }
     }
     }
 

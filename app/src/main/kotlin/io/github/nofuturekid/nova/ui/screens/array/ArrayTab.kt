@@ -433,7 +433,7 @@ private fun DiskTile(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                         }
                     } else {
                         Text(
-                            "${disk.tempC}°",
+                            disk.tempC?.let { "$it°" } ?: "—",
                             color = tempColor,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMono),
                         )
@@ -527,7 +527,7 @@ private fun DiskCard(disk: Disk, errored: Boolean, globalDiskWarnC: Int? = null,
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         UC.Thermo(13.dp, tempColor)
                         Text(
-                            text = "${disk.tempC}°",
+                            text = disk.tempC?.let { "$it°" } ?: "—",
                             color = tempColor,
                             style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMono),
                         )

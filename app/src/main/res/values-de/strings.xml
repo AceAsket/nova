@@ -103,6 +103,7 @@
     <string name="certificate_changed">Zertifikat geändert</string>
     <string name="certificate_refused">Dieses Gerät vertraut dem Zertifikat des Servers nicht, oder es wurde für eine andere Adresse ausgestellt. Ein selbstsigniertes Zertifikat funktioniert nur für die lokale Adresse.</string>
     <string name="certificate_refused_local">Dieses Gerät vertraut dem Zertifikat des Servers nicht, oder es wurde für eine andere Adresse ausgestellt. Ist das Zertifikat selbstsigniert, aktiviere „%1$s“ und teste erneut.</string>
+    <string name="certificate_refused_switch">Dieses Gerät vertraut dem Zertifikat des Servers nicht, oder es wurde für eine andere Adresse ausgestellt. Ist das Zertifikat selbstsigniert, bearbeite den Server und aktiviere „%1$s“.</string>
     <string name="changed_warning">Das Zertifikat hat sich geändert. Vertraue ihm nur, wenn du es selbst geändert hast.</string>
     <string name="channel_alerts">Serveralarme</string>
     <string name="channel_alerts_description">Kritische Probleme auf deinen Servern</string>

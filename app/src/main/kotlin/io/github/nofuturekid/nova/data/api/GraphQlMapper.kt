@@ -573,9 +573,8 @@ private fun mapDisk(
         type = domainType,
         sizeTb = sizeTb,
         usedTb = usedTb,
-        // temp is null when the disk is spun down; coalesce to 0.
-        // isSpinning is the truth source — check it before displaying tempC.
-        tempC = temp ?: 0,
+        // null when the disk is spun down, and for some active drives (#413).
+        tempC = temp,
         status = status?.toDomain() ?: DiskStatus.Ok,
         model = "",
         isSpinning = isSpinning ?: false,

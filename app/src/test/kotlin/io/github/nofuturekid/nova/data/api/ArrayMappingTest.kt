@@ -20,7 +20,7 @@ import org.junit.Test
  *
  * WHY: the root bug was temp=null/0 displayed as "0°" for a sleeping disk.
  * These tests pin that:
- * 1. isSpinning=false + temp=null → tempC=0 AND isSpinning=false in the domain
+ * 1. isSpinning=false + temp=null → tempC=null AND isSpinning=false in the domain
  *    model (so the UI can gate display correctly).
  * 2. numErrors is carried through unchanged (disk errors must surface).
  * 3. Per-disk warning/critical thresholds are carried through (null stays null
@@ -30,9 +30,9 @@ class ArrayMappingTest {
 
     // ── Sleeping disk ─────────────────────────────────────────────────
 
-    @Test fun sleeping_disk_has_isSpinning_false_and_tempC_zero() {
+    @Test fun sleeping_disk_has_isSpinning_false_and_no_temperature() {
         // WHY: the primary 0.1.40-beta8 bug: a spun-down disk sends temp=null.
-        // The mapper coalesces null→0 for tempC. isSpinning=false MUST be
+        // isSpinning=false MUST be
         // faithfully forwarded so the UI can show "Standby" rather than "0°".
         val data = arrayData(
             disks = listOf(disk(name = "disk1", temp = null, isSpinning = false)),
@@ -40,7 +40,15 @@ class ArrayMappingTest {
         val info = data.toArrayInfo()
         val d = info.disks.first { it.type == DiskType.Data }
         assertFalse("sleeping disk must have isSpinning=false", d.isSpinning)
-        assertEquals("temp=null must coalesce to 0", 0, d.tempC)
+        assertNull(d.tempC)
+    }
+
+    @Test fun active_disk_without_a_reading_has_no_temperature() {
+        // WHY (#413): some active drives report temp=null; as 0 they were shown with "0 °C".
+        val data = arrayData(disks = listOf(disk(name = "cache", temp = null, isSpinning = true)))
+        val d = data.toArrayInfo().disks.first { it.type == DiskType.Data }
+        assertTrue(d.isSpinning)
+        assertNull(d.tempC)
     }
 
     @Test fun spinning_disk_with_temp_carries_through() {
@@ -117,7 +125,7 @@ class ArrayMappingTest {
         )
         val p = data.toArrayInfo().disks.first { it.type == DiskType.Parity }
         assertFalse(p.isSpinning)
-        assertEquals(0, p.tempC)
+        assertNull(p.tempC)
     }
 
     // ── Status ────────────────────────────────────────────────────────

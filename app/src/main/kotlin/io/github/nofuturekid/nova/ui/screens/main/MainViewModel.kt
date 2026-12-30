@@ -375,19 +375,6 @@ class MainViewModel @Inject constructor(
     val dismissedUpdateTag: StateFlow<String?> = settings.dismissedUpdateTag
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    // ── Certificate trust (TOFU, ADR-0041) ───────────────────────────
-
-    val certPrompt: StateFlow<UnraidRepository.CertPrompt?> =
-        unraid.certPrompt.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    fun trustCertificate(serverId: String, sha256: String) = viewModelScope.launch {
-        unraid.trustLocalCertificate(serverId, sha256)
-    }
-
-    fun dismissCertPrompt() = unraid.dismissCertPrompt()
-
-    fun reviewCertificate() = unraid.reviewCertificate()
-
     init {
         // Alerts outside the app (ADR-0048): repair a cancelled schedule. With alerts off this only
         // reads one setting; WorkManager is not touched.

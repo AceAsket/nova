@@ -152,11 +152,16 @@ class DiskTempLevelTest {
         assertEquals(DiskTempLevel.Warn, disk.tempLevel())
     }
 
+    // WHY (#413): unknown is not an alarm, and not standby either.
+    @Test fun active_disk_without_a_reading_is_normal() {
+        assertEquals(DiskTempLevel.Normal, disk(isSpinning = true, tempC = null, warningC = 0, criticalC = 0).tempLevel())
+    }
+
     // ── Builder ───────────────────────────────────────────────────────
 
     private fun disk(
         isSpinning: Boolean,
-        tempC: Int,
+        tempC: Int?,
         warningC: Int? = null,
         criticalC: Int? = null,
     ) = Disk(

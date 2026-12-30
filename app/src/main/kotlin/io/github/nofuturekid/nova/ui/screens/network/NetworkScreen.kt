@@ -38,6 +38,7 @@ import io.github.nofuturekid.nova.ui.components.Tone
 import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidCard
 import io.github.nofuturekid.nova.ui.components.UnraidIconButton
+import io.github.nofuturekid.nova.ui.screens.ReviewCertificateButton
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 
 /** Read-only inventory of server network interfaces. */
@@ -90,8 +91,10 @@ private fun InterfacesSection(state: DomainState<List<NetworkInterface>>) {
     when (state) {
         is DomainState.Loading, is DomainState.NoServer ->
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is DomainState.Error ->
+        is DomainState.Error -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(state.message, color = t.danger, style = MaterialTheme.typography.bodyMedium)
+            ReviewCertificateButton(state.reason)
+        }
         is DomainState.Content<List<NetworkInterface>> -> {
             // Sort primary first, then alphabetical by name.
             val ifaces = state.value.sortedWith(

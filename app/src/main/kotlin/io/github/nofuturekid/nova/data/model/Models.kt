@@ -49,10 +49,9 @@ enum class DiskStatus { Ok, Error }
 /**
  * Domain model for a single array/parity/cache disk.
  *
- * [tempC] is the raw temperature in Celsius coalesced from the server value.
- * When the disk is spun down the server returns `temp = null`; [tempC] will
- * be 0 in that case — **[isSpinning] is the truth source** for whether a
- * temperature is meaningful. Never display [tempC] when [isSpinning] is false.
+ * [tempC] is null when the server reports no temperature: always for a disk that
+ * is spun down, and for some active drives too (#413). **[isSpinning] is the truth
+ * source** for standby; never display [tempC] when it is false.
  *
  * [warningC] / [criticalC] are per-disk thresholds from Unraid config. Each is
  * coalesced independently against the global [DisplayThresholds] and hardcoded
@@ -71,8 +70,8 @@ data class Disk(
     val type: DiskType,
     val sizeTb: Double,
     val usedTb: Double,
-    /** Raw temp in Celsius. 0 when spun down (server returns null). Use [isSpinning] before reading. */
-    val tempC: Int,
+    /** Temperature in Celsius, null without a reading. Check [isSpinning] first. */
+    val tempC: Int?,
     val status: DiskStatus,
     val model: String,
     val isSpinning: Boolean,
@@ -104,7 +103,8 @@ enum class DiskTempLevel { Standby, Normal, Warn, Danger }
  * 2. Per threshold, COALESCE independently:
  *    - effectiveCrit = [criticalC] ?: [globalCritC] ?: 50
  *    - effectiveWarn = [warningC]  ?: [globalWarnC] ?: 42
- * 3. tempC ≥ effectiveCrit → Danger; tempC ≥ effectiveWarn → Warn; else Normal.
+ * 3. No reading → Normal: unknown is not an alarm.
+ * 4. tempC ≥ effectiveCrit → Danger; tempC ≥ effectiveWarn → Warn; else Normal.
  *
  * WHY: Unraid stores GLOBAL disk thresholds in the dynamix display settings
  * (`display.hot` = disk warn, `display.max` = disk crit). The per-disk
@@ -121,11 +121,12 @@ enum class DiskTempLevel { Standby, Normal, Warn, Danger }
  */
 fun Disk.tempLevel(globalWarnC: Int? = null, globalCritC: Int? = null): DiskTempLevel {
     if (!isSpinning) return DiskTempLevel.Standby
+    val temp = tempC ?: return DiskTempLevel.Normal
     val effCrit = criticalC ?: globalCritC ?: 50
     val effWarn = warningC  ?: globalWarnC ?: 42
     return when {
-        tempC >= effCrit -> DiskTempLevel.Danger
-        tempC >= effWarn -> DiskTempLevel.Warn
+        temp >= effCrit -> DiskTempLevel.Danger
+        temp >= effWarn -> DiskTempLevel.Warn
         else             -> DiskTempLevel.Normal
     }
 }

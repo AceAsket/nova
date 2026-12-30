@@ -41,10 +41,12 @@ import io.github.nofuturekid.nova.data.model.NotifType
 import io.github.nofuturekid.nova.data.model.Notifications
 import io.github.nofuturekid.nova.data.model.UnraidNotification
 import io.github.nofuturekid.nova.data.repository.DomainState
+import io.github.nofuturekid.nova.data.repository.ErrorReason
 import io.github.nofuturekid.nova.ui.components.BtnVariant
 import io.github.nofuturekid.nova.ui.components.Tone
 import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidButton
+import io.github.nofuturekid.nova.ui.screens.ReviewCertificateButton
 import io.github.nofuturekid.nova.ui.components.UnraidIconButton
 import io.github.nofuturekid.nova.ui.components.ViewOnly
 import io.github.nofuturekid.nova.ui.components.ViewOnlyNote
@@ -166,7 +168,7 @@ fun NotificationsSheet(
             when {
                 state is DomainState.Loading -> CenterMsg(res.getString(R.string.notifications_loading), loading = true)
                 state is DomainState.Error ->
-                    CenterMsg((state).message.ifBlank { res.getString(R.string.notifications_failed) })
+                    CenterMsg(state.message.ifBlank { res.getString(R.string.notifications_failed) }, reason = state.reason)
                 state is DomainState.NoServer -> CenterMsg(res.getString(R.string.no_selection))
                 else -> {
                     val list = if (tabIndex == 0) unread else archived
@@ -234,6 +236,7 @@ fun NotificationsSheet(
 private fun androidx.compose.foundation.layout.ColumnScope.CenterMsg(
     text: String,
     loading: Boolean = false,
+    reason: ErrorReason? = null,
 ) {
     val t = UnraidTheme.colors
     Box(
@@ -243,7 +246,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.CenterMsg(
         if (loading) {
             CircularProgressIndicator(color = t.accent)
         } else {
-            Text(text, color = t.muted, style = MaterialTheme.typography.bodyMedium)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(text, color = t.muted, style = MaterialTheme.typography.bodyMedium)
+                if (reason != null) ReviewCertificateButton(reason)
+            }
         }
     }
 }

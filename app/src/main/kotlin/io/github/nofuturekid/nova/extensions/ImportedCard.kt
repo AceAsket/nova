@@ -36,6 +36,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import java.text.NumberFormat
+import java.util.Locale
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -75,15 +76,9 @@ internal fun ImportedCard(manifest: CardManifest, data: ExtensionData) = key(dat
         for (row in manifest.rows) {
             val value = if (manifest.source == "https") document?.let { readNumber(it, row.metric) }
                 else localMetrics[row.metric]?.invoke(data)?.toDouble()?.takeIf(Double::isFinite)
-            val formatter = remember(locale, row.decimals) {
-                NumberFormat.getNumberInstance(locale).apply {
-                    maximumFractionDigits = row.decimals
-                    minimumFractionDigits = row.decimals
-                }
-            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(row.label.localized(locale), Modifier.weight(1f), color = t.muted)
-                Text(value?.let { formatter.format(it) + row.unit } ?: "—", color = t.text)
+                Text(value?.let { formatReading(it, row.decimals, row.unit, locale) } ?: "—", color = t.text)
             }
             if (value != null && row.display == "bar") {
                 UnraidProgress((value / row.max).coerceIn(0.0, 1.0).toFloat(), Modifier.fillMaxWidth())
@@ -102,6 +97,15 @@ internal fun ImportedCard(manifest: CardManifest, data: ExtensionData) = key(dat
             }
         }
     }
+}
+
+/** The locale decides whether a space stands before the percent sign, as on the other cards (#414). */
+internal fun formatReading(value: Double, decimals: Int, unit: String, locale: Locale): String {
+    val percent = unit == "%"
+    val format = if (percent) NumberFormat.getPercentInstance(locale) else NumberFormat.getNumberInstance(locale)
+    format.maximumFractionDigits = decimals
+    format.minimumFractionDigits = decimals
+    return if (percent) format.format(value / 100) else format.format(value) + unit
 }
 
 @Composable

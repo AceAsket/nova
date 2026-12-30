@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ import io.github.nofuturekid.nova.extensions.ExtensionActions
 import io.github.nofuturekid.nova.extensions.ExtensionData
 import io.github.nofuturekid.nova.extensions.NovaExtension
 import io.github.nofuturekid.nova.ui.components.UC
+import io.github.nofuturekid.nova.ui.theme.UnraidAlpha
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 import io.github.nofuturekid.nova.ui.util.formatBytesPerSec
 import javax.inject.Inject
@@ -93,6 +95,10 @@ internal class HistoryExtension @Inject constructor() : NovaExtension {
                         selected = minutes == period,
                         onClick = { minutes = period },
                         label = { Text(stringResource(R.string.interval_minutes, period)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = UnraidTheme.colors.accent.copy(alpha = UnraidAlpha.tonalFill),
+                            selectedLabelColor = UnraidTheme.colors.accent,
+                        ),
                     )
                 }
             }

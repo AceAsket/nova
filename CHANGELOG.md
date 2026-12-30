@@ -17,8 +17,13 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ### Fixed
 
+- **"Offline" after a short interruption** — when the connection is back, the status in the top bar now follows within seconds instead of up to a minute (#412).
+- A drive without a temperature reading shows a dash instead of "0 °C" (#413).
+- Certificate problems: the tabs name the "Trust self-signed certificate" switch when it is off, "Review certificate" also works from the notifications, Network interfaces, Server plugins, the UPS card and the system log, and the question no longer comes back by itself after Cancel (#411).
+- Error screens scroll when the window is too low for their buttons (#410).
+- New cards: the time range of the system history follows the accent colour, and JSON cards write percentages like the other cards (#414).
 - When a redirect keeps the same server address, NOVA suggests checking the
-  redirect rules for `/graphql` on the server or proxy.
+  redirect rules for `/graphql` on the server or proxy (#416, thanks @AceAsket).
 
 ## [0.1.50-beta1] - 2026-12-30
 

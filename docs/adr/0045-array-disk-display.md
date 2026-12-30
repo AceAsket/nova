@@ -36,6 +36,11 @@ a moon icon (`UC.Standby` → `Icons.Outlined.Bedtime`) and the label "Standby"
 existing rendering code and tests only need to consult `isSpinning` before
 using the value. KDoc on `Disk.tempC` documents this contract.
 
+**Amendment 2026-12-30 (#413):** `tempC` is now `Int?`. Some active drives
+report no temperature either, and the 0 was shown as a reading ("0 °C").
+Without a reading the Array tab and the disk monitor show a dash, and the drive
+raises no temperature warning.
+
 ### 2. Richer disk fields surfaced over the existing 5 s poll
 
 The following fields are now selected and forwarded to the domain model:

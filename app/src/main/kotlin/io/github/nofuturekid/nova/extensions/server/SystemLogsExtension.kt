@@ -1,6 +1,7 @@
 package io.github.nofuturekid.nova.extensions.server
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -96,7 +97,7 @@ internal class SystemLogsExtension @Inject constructor(private val gateway: Unra
             }
             item {
                 when {
-                    content == null -> ReadMessage(state, "LOGS")
+                    content == null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ReadMessage(state, "LOGS") }
                     content.isEmpty() -> PanelMessage(stringResource(R.string.ext_server_log_empty))
                     else -> PanelMessage(stringResource(R.string.ext_server_log_count, filtered.size, content.size))
                 }

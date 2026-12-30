@@ -162,21 +162,22 @@ private fun diskItems(disks: List<Disk>, thresholds: DisplayThresholds?): List<A
         }
         // A spun-down disk has no temperature; isSpinning is the truth source.
         if (!disk.isSpinning) continue
+        val temp = disk.tempC ?: continue
         val crit = (disk.criticalC ?: thresholds?.diskCritC)?.takeIf { it > 0 }
         val warn = (disk.warningC ?: thresholds?.diskWarnC)?.takeIf { it > 0 }
         when {
-            crit != null && disk.tempC >= crit ->
+            crit != null && temp >= crit ->
                 add(AttentionItem(
                     "disk-temp-critical:$id", AttentionSeverity.Critical,
                     appResources.getString(R.string.attention_disk_hot, id),
-                    appResources.getString(R.string.attention_critical_temp, disk.tempC, crit),
+                    appResources.getString(R.string.attention_critical_temp, temp, crit),
                     AttentionTarget.Array,
                 ))
-            warn != null && disk.tempC >= warn ->
+            warn != null && temp >= warn ->
                 add(AttentionItem(
                     "disk-temp-warning:$id", AttentionSeverity.Warning,
                     appResources.getString(R.string.attention_disk_warm, id),
-                    appResources.getString(R.string.attention_warning_temp, disk.tempC, warn),
+                    appResources.getString(R.string.attention_warning_temp, temp, warn),
                     AttentionTarget.Array,
                 ))
         }

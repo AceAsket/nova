@@ -199,11 +199,16 @@ class AttentionItemsTest {
     }
 
     @Test fun spun_down_disk_is_never_a_temperature_problem() {
-        // WHY: a sleeping disk reports no temperature; the mapper stores 0, and isSpinning is the truth.
+        // WHY: a sleeping disk reports no temperature; isSpinning is the truth.
         val snap = snapshot(
             array = array(disks = listOf(disk("disk1", tempC = 80, isSpinning = false))),
             thresholds = DisplayThresholds(45, 55, null, null),
         )
+        assertEquals(emptyList<AttentionItem>(), attentionItems(snap))
+    }
+
+    @Test fun active_disk_without_a_reading_is_no_temperature_problem() {
+        val snap = snapshot(array = array(disks = listOf(disk("cache", tempC = null))), thresholds = DisplayThresholds(45, 55, null, null))
         assertEquals(emptyList<AttentionItem>(), attentionItems(snap))
     }
 
@@ -277,7 +282,7 @@ class AttentionItemsTest {
 
     private fun disk(
         name: String,
-        tempC: Int = 35,
+        tempC: Int? = 35,
         isSpinning: Boolean = true,
         numErrors: Long = 0L,
         warningC: Int? = null,

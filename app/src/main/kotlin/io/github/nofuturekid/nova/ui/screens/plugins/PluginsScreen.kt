@@ -41,6 +41,7 @@ import io.github.nofuturekid.nova.ui.components.Tone
 import io.github.nofuturekid.nova.ui.components.UC
 import io.github.nofuturekid.nova.ui.components.UnraidCard
 import io.github.nofuturekid.nova.ui.components.UnraidIconButton
+import io.github.nofuturekid.nova.ui.screens.ReviewCertificateButton
 import io.github.nofuturekid.nova.ui.theme.UnraidTheme
 
 /** Read-only inventory of installed plugins + install-ops history. */
@@ -105,8 +106,11 @@ private fun InstalledUnraidPluginsSection(state: DomainState<List<String>>) {
     when (state) {
         is DomainState.Loading, is DomainState.NoServer ->
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is DomainState.Error ->
+        is DomainState.Error -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(state.message, color = t.danger, style = MaterialTheme.typography.bodyMedium)
+            // One button for the screen: the other sections fail for the same reason.
+            ReviewCertificateButton(state.reason)
+        }
         is DomainState.Content<List<String>> -> {
             val names = state.value
                 .map { it.removeSuffix(".plg") }

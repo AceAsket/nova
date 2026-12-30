@@ -251,7 +251,10 @@ internal fun Throwable.plainMessage(requestUrl: String? = null): String? = when 
 fun Throwable.toQueryError(fallback: String, requestUrl: String? = null): DomainState.Error {
     val text = failureMessage(fallback)
     val plain = plainMessage(requestUrl) ?: return DomainState.Error(text)
-    return DomainState.Error(plain, detail = text, reason = classifyErrorReason(this as? ApolloException, null))
+    return DomainState.Error(
+        plain, detail = text, reason = classifyErrorReason(this as? ApolloException, null),
+        certificateRefused = isCertificateRefused(),
+    )
 }
 
 /**

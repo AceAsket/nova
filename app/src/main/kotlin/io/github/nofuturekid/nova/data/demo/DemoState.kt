@@ -46,7 +46,7 @@ data class DemoState(
         return base.copy(
             state = s.arrayState,
             parity = s.parity?.let { ParityCheck(it.progressAt(nowMs), PARITY_SPEED_MBPS, it.paused) },
-            disks = if (stopped) base.disks.map { it.copy(isSpinning = false, tempC = 0) } else base.disks,
+            disks = if (stopped) base.disks.map { it.copy(isSpinning = false, tempC = null) } else base.disks,
             parityLastRun = if (s.parity == null) s.parityLastRun else null,
         )
     }

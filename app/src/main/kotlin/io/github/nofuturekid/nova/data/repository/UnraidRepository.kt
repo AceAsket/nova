@@ -28,8 +28,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -56,6 +56,7 @@ import io.github.nofuturekid.nova.data.api.toServerInfo
 import io.github.nofuturekid.nova.data.api.toUserShares
 import io.github.nofuturekid.nova.data.api.toVms
 import io.github.nofuturekid.nova.data.api.toIfaceSamples
+import io.github.nofuturekid.nova.data.model.ConnectionMode
 import io.github.nofuturekid.nova.data.model.ArrayInfo
 import io.github.nofuturekid.nova.data.model.CapabilityTarget
 import io.github.nofuturekid.nova.data.model.Container
@@ -168,6 +169,15 @@ class UnraidRepository @Inject constructor(
         /** Consecutive poll failures before the UI drops to an Error state. */
         const val TRANSIENT_ERROR_TOLERANCE = 3
 
+        /**
+         * Longest wait after a poll that did not reach the server. Without it a slow domain (server
+         * info, 60 s) kept the status on "Offline" for up to a minute after the connection was back
+         * (#412). It does not grow: the array and Docker polls ask an unreachable server at least as
+         * often. A failure the server itself answered (key, permission) is not repeated early at
+         * this pace; there the wait doubles per consecutive failure up to the poll interval.
+         */
+        const val POLL_RETRY_BASE_MS = 5_000L
+
         /** Upper bound for how long [refreshAll] waits for refreshed data. */
         const val REFRESH_MAX_WAIT_MS = 20_000L
 
@@ -247,17 +257,25 @@ class UnraidRepository @Inject constructor(
                     }
                     else -> emit(result)
                 }
-                // Sleep the poll interval, but cut it short if a nudge
-                // arrives (post-action fast refresh, pull-to-refresh). No nudge
+                // Sleep the poll interval (less after a failure), but cut it short if a
+                // nudge arrives (post-action fast refresh, pull-to-refresh). No nudge
                 // source → plain delay.
+                val waitMs = pollWaitMs(intervalMs, consecutiveErrors, (result as? DomainState.Error)?.reason)
                 if (nudges.isEmpty()) {
-                    delay(intervalMs)
+                    delay(waitMs)
                 } else {
-                    withTimeoutOrNull(intervalMs) {
+                    withTimeoutOrNull(waitMs) {
                         combine(nudges.map { it.count }) { it.toList() }.first { it != seen }
                     }
                 }
             }
+        }
+
+        /** The wait before the next poll; see [POLL_RETRY_BASE_MS]. */
+        private fun pollWaitMs(intervalMs: Long, consecutiveErrors: Int, reason: ErrorReason?): Long = when (reason) {
+            null -> intervalMs
+            ErrorReason.Unreachable -> minOf(intervalMs, POLL_RETRY_BASE_MS)
+            else -> minOf(intervalMs, POLL_RETRY_BASE_MS shl (consecutiveErrors - 1).coerceAtMost(10))
         }
 
         /**
@@ -755,6 +773,9 @@ class UnraidRepository @Inject constructor(
     private val _certPrompt = MutableStateFlow<CertPrompt?>(null)
     val certPrompt: StateFlow<CertPrompt?> = _certPrompt.asStateFlow()
 
+    /** The question the user cancelled. A stream that starts later must not ask it again by itself (#411). */
+    private val dismissedCertPrompt = MutableStateFlow<CertPrompt?>(null)
+
     // ── Domain polling streams ────────────────────────────────────────
     //
     // Each is a cold Flow keyed off the active server + connection mode.
@@ -786,7 +807,11 @@ class UnraidRepository @Inject constructor(
     internal fun syslogOnce(serverId: String): Flow<DomainState<List<SystemLogLine>>> =
         domainStream(60_000L, expectedServerId = serverId) { client, _ ->
             fetch(client, GetExtensionSyslogQuery()) { data -> logTail(data.logFile.content) }
-        }.take(1)
+        }.transformWhile {
+            emit(it)
+            // The answer to the certificate question reads the log after all.
+            it is DomainState.Error && it.reason == ErrorReason.CertificateUnconfirmed
+        }
 
     /**
      * Polls the global display (temperature threshold) settings.
@@ -895,6 +920,8 @@ class UnraidRepository @Inject constructor(
             flow {
                 // A pin that has landed since the prompt was raised answers it.
                 _certPrompt.update { certPromptAfterActive(it, active) }
+                // Coming back from another server asks again.
+                dismissedCertPrompt.update { it?.takeIf { p -> p.serverId == active?.server?.id } }
                 // A card can briefly outlive its profile during a server switch.
                 if (active == null || (expectedServerId != null &&
                         (active.server.id != expectedServerId || active.server.isDemo))
@@ -913,14 +940,16 @@ class UnraidRepository @Inject constructor(
                     val asked = certificateNudge.count.value
                     try {
                         pollDomain(intervalMs, listOfNotNull(refreshNudge, extraNudge)) {
-                            if (active.automatic) automaticFetch { fetch(client, url) } else fetch(client, url)
+                            if (active.automatic) automaticFetch { fetch(client, url) }
+                            else fetch(client, url).namingTrustSwitch(active)
                         }
                     } catch (e: Throwable) {
                         val issue = e.certIssue() ?: throw e
-                        _certPrompt.value = when (issue) {
+                        val prompt = when (issue) {
                             is CertIssue.Untrusted -> CertPrompt(active.server.id, active.server.name, issue.sha256, null)
                             is CertIssue.Changed -> CertPrompt(active.server.id, active.server.name, issue.presented, issue.pinned)
                         }
+                        if (prompt != dismissedCertPrompt.value) _certPrompt.value = prompt
                         emit(
                             DomainState.Error(
                                 appResources.getString(R.string.cert_untrusted),
@@ -934,6 +963,16 @@ class UnraidRepository @Inject constructor(
                 }
             }.map { it.ofServer(active) }
         }
+
+    /**
+     * A refused certificate at the local address while "Trust self-signed certificate" is off: the message
+     * names the switch, as the connection test does (#411). Not in automatic mode, see [automaticFetch].
+     */
+    private fun <T> DomainState<T>.namingTrustSwitch(active: ActiveServer): DomainState<T> =
+        if (this is DomainState.Error && certificateRefused &&
+            active.endpoint.mode == ConnectionMode.Local && !active.server.trustSelfSignedLocal
+        ) copy(message = appResources.getString(R.string.certificate_refused_switch, appResources.getString(R.string.trust_self_signed)))
+        else this
 
     /**
      * One [fetch] to an address that automatic mode chose (ADR-0053). A failure to connect asks for a new
@@ -1382,8 +1421,15 @@ class UnraidRepository @Inject constructor(
      * question again ([reviewCertificate]). Only trusting the cert (which writes
      * a pin and thus re-emits activeWithKey) resumes polling.
      */
-    fun dismissCertPrompt() { _certPrompt.value = null }
+    fun dismissCertPrompt(shown: CertPrompt) {
+        dismissedCertPrompt.value = shown
+        // Another question may have replaced the one the user saw.
+        _certPrompt.compareAndSet(shown, null)
+    }
 
     /** Asks the server again, which raises the question again. Trusts nothing. */
-    fun reviewCertificate() { certificateNudge.fire() }
+    fun reviewCertificate() {
+        dismissedCertPrompt.value = null
+        certificateNudge.fire()
+    }
 }

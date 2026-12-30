@@ -62,7 +62,7 @@ internal fun summarizeDisks(disks: List<Disk>, thresholds: DisplayThresholds?): 
     }
     // A cooler drive can have a lower threshold than any of the three hottest ones.
     return DiskReport(
-        hottest = active.sortedByDescending { it.first.tempC }.take(3),
+        hottest = active.filter { it.first.tempC != null }.sortedByDescending { it.first.tempC }.take(3),
         sleeping = disks.size - active.size,
         errors = disks.count { it.status == DiskStatus.Error || it.numErrors > 0 },
         warnings = active.count { it.second == DiskTempLevel.Warn },
@@ -104,7 +104,7 @@ private fun DiskSummary(report: DiskReport) {
             }
             if (level == DiskTempLevel.Danger || level == DiskTempLevel.Warn) UC.Alert(16.dp, color)
             Text(
-                stringResource(R.string.ext_local_celsius, disk.tempC),
+                disk.tempC?.let { stringResource(R.string.ext_local_celsius, it) } ?: "—",
                 color = color, style = MaterialTheme.typography.labelLarge,
             )
         }

@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -51,7 +50,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -89,7 +87,6 @@ import io.github.nofuturekid.nova.ui.components.BtnVariant
 import io.github.nofuturekid.nova.ui.components.ConfirmDialog
 import io.github.nofuturekid.nova.ui.components.ConfirmRequest
 import io.github.nofuturekid.nova.ui.components.Pill
-import io.github.nofuturekid.nova.ui.screens.LocalReviewCertificate
 import io.github.nofuturekid.nova.data.model.EndpointUrl
 import io.github.nofuturekid.nova.ui.components.Tone
 import io.github.nofuturekid.nova.ui.components.UC
@@ -120,6 +117,7 @@ enum class MainTab(val id: String, val label: Int) {
     Vms("vms", R.string.vms),
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     onOpenServerList: () -> Unit,
@@ -127,21 +125,6 @@ fun MainScreen(
     onAddServer: () -> Unit,
     vm: MainViewModel = hiltViewModel(),
     onOpenExtensions: () -> Unit = {},
-) {
-    // What the error screen of any tab calls to see the certificate question again (#395).
-    CompositionLocalProvider(LocalReviewCertificate provides { vm.reviewCertificate() }) {
-        MainContent(onOpenServerList, onOpenSettings, onAddServer, vm, onOpenExtensions)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MainContent(
-    onOpenServerList: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onAddServer: () -> Unit,
-    vm: MainViewModel,
-    onOpenExtensions: () -> Unit,
 ) {
     val res = LocalResources.current
     val t = UnraidTheme.colors
@@ -625,65 +608,6 @@ private fun MainContent(
         },
         onDismiss = { confirm = null },
     )
-
-    val certPrompt by vm.certPrompt.collectAsStateWithLifecycle()
-    certPrompt?.let { p ->
-        val t = UnraidTheme.colors
-        AlertDialog(
-            onDismissRequest = { vm.dismissCertPrompt() },
-            shape = RoundedCornerShape(UnraidDims.radDialog),
-            containerColor = t.surface2,
-            titleContentColor = t.text,
-            textContentColor = t.muted,
-            title = {
-                Text(
-                    text = if (p.previousSha256 == null) res.getString(R.string.trust_title) else res.getString(R.string.certificate_changed),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            },
-            text = {
-                Column {
-                    Text(
-                        text = if (p.previousSha256 == null)
-                            res.getString(R.string.trust_local, p.serverName)
-                        else
-                            res.getString(R.string.trust_changed, p.serverName),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    if (p.previousSha256 != null) {
-                        Text(
-                            text = res.getString(R.string.previous_fingerprint, p.previousSha256),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = t.muted,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    Text(
-                        text = res.getString(R.string.fingerprint, p.presentedSha256),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = t.muted,
-                    )
-                }
-            },
-            confirmButton = {
-                UnraidButton(
-                    onClick = { vm.trustCertificate(p.serverId, p.presentedSha256) },
-                    label = if (p.previousSha256 == null) res.getString(R.string.trust) else res.getString(R.string.trust_new),
-                    variant = BtnVariant.Text,
-                    tone = Tone.Accent,
-                )
-            },
-            dismissButton = {
-                UnraidButton(
-                    onClick = { vm.dismissCertPrompt() },
-                    label = res.getString(R.string.cancel),
-                    variant = BtnVariant.Text,
-                    tone = Tone.Neutral,
-                )
-            },
-        )
-    }
 
     if (BuildConfig.HAS_UPDATER) {
         val u = updateStatus.latest

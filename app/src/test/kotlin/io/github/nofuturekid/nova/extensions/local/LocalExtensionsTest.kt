@@ -46,6 +46,15 @@ class LocalExtensionsTest {
         assertEquals(1, report.critical)
     }
 
+    // WHY (#413): a drive without a reading was listed among the hottest with "0 °C".
+    @Test fun anActiveDriveWithoutAReadingIsNeitherHotNorAsleep() {
+        val drive = DemoFixtures.disks.first()
+        val report = summarizeDisks(listOf(drive.copy(tempC = null), drive.copy(tempC = 29)), DemoFixtures.thresholds)
+        assertEquals(listOf(29), report.hottest.map { it.first.tempC })
+        assertEquals(0, report.sleeping)
+        assertEquals(0, report.warnings + report.critical)
+    }
+
     @Test fun historyKeepsUnknownValuesSeparateFromZeroAndUsesTheHardwareMemoryFallback() {
         val missing = data.sample(0)
         assertEquals(HistoryPoint(0, null, null, null, null), missing)
