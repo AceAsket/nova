@@ -229,7 +229,7 @@
     <string name="error_permission">It needs the permission %1$s:READ_ANY.</string>
     <string name="error_read">This API key can\'t read %1$s</string>
     <string name="error_read_generic">This API key can\'t read this</string>
-    <string name="error_redirect">The address needs to change</string>
+    <string name="error_redirect">The server requested a redirect</string>
     <string name="error_short">ERR</string>
     <string name="error_unreachable">Can\'t reach the server</string>
     <string name="error_viewer">A key with the VIEWER role can read everything NOVA shows.</string>
@@ -425,6 +425,7 @@
     <string name="reboot_title">Reboot %1$s?</string>
     <string name="recent_20">Showing 20 most recent</string>
     <string name="recent_operations">Recent operations</string>
+    <string name="redirect_same_origin">The server address is unchanged. Check the redirect rules for /graphql on the server or proxy.</string>
     <string name="redirect_target">The server redirects to %1$s. Edit the server and enter that address.</string>
     <string name="redirect_unknown">The server redirects to another address, but doesn\'t say which. Check the address in this server\'s settings.</string>
     <string name="release_notes">Release notes</string>

@@ -117,7 +117,7 @@ class OverviewFailureTest {
     }
 
     // WHY: #357. A redirect is not a connection problem: the server answered. The Overview says what the
-    // tabs say (the address needs to change, and where to) and does not claim the server is unreachable.
+    // tabs say without assuming that changing the address will help.
     @Test fun everyDomainFailed_redirected_namesTheTarget_notCantReach() {
         val message = "The server redirects to https://tower.example"
         overview(
@@ -125,7 +125,7 @@ class OverviewFailureTest {
             docker = error(ErrorReason.Redirected, message), vms = error(ErrorReason.Redirected, message),
             metrics = error(ErrorReason.Redirected, message),
         )
-        rule.onNodeWithText("The address needs to change").assertIsDisplayed()
+        rule.onNodeWithText("The server requested a redirect").assertIsDisplayed()
         rule.onNodeWithText(message).assertIsDisplayed()
         assertFalse(rule.exists("Can't reach the server"))
     }

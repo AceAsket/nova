@@ -49,11 +49,12 @@ fun classifyResponse(
     hasErrors: Boolean,
     errorMessage: String?,
     dataIsNull: Boolean,
+    requestUrl: String? = null,
 ): RespClass = when {
     exception != null -> {
         val issue = exception.certIssue()
         if (issue != null) RespClass.Cert(issue)
-        else RespClass.Failed(exception.redirectMessage() ?: exception.failureMessage(appResources.getString(R.string.network_error)))
+        else RespClass.Failed(exception.redirectMessage(requestUrl) ?: exception.failureMessage(appResources.getString(R.string.network_error)))
     }
     hasErrors -> RespClass.Failed(errorMessage ?: appResources.getString(R.string.graphql_error))
     dataIsNull -> RespClass.Empty
@@ -78,7 +79,7 @@ fun classifyResponse(
 fun classifyErrorReason(exception: ApolloException?, errors: List<Error>?): ErrorReason {
     if (exception != null) {
         return when {
-            exception.redirectMessage() != null -> ErrorReason.Redirected
+            exception is ApolloHttpException && exception.statusCode in REDIRECT_STATUSES -> ErrorReason.Redirected
             exception is ApolloHttpException -> ErrorReason.HttpError
             exception is ApolloNetworkException -> ErrorReason.Unreachable
             // The answer arrived complete; Apollo could not parse it (see [plainMessage]).
@@ -125,13 +126,23 @@ private val REFUSED_STATUSES = setOf(401, 403)
  * The clients do not follow redirects (the API key would go with them, ADR-0051), so a 3xx
  * arrives here as an [ApolloHttpException] with its `Location` header. The target is shown as
  * `scheme://host[:port]` only: the path says nothing the user can act on, a query may carry
- * tokens, and `user:password@` must never be echoed. A missing, relative or unparsable
- * `Location` gets the same advice without a target.
+ * tokens, and `user:password@` must never be echoed. A redirect within the same origin
+ * cannot be fixed by entering that address again. Resolve relative paths for comparison
+ * only, and never suggest an address from a relative reference.
  */
-fun ApolloException.redirectMessage(): String? {
+fun ApolloException.redirectMessage(requestUrl: String? = null): String? {
     if (this !is ApolloHttpException || statusCode !in REDIRECT_STATUSES) return null
     val location = headers.firstOrNull { it.name.equals("Location", ignoreCase = true) }?.value
-    val target = location?.trim()?.toHttpUrlOrNull()?.newBuilder()
+        ?.trim()?.takeIf { it.isNotEmpty() } ?: return appResources.getString(R.string.redirect_unknown)
+    val source = requestUrl?.toHttpUrlOrNull()
+    val absolute = location.toHttpUrlOrNull()
+    val destination = absolute ?: source?.resolve(location)
+    if (source != null && destination != null && source.scheme == destination.scheme &&
+        source.host == destination.host && source.port == destination.port
+    ) {
+        return appResources.getString(R.string.redirect_same_origin)
+    }
+    val target = absolute?.newBuilder()
         ?.username("")?.password("")?.encodedPath("/")?.query(null)?.fragment(null)
         ?.build()?.toString()?.removeSuffix("/")
     return if (target != null) {
@@ -224,8 +235,8 @@ private fun ApolloNetworkException.connectionMessage(): String = when {
 }
 
 /** The translated sentence for a request that got no usable answer, or null when there is none for this failure. */
-internal fun Throwable.plainMessage(): String? = when (this) {
-    is ApolloHttpException -> redirectMessage() ?: statusMessage()
+internal fun Throwable.plainMessage(requestUrl: String? = null): String? = when (this) {
+    is ApolloHttpException -> redirectMessage(requestUrl) ?: statusMessage()
     is ApolloNetworkException -> connectionMessage()
     // What is left are answers Apollo could not parse, for example a login page with status 200.
     is ApolloException -> appResources.getString(R.string.answer_unreadable)
@@ -237,9 +248,9 @@ internal fun Throwable.plainMessage(): String? = when (this) {
  * text ([failureMessage], the diagnosis for reports like #217) kept in
  * [DomainState.Error.detail]. A failure without a plain sentence shows the raw text.
  */
-fun Throwable.toQueryError(fallback: String): DomainState.Error {
+fun Throwable.toQueryError(fallback: String, requestUrl: String? = null): DomainState.Error {
     val text = failureMessage(fallback)
-    val plain = plainMessage() ?: return DomainState.Error(text)
+    val plain = plainMessage(requestUrl) ?: return DomainState.Error(text)
     return DomainState.Error(plain, detail = text, reason = classifyErrorReason(this as? ApolloException, null))
 }
 
@@ -287,8 +298,9 @@ fun checkActionResponse(
     errorMessage: String?,
     errors: List<Error>? = null,
     operationName: String? = null,
+    requestUrl: String? = null,
 ) {
-    when (val c = classifyResponse(exception, hasErrors, errorMessage, dataIsNull = false)) {
+    when (val c = classifyResponse(exception, hasErrors, errorMessage, dataIsNull = false, requestUrl = requestUrl)) {
         is RespClass.Cert -> throw ActionFailedException(
             appResources.getString(R.string.cert_untrusted).replaceFirstChar { it.lowercase() }, exception,
         )
@@ -298,7 +310,8 @@ fun checkActionResponse(
                 refusal ?: when (exception) {
                     // Plain wording for the snackbar; the technical cause stays on the exception.
                     is ApolloHttpException -> when {
-                        exception.redirectMessage() != null || exception.statusCode in REFUSED_STATUSES ->
+                        exception.statusCode in REDIRECT_STATUSES -> c.message.replaceFirstChar { it.lowercase() }
+                        exception.statusCode in REFUSED_STATUSES ->
                             exception.plainMessage()!!.replaceFirstChar { it.lowercase() }
                         else -> appResources.getString(R.string.action_http, exception.statusCode)
                     }
@@ -316,8 +329,8 @@ fun checkActionResponse(
 }
 
 /** Returns this response, or throws [ActionFailedException] if it carries a transport or GraphQL error. */
-fun <D : Operation.Data> ApolloResponse<D>.orThrow(): ApolloResponse<D> {
-    checkActionResponse(exception, hasErrors(), errors?.joinToString { it.message }, errors, operation.name())
+fun <D : Operation.Data> ApolloResponse<D>.orThrow(requestUrl: String? = null): ApolloResponse<D> {
+    checkActionResponse(exception, hasErrors(), errors?.joinToString { it.message }, errors, operation.name(), requestUrl)
     return this
 }
 
@@ -419,7 +432,7 @@ sealed interface TestOutcome {
  * changed certificate opens the trust dialog, anything else is the [plainMessage] the tabs show too); a server
  * that answered with an error NOVA does not classify shows that error's text.
  */
-internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detection) {
+internal fun testOutcomeOf(probe: ProbeOutcome, requestUrl: String? = null): TestOutcome = when (probe.detection) {
     Detection.KeyRejected -> TestOutcome.Failed { appResources.getString(R.string.test_key_rejected) }
     Detection.Failed -> {
         val cause = probe.cause
@@ -428,7 +441,7 @@ internal fun testOutcomeOf(probe: ProbeOutcome): TestOutcome = when (probe.detec
             is CertIssue.Changed -> TestOutcome.CertChanged(issue.pinned, issue.presented)
             // The same sentence the tabs show, a redirect's target included (ADR-0051, #393).
             null -> TestOutcome.Failed(certificateRefused = cause?.isCertificateRefused() == true) {
-                cause?.plainMessage()
+                cause?.plainMessage(requestUrl)
                     ?: cause?.failureMessage(appResources.getString(R.string.network_error))
                     ?: probe.failureText
                     ?: appResources.getString(R.string.no_response)

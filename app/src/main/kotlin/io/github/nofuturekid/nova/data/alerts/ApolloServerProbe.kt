@@ -117,6 +117,7 @@ class ApolloServerProbe internal constructor(
             hasErrors = response.hasErrors(),
             errorMessage = response.errors?.joinToString { it.message },
             dataIsNull = response.data == null,
+            requestUrl = client.url,
         )) {
             is RespClass.Cert -> Step.CertificateProblem
             // A transport failure says nothing about the server's view of us: try the next address.

@@ -235,7 +235,8 @@ open class ApolloClientFactory @Inject constructor() {
             }
             .build()
         return ApolloClient.Builder()
-            .serverUrl(endpoint)
+            // Keep the actual request URL on the client for redirect diagnostics (ADR-0051).
+            .url(endpoint)
             .okHttpClient(keyed)
             .build()
     }

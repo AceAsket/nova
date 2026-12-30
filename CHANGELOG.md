@@ -15,6 +15,11 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+### Fixed
+
+- When a redirect keeps the same server address, NOVA suggests checking the
+  redirect rules for `/graphql` on the server or proxy.
+
 ## [0.1.50-beta1] - 2026-12-30
 
 Beta: the first beta of the 0.1.50 cycle. You can now arrange the Overview yourself and add optional cards to it: favorite containers, disk temperatures, session history, other saved servers, Compose projects, UPS, system log and your own JSON cards. All of these are off until you enable them under Settings → Extensions. Most of this release was written by @AceAsket. Please look at these on a real phone. Reorder and hide cards, then switch the server: each server keeps its own order. Enable the UPS card with and without a UPS connected. Without a server you can try the cards in the demo mode. If your server has a self-signed certificate, tap Cancel when NOVA asks about it, then "Review certificate".

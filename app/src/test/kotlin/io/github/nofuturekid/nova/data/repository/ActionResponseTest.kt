@@ -120,7 +120,7 @@ class ActionResponseTest {
         assertTrue("source not found from ${java.io.File(".").absolutePath}", src.isFile)
         val uses = src.readLines().filter { !it.trim().startsWith("*") && !it.trim().startsWith("//") && Regex("""(^|[^A-Za-z])mutation\(""").containsMatchIn(it) }
         assertEquals("a bare mutation(...) bypasses response checking; use runAction: $uses", 1, uses.size)
-        assertTrue(uses.single().contains("mutation(m).execute().orThrow()"))
+        assertTrue(uses.single().contains("mutation(m).execute().orThrow(url)"))
     }
 
     private val unpaused = json("""{"data":{"docker":{"unpause":{"id":"c1","state":"RUNNING"}}}}""")

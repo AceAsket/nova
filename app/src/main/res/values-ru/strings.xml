@@ -228,7 +228,7 @@
     <string name="error_permission">Требуется право %1$s:READ_ANY.</string>
     <string name="error_read">API-ключ не даёт доступа к данным (%1$s)</string>
     <string name="error_read_generic">API-ключ не даёт доступа к этим данным</string>
-    <string name="error_redirect">Измените адрес сервера</string>
+    <string name="error_redirect">Сервер запросил перенаправление</string>
     <string name="error_short">ОШИБКА</string>
     <string name="error_unreachable">Сервер недоступен</string>
     <string name="error_viewer">Ключ с ролью VIEWER позволяет читать все данные, которые показывает NOVA.</string>
@@ -424,6 +424,7 @@
     <string name="reboot_title">Перезагрузить %1$s?</string>
     <string name="recent_20">Показаны последние 20 операций</string>
     <string name="recent_operations">Последние операции</string>
+    <string name="redirect_same_origin">Адрес сервера остался прежним. Проверьте правила перенаправления для /graphql на сервере или прокси.</string>
     <string name="redirect_target">Сервер перенаправляет на %1$s. Укажите этот адрес в настройках сервера.</string>
     <string name="redirect_unknown">Сервер перенаправляет запрос, но не указывает новый адрес. Проверьте адрес в настройках сервера.</string>
     <string name="release_notes">Что нового</string>

@@ -61,7 +61,7 @@ class TestConnectionOutcomeTest {
     )
 
     private suspend fun test(version: () -> HttpResponse, access: () -> HttpResponse): TestOutcome =
-        testOutcomeOf(probeCapabilities(client(Engine(version, access))))
+        testOutcomeOf(probeCapabilities(client(Engine(version, access))), "http://unraid.test")
 
     private fun client(engine: HttpEngine) =
         ApolloClient.Builder().serverUrl("http://unraid.test/graphql").httpEngine(engine).build()
@@ -177,6 +177,14 @@ class TestConnectionOutcomeTest {
             TestOutcome.Failed(
                 "The server redirects to https://192-168-1-100.abc123.myunraid.net:8443. Edit the server and enter that address.",
             ),
+            test(moved, moved),
+        )
+    }
+
+    @Test fun testConnectionExplainsARedirectOnTheSavedAddress() = runTest {
+        val moved = redirectTo("http://unraid.test:80/login?token=private")
+        assertEquals(
+            TestOutcome.Failed("The server address is unchanged. Check the redirect rules for /graphql on the server or proxy."),
             test(moved, moved),
         )
     }

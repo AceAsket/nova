@@ -293,7 +293,7 @@ class UnraidRepository @Inject constructor(
          * `execute()` would report every failed action as success (ADR-0037).
          */
         internal suspend fun <D : Mutation.Data> ApolloClient.runAction(m: Mutation<D>): ApolloResponse<D> =
-            mutation(m).execute().orThrow()
+            mutation(m).execute().orThrow(url)
 
         /**
          * Restarts a container. [atomic] = the server is KNOWN to have `docker.restart` (API 4.36.0
@@ -1172,15 +1172,17 @@ class UnraidRepository @Inject constructor(
             hasErrors = resp.hasErrors(),
             errorMessage = resp.errors?.joinToString { it.message },
             dataIsNull = resp.data == null,
+            requestUrl = client.url,
         )) {
             is RespClass.Cert -> throw resp.exception!!   // surface to domainStream (cause chain carries the typed cert exception)
-            is RespClass.Failed -> resp.exception?.toQueryError(appResources.getString(R.string.network_error)) ?: graphQlError(c.message, resp.errors)
+            is RespClass.Failed -> resp.exception?.toQueryError(appResources.getString(R.string.network_error), client.url)
+                ?: graphQlError(c.message, resp.errors)
             RespClass.Empty -> DomainState.Error(appResources.getString(R.string.empty_graphql))
             RespClass.Ok -> DomainState.Content(map(resp.data!!))
         }
     } catch (e: ApolloException) {
         if (e.certIssue() != null) throw e   // defensive: if execute() ever throws
-        e.toQueryError(appResources.getString(R.string.network_error))
+        e.toQueryError(appResources.getString(R.string.network_error), client.url)
     } catch (e: Exception) {
         if (e.certIssue() != null) throw e
         e.toQueryError(appResources.getString(R.string.unexpected_error))
@@ -1359,7 +1361,7 @@ class UnraidRepository @Inject constructor(
         } else {
             TlsTrust.Default
         }
-        testOutcomeOf(probeCapabilities(apolloFactory.build(baseUrl, apiKey, trust)))
+        testOutcomeOf(probeCapabilities(apolloFactory.build(baseUrl, apiKey, trust)), baseUrl)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

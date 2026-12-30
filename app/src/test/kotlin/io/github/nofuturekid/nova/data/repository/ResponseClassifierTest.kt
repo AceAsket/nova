@@ -215,6 +215,47 @@ class ResponseClassifierTest {
         assertTrue(withCredentials, withCredentials.contains("https://tower.example.net."))
     }
 
+    // WHY: a proxy on the saved address can send /graphql to a login page. Entering the same
+    // address again cannot fix it, and the login URL can carry credentials.
+    @Test fun redirect_onTheSameOrigin_explainsWhatToCheckWithoutEchoingTheLocation() {
+        val expected = "The server address is unchanged. Check the redirect rules for /graphql on the server or proxy."
+        val request = "https://tower.example.net/graphql"
+        for (location in listOf(
+            "https://admin:secret@TOWER.example.net:443/login?token=private#fragment",
+            "/login?token=private",
+            "../sign-in",
+            "//tower.example.net/login",
+            request,
+        )) {
+            val error = redirect(302, location).toQueryError("Network error", request)
+            assertEquals(ErrorReason.Redirected, error.reason)
+            assertEquals(expected, error.message)
+            assertEquals("HTTP error 302", error.detail)
+        }
+        val original = "https://127.0.0.1:18489"
+        val moved = redirect(307, "$original/unused")
+        val failure = assertThrows(ActionFailedException::class.java) {
+            checkActionResponse(moved, hasErrors = false, errorMessage = null, requestUrl = original)
+        }
+        assertEquals(expected.replaceFirstChar { it.lowercase() }, failure.message)
+    }
+
+    // WHY: Unraid can redirect to https, another port, or a different hostname. Keep giving
+    // the new address in those cases, without credentials, path, query or fragment.
+    @Test fun redirect_changingSchemeHostOrPort_stillSuggestsTheNewAddress() {
+        val request = "http://tower.example.net:8080/graphql"
+        for (target in listOf("https://tower.example.net:8080", "http://tower.example.net:8081", "http://other.example.net:8080")) {
+            assertEquals(
+                "The server redirects to $target. Edit the server and enter that address.",
+                redirect(302, "$target/login?token=private#anchor").redirectMessage(request),
+            )
+        }
+        val unknown = redirect(302, null).redirectMessage()
+        for (location in listOf(null, " ", "javascript:alert(1)", "//other.example.net:8080/login")) {
+            assertEquals(unknown, redirect(302, location).redirectMessage(request))
+        }
+    }
+
     // WHY: a redirect without a usable target still must be a redirect (not "HTTP error 302"), and the text
     // must not invent a host. The header name is case-insensitive in HTTP.
     @Test fun redirect_withoutUsableTarget_saysSoWithoutInventingOne() {

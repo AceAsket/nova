@@ -158,6 +158,19 @@ class KeyedClientRedirectTest {
         assertTrue(error.message, error.message.contains("The server redirects to ${elsewhere.url}."))
     }
 
+    // WHY: the originating URL must survive the real HTTP client. A redirect back to the same
+    // endpoint must be diagnosed without issuing another request, even with a relative Location.
+    @Test fun a_redirect_on_the_saved_address_is_explained_without_following_it() {
+        for ((name, build) in variants) {
+            val server = peer(302, location = "/graphql?token=private")
+            val client = build(ApolloClientFactory(), server.url)
+            val error = failure(client)!!.toQueryError("Network error", client.url)
+            assertEquals(name, listOf("secret"), server.seenKeys.toList())
+            assertEquals(ErrorReason.Redirected, error.reason)
+            assertEquals("The server address is unchanged. Check the redirect rules for /graphql on the server or proxy.", error.message)
+        }
+    }
+
     // WHY: nothing may change for the many servers that do not redirect.
     @Test fun a_server_that_does_not_redirect_is_used_as_before() {
         for ((name, build) in variants) {

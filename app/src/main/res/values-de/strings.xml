@@ -228,7 +228,7 @@
     <string name="error_permission">Nötig ist die Berechtigung %1$s:READ_ANY.</string>
     <string name="error_read">Dieser API-Key darf %1$s nicht lesen</string>
     <string name="error_read_generic">Dieser API-Key darf das nicht lesen</string>
-    <string name="error_redirect">Die Adresse muss geändert werden</string>
+    <string name="error_redirect">Der Server fordert eine Weiterleitung an</string>
     <string name="error_short">Fehler</string>
     <string name="error_unreachable">Server nicht erreichbar</string>
     <string name="error_viewer">Ein Key mit der Rolle VIEWER kann alles lesen, was NOVA anzeigt.</string>
@@ -424,6 +424,7 @@
     <string name="reboot_title">„%1$s“ neu starten?</string>
     <string name="recent_20">Die letzten 20 Vorgänge</string>
     <string name="recent_operations">Letzte Vorgänge</string>
+    <string name="redirect_same_origin">Die Serveradresse bleibt gleich. Prüfe die Weiterleitungen für /graphql auf dem Server oder Proxy.</string>
     <string name="redirect_target">Der Server leitet zu %1$s weiter. Bearbeite den Server und gib diese Adresse ein.</string>
     <string name="redirect_unknown">Der Server leitet zu einer anderen Adresse weiter, nennt sie aber nicht. Prüfe die Adresse in den Einstellungen dieses Servers.</string>
     <string name="release_notes">Versionshinweise</string>
