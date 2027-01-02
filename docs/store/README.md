@@ -36,9 +36,9 @@ for f in title short_description full_description; do printf '%s: ' "$f"; python
 grep -n -i -E '\b(free|best|#1|top|number one)\b' *.txt   # must print nothing
 ```
 
-Current values: title 16, short description 74, full description 1747.
+Current values: title 16, short description 74, full description 1866.
 
-When the Play listing goes live, add one line to `full_description.txt` that names the demo mode (see `app-access.md`), and change the future-tense mention of Google Play in `docs/privacy/POLICY.md` (line "and, in the future, the Google Play Store").
+`full_description.txt` names the demo mode (see `app-access.md`). When the Play listing goes live, change the future-tense mention of Google Play in `docs/privacy/POLICY.md` (line "and, in the future, the Google Play Store").
 
 ## Rendering the graphics
 

@@ -58,6 +58,10 @@ Verify the offline/warm path (used in the acceptance test):
 LOCAL_CI_OFFLINE=1 ./scripts/local-ci.sh   # --network none + gradle --offline
 ```
 
+With rootless Podman behind the `docker` command, set `PODMAN_USERNS=keep-id`
+(`PODMAN_USERNS=keep-id ./scripts/local-ci.sh`); without it the Gradle wrapper
+lock in the shared volume fails with "Permission denied".
+
 Reset the cache (forces a cold run again):
 
 ```bash

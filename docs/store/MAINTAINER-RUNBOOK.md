@@ -7,16 +7,20 @@ developer verification worldwide from January 2027 (§2, issue #338).
 Decisions marked **(your call)** are the maintainer's own; the recommendation
 is stated, the legal/ethical one is not made here.
 
-## Status (2026-12-28)
+## Status (2027-01-02)
 
 | Step | State |
 | --- | --- |
-| Developer account | **Done** — personal account, developer name "HellWand", owner nofuturekid@gmail.com |
+| Developer account | **Done** — personal account, developer name "HellWand" |
 | Trader status | **Done** — declared non-trader ("Kein Händler") |
-| Identity verification | **Done** — confirmed 2026-12-28 |
-| Device check | **Done** — Play Console app signed in and device verified 2026-12-26 |
-| Phone confirmation | **Done** — 2026-12-28 |
-| Developer verification | **In progress** — package name registration drafted with F-Droid's key; waits for an F-Droid build that carries the proof file (§2) |
+| Identity, device and phone checks | **Done** — 2026-12-26 to 2026-12-28 |
+| Developer verification | **Done** — package name registered with F-Droid's key and the release key |
+| App in the Console | **Done** — "NOVA for Unraid®", free, en-US, category Tools; Google's "automatic protection" (installer check) switched off on purpose: it would add code to the Play build that is not in our source |
+| Play App Signing | **Done** — the existing release key; separate upload key registered |
+| Listing and declarations | **Done** — store listing, contact details and all 10 app content declarations saved; no AI label on the assets |
+| Closed test | **In review** — release 0.1.50 (142), submitted 2027-01-02 |
+| 14-day gate | **Open** — at least 12 testers for 14 days in a row (§5) |
+| Production | **Open** — §6 |
 | Website (account field) | Not set (optional, not public) |
 
 ## 0. Decisions to take first
@@ -25,69 +29,52 @@ is stated, the legal/ethical one is not made here.
 | --- | --- | --- |
 | Trader status (EU DSA) | **Non-trader** — NOVA is free, no ads, no payments, a GPL hobby project. Legal statement, yours alone. | At sign-up; changeable later. |
 | Register F-Droid's key (`a566f760…`) | **Yes** per #338, against F-Droid's public advice — only you can; unregistered means F-Droid users hit the advanced flow from 2027. **(your call)** | Decided 2026-12-28: yes. |
-| Play signing key | **Give Google the existing release key** (`9f86baa1…`, ADR-0049 decision 3), separate upload key | Before the first open-testing/production rollout. |
+| Play signing key | **Give Google the existing release key** (`9f86baa1…`, ADR-0049 decision 3), separate upload key | Done 2027-01-02, before the first closed-test release. |
 
-## 1. Developer account (start this week)
+## 1. Developer account — done
 
-1. Create a **dedicated developer mailbox** (not a private one) — it becomes
-   public on the listing.
-2. Sign up for a **personal** Play Console account (a private person has no
-   D-U-N-S number for an organisation account). One-time **US$25**, credit or
-   debit card (no prepaid).
-3. Trader declaration: **non-trader** (decision above).
-4. Identity check: be ready for a government ID under your legal name, and an
-   OTP for email and phone.
-5. Device check: verify a **physical, non-rooted Android 10+ phone** with the
-   Play Console app. Required before anything can be published.
-6. Mind the facts that become public: legal name, country, developer email
-   (non-trader shows no address or phone).
+Personal account (a private person has no D-U-N-S number for an organisation
+account), one-time US$25, non-trader, identity, device and phone checks. Public
+facts: legal name, country, developer email (non-trader shows no address or
+phone).
 
-## 2. Developer verification
+## 2. Developer verification — done
 
 Google's global rollout begins in January 2027 with seven app stores and then
-expands over several months to all installation sources.
+expands over several months to all installation sources. The Console refuses to
+create the app until the package name is registered, because NOVA is already
+installed from elsewhere.
 
-The Console refuses to create the app until the package name is registered,
-because NOVA is already installed from elsewhere. F-Droid's key (`a566f760…`)
-is the only one Google lists as eligible for that (seen 2026-12-28). So the
-order is:
+- `app/src/main/assets/adi-registration.properties` holds the identifier of the
+  developer account. It is public by design and grants nothing. Keep it.
+- F-Droid's key (`a566f760…`) was proven with an F-Droid APK that carries that
+  file.
+- The release key (`9f86baa1…`) was added as a second key; it needed only its
+  fingerprint, no APK upload.
 
-1. **Proof file in the app**: `app/src/main/assets/adi-registration.properties`
-   holds the identifier of the developer account. It is public by design and
-   grants nothing. Keep it: the same file proves every further key.
-2. **Stable release** with that file. F-Droid builds stable tags only.
-3. **F-Droid key**: download that version's APK from F-Droid and upload it under
-   "Android developer verification" → NOVA → "Upload APK".
-4. **Own release key** (`9f86baa1…`): add it as a further key and prove it with
-   the GitHub APK of the same version.
-5. **Create the app** `io.github.nofuturekid.nova` in the Console.
-6. **Play App Signing with the release key**: before any open-testing or
-   production rollout, transfer the release key via PEPK ("Provide a copy of
-   your app signing key").
-7. Register the **upload key** certificate (new key, see §3).
+## 3. Play App Signing and upload key — done
 
-## 3. Upload key (parallel with §2)
+- Play signs with the existing release key (`9f86baa1…`), transferred with PEPK.
+  The command the Console shows:
+  `java -jar pepk.jar --keystore=foo.keystore --alias=foo --output=output.zip --include-cert --rsa-aes-encryption --encryption-key-path=/path/to/encryption_public_key.pem`
+- The key had to be changed **before** the first closed-test release: the Console
+  says testers on internal and closed tracks get no more updates after a change,
+  and uploaded versions cannot be used any more.
+- The upload key is a separate key; its certificate is registered and pinned in
+  `.github/scripts/release-verify-bundle.sh`. Keep it backed up offline; losing it
+  is recoverable (Play upload-key reset), unlike the app signing key.
 
-- Generate a **new, separate** upload key: RSA 2048+, `keytool` or Android
-  Studio. Its private key must **never** equal the release key.
-- Keep it offline-backed-up; losing it is recoverable (Play upload-key reset),
-  unlike the app signing key.
-- It is what signs the Play AAB (see `docs/store/PLAY-AAB-SPIKE.md`). Its
-  certificate SHA-256 becomes the pinned value in a future
-  `release-verify-bundle.sh`.
+## 4. App setup, listing and first upload — done
 
-## 4. App setup, listing and first upload
+The listing and declarations come from `docs/store/`, the graphics from
+`fastlane/metadata/android/en-US/images/`. The first bundle was uploaded by hand:
+the `signed-bundle` artifact of the release run (job `sign-bundle` in
+`release.yml`). The artifact expires after 7 days; CI does not upload to Play.
 
-1. Enter the listing and every declaration from `docs/store/` (title, short,
-   full description from `play-listing/`; the data-safety, content-rating,
-   app-content and app-access answers).
-2. Upload the graphics from `fastlane/metadata/android/en-US/images/`
-   (icon, feature graphic, six screenshots) — already Play-shaped.
-3. Upload the **first AAB by hand** to the closed track (CI does not upload
-   yet), send it for review.
+## 5. Closed test (the 14-day gate) — open
 
-## 5. Closed test (the 14-day gate)
-
+- Release 0.1.50 (142), all countries, in review since 2027-01-02.
+- Testers come from a Google Group that anyone can join (issue #420).
 - Recruit **15–20 testers** (buffer for drop-outs), keep **≥ 12 opted in
   continuously for ≥ 14 days**.
 - Sources: GitHub issue, the Unraid forum, r/unRAID. Collect feedback (the
@@ -98,11 +85,9 @@ order is:
 1. Apply for production (3-section form) after the closed test.
 2. First production release — cannot be staged.
 3. After go-live, finish the small doc cleanups listed in
-   `docs/store/PLAY-GO-LIVE.md` §"Missing — project side", item 3.
+   `docs/store/PLAY-GO-LIVE.md` §"Missing — project side", item 2.
 
 ## Timing (best case, from issue #328 §1.8)
 
-Account + ID + device: days · first AAB review: up to 7 days · closed test:
-≥ 14 days · production application: ~7 days · first production release: up to
-7 days. **Total ~5 weeks**, clock starts once the bundle and account are ready.
-The registration (§2) comes first: without it the app cannot be created.
+Still ahead: closed-test review: up to 7 days · closed test: ≥ 14 days ·
+production application: ~7 days · first production release: up to 7 days.

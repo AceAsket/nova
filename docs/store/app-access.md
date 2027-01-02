@@ -6,27 +6,26 @@ Play Console, App content, App access. Google's requirement: "Provide an active 
 
 NOVA is a client for the user's own Unraid server. Without a server it shows "No server configured", "Add server" and, under it, "Try the demo". Adding a server needs a host and an API key, which a reviewer does not have; the demo mode (ADR-0050) needs neither. It shows a fictional server "Tower" with fictional data, answers every action from memory and makes no network request, so there is no account, password or server to keep alive for Google.
 
-The text below names the labels of the build that carries ADR-0050. It may be entered once that build is on the track Google reviews; check each step on that build first (the checklist at the end).
+The text below was entered in Play Console on 2027-01-02, with the closed-test release 0.1.50 (142).
 
 If a review is rejected because Google does not accept a demo mode instead of credentials, the fallback is a permanently reachable read-only Unraid server for reviewers (no code change, permanent exposure and upkeep); it needs its own decision.
 
-## Text to enter (English)
+## Entered text (English)
+
+The form field takes at most 500 characters; this text has 494.
+
+- Name: `Demo mode (no credentials needed)`
+- Instructions:
 
 ```text
-NOVA is a remote client for a user's own Unraid NAS server. It has no accounts, no sign-in and no in-app purchases. No credentials are needed to review it.
-
-To use every screen with sample data:
-1. Open NOVA. The first screen says "No server configured". Tap "Try the demo" (below "Add server").
-2. NOVA now shows a fictional server called "Tower". A "Demo" marker is at the top right, and the Overview says that the data is fictional. The demo is fully offline: it makes no network request and needs no account or API key.
-3. Browse the four tabs at the bottom (Overview, Array, Docker, VMs). The Overview shows live-looking CPU, memory, network and temperature figures. Tap the bell for notifications (unread and archived). Tap the gear for Settings; "Server plugins" and "Network interfaces" there show sample data too.
-4. Everything can be tried and works against sample data kept in memory: start, stop, restart and pause containers and VMs; open a container (details and logs) and update it; start and stop the array; start, pause, resume and cancel a parity check; archive, restore and delete notifications. Changes are lost when the app is closed.
-5. To leave the demo: tap the server name at the top left, then the bin icon next to "Tower" and "Remove demo". Tap "Add another server" in the same list to add a real server next to it.
-
-Real use needs the user's own Unraid server (version 7.x) with the Unraid API (Connect plugin) enabled and an API key; the app then connects only to that server. The demo makes no network request.
+No login or credentials are needed. NOVA manages the user's own Unraid server. To review it without a server: open NOVA and tap "Try the demo" below "Add server". The tabs (Overview, Array, Docker, VMs), notifications (bell) and settings (gear) then work with fictional data, offline. Start, stop, restart and update can be tried. To leave: tap the server name, the bin icon next to "Tower", then "Remove demo". The app lock is optional and off by default. Background alerts need a real server.
 ```
 
-## Before entering the text
+- The Console requires ticking that the instructions give access to all functions.
+- Sharing the instructions with test partners is switched off.
 
-1. Check each step above on the build that goes to Play (labels: "Try the demo", "Demo", "Remove demo").
-2. Add one sentence naming the demo mode to `docs/store/play-listing/full_description.txt` (not done in the pull request that built the mode).
+## When the text or the demo changes
+
+1. Check each step of the text on the build that goes to Play (labels: "Try the demo", "Add server", "Remove demo").
+2. Keep the text at 500 characters or less.
 3. Keep the "Data safety" answer true: the demo mode must make no network request (`DemoUnraid` has no network client; `UnraidGatewayTest` checks that every demo screen and action is answered by `DemoUnraid` and that no network client is requested).

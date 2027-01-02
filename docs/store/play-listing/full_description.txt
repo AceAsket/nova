@@ -19,6 +19,8 @@ Before you start
 
 NOVA needs your own Unraid server (version 7.x) with the Unraid API (Connect plugin) enabled, and an API key from that server. Android 8.0 or newer.
 
+No server at hand? Tap "Try the demo" on the first screen to look around with fictional data, without any connection.
+
 NOVA is open source under the GPL v3. Source code, release notes and issues: https://github.com/hellwand/nova
 
 Unraid® is a registered trademark of Lime Technology, Inc. This application is not affiliated with, endorsed, or sponsored by Lime Technology, Inc.
