@@ -1,0 +1,2 @@
+New: reorder and hide Overview cards per server, and optional cards (off until enabled under Settings → Extensions): Docker favorites, disk temperatures, session history, saved servers, Compose, UPS, system log and JSON cards.
+Fixed: the status recovers within seconds after an interruption, a missing drive temperature shows a dash, certificate problems offer "Review certificate", error screens scroll.

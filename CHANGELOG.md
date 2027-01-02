@@ -15,42 +15,50 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
-## [0.1.50-beta2] - 2026-12-30
+## [0.1.50] - 2027-01-02
 
-Beta: fixes for what the test of beta1 found, no new features. Please look at these on a real phone. Switch Wi-Fi off for a minute and on again: the status in the top bar must leave "Offline" within seconds. If your server has a self-signed certificate, tap Cancel when NOVA asks about it: the question must not come back by itself, and "Review certificate" must bring it back.
+You can now arrange the Overview yourself and add optional cards to it: favorite containers, disk temperatures, session history, other saved servers, Compose projects, UPS, system log and your own JSON cards. All of these are off until you enable them under Settings → Extensions. Most of this release was written by @AceAsket. NOVA also recovers faster after an interrupted connection and shows a way out of certificate problems.
 
-### Fixed
-
-- **"Offline" after a short interruption** — when the connection is back, the status in the top bar now follows within seconds instead of up to a minute (#412).
-- A drive without a temperature reading shows a dash instead of "0 °C" (#413).
-- Certificate problems: the tabs name the "Trust self-signed certificate" switch when it is off, "Review certificate" also works from the notifications, Network interfaces, Server plugins, the UPS card and the system log, and the question no longer comes back by itself after Cancel (#411).
-- Error screens scroll when the window is too low for their buttons (#410).
-- New cards: the time range of the system history follows the accent colour, and JSON cards write percentages like the other cards (#414).
-- When a redirect keeps the same server address, NOVA suggests checking the
-  redirect rules for `/graphql` on the server or proxy (#416, thanks @AceAsket).
-
-## [0.1.50-beta1] - 2026-12-30
-
-Beta: the first beta of the 0.1.50 cycle. You can now arrange the Overview yourself and add optional cards to it: favorite containers, disk temperatures, session history, other saved servers, Compose projects, UPS, system log and your own JSON cards. All of these are off until you enable them under Settings → Extensions. Most of this release was written by @AceAsket. Please look at these on a real phone. Reorder and hide cards, then switch the server: each server keeps its own order. Enable the UPS card with and without a UPS connected. Without a server you can try the cards in the demo mode. If your server has a self-signed certificate, tap Cancel when NOVA asks about it, then "Review certificate".
+The two betas were tested on a real phone. Not tried there: starting and stopping Compose projects, the UPS card with a real UPS (only with demo data), reordering cards by dragging, and JSON cards from a file or link.
 
 ### Added
 
 - Rearrange or hide Overview cards for each server. Wide screens fit two or three columns, with items that need attention always at the top (#401, thanks @AceAsket).
+
 - **Docker favorites** — Star and filter containers per server. Add the optional favorites card under Settings → Extensions (#403, thanks @AceAsket).
+
 - **Monitoring and Compose** — Enable disk temperatures, session history, checks of saved servers and confirmed Compose project actions under Settings → Extensions (#404, thanks @AceAsket).
+
 - **JSON cards** — Preview and install read-only cards from a file or a direct HTTPS link, then enable them per server under Settings → Extensions (#405, thanks @AceAsket).
+
 - **UPS and system log** — Enable UPS readings and a searchable 200-line syslog snapshot in Settings → Extensions. Unreliable readings are marked unavailable (#402, thanks @AceAsket).
 
 ### Fixed
 
-- **Self-signed certificate at the local address** — if "Trust self-signed
-  certificate" is off, **Test** now says to switch it on (#395).
-- **After Cancel on "Trust this certificate?"** — the screen now has a button,
-  "Review certificate", that asks again. Nothing is trusted without your
-  confirmation (#395).
+- **Certificate problems show a way out** — if "Trust self-signed certificate"
+  is off for a local https address, **Test** and the tabs now say to switch it
+  on. After Cancel on "Trust this certificate?" the question no longer comes back
+  by itself, and a new button, "Review certificate", asks again, also in the
+  notifications, Network interfaces, Server plugins, the UPS card and the system
+  log. Nothing is trusted without your confirmation (#395, #411).
+
+- **"Offline" after a short interruption** — when the connection is back, the
+  status in the top bar now follows within seconds instead of up to a minute
+  (#412).
+
+- A drive without a temperature reading shows a dash instead of "0 °C" (#413).
+
+- Error screens scroll when the window is too low for their buttons (#410).
+
 - With the remote address in use, the top bar now shows that address, not the
   local one (#396).
+
 - A server that redirects no longer shows a green status (#396).
+
+- When a redirect keeps the same server address, NOVA suggests checking the
+  redirect rules for `/graphql` on the server or proxy instead of asking for the
+  address you already entered (#416, thanks @AceAsket).
+
 - Smaller things: the network interface state "UNKNOWN" is translated, the texts
   of the app lock and of "Trust self-signed certificate" keep away from their
   switches at larger text, temperatures on the Overview are written "46 °C", and

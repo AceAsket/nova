@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.nofuturekid.nova"
         minSdk = 26
         targetSdk = 36
-        versionCode = 141
-        versionName = "0.1.50-beta2"
+        versionCode = 142
+        versionName = "0.1.50"
 
         vectorDrawables { useSupportLibrary = true }
     }
